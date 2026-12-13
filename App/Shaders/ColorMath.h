@@ -1,0 +1,129 @@
+#ifndef NX_COLOR_MATH_H
+#define NX_COLOR_MATH_H
+
+#include "ShaderTypes.h"
+
+// Used by Video.metal and by the CPU tests in Verification/.
+#ifdef __METAL_VERSION__
+#define NX_F2(x, y) float2(x, y)
+#define NX_F3(x, y, z) float3(x, y, z)
+#define NX_F4(x, y, z, w) float4(x, y, z, w)
+#else
+#define NX_F2(x, y) (float2){(x), (y)}
+#define NX_F3(x, y, z) (float3){(x), (y), (z)}
+#define NX_F4(x, y, z, w) (float4){(x), (y), (z), (w)}
+#endif
+
+static inline float nx_luma(float3 c) {
+    return 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
+}
+
+// 1 at the centre, falling smoothly to 0 a quarter of the range away.
+static inline float nx_bump(float x, float centre) {
+    float t = clamp(abs(x - centre) / 0.25f, 0.0f, 1.0f);
+    return 1.0f - t * t * (3.0f - 2.0f * t);
+}
+
+static inline float3 nx_grade(float3 c, NXParams p) {
+    if (p.exposure != 0.0f || p.temperature != 0.0f || p.tint != 0.0f) {
+        float3 linear = pow(max(c, NX_F3(0.0f, 0.0f, 0.0f)), NX_F3(2.2f, 2.2f, 2.2f));
+        float3 gain = NX_F3(1.0f + 0.25f * p.temperature, 1.0f - 0.2f * p.tint, 1.0f - 0.25f * p.temperature);
+        linear = linear * gain * (pow(2.0f, p.exposure) / nx_luma(gain));
+        c = pow(linear, NX_F3(1.0f / 2.2f, 1.0f / 2.2f, 1.0f / 2.2f));
+    }
+
+    // Amplitudes are small enough that a grey ramp never reverses.
+    float y = clamp(nx_luma(c), 0.0f, 1.0f);
+    float low = 1.0f - y;
+    float lift = 0.12f * p.shadows * nx_bump(y, 0.25f)
+               + 0.12f * p.highlights * nx_bump(y, 0.75f)
+               + 0.08f * p.blacks * low * low * low
+               + 0.08f * p.whites * y * y * y;
+    c = c + (lift + 0.25f * p.brightness);
+
+    if (p.contrast != 0.0f) {
+        c = (c - 0.5f) * (1.0f + p.contrast) + 0.5f;
+    }
+    if (p.gamma != 1.0f) {
+        float power = 1.0f / p.gamma;
+        c = pow(max(c, NX_F3(0.0f, 0.0f, 0.0f)), NX_F3(power, power, power));
+    }
+
+    float grey = nx_luma(c);
+    float spread = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
+    float amount = p.saturation * (1.0f + p.vibrance * (1.0f - clamp(spread, 0.0f, 1.0f)));
+    c = (c - grey) * amount + grey;
+
+    if (p.hue != 0.0f) {
+        // Rotate the colour-difference plane; luma is unchanged.
+        float angle = p.hue * 0.01745329252f;
+        float cb = c.b - grey;
+        float cr = c.r - grey;
+        float r = grey + cr * cos(angle) - cb * sin(angle);
+        float b = grey + cr * sin(angle) + cb * cos(angle);
+        float g = (grey - 0.2126f * r - 0.0722f * b) / 0.7152f;
+        c = NX_F3(r, g, b);
+    }
+    return clamp(c, NX_F3(0.0f, 0.0f, 0.0f), NX_F3(1.0f, 1.0f, 1.0f));
+}
+
+// Edge-preserving 3x3 filter. n is row-major, n[4] is the centre.
+static inline float3 nx_denoise(const thread float3 *n, float strength) {
+    float3 centre = n[4];
+    float sigma = 0.02f + 0.10f * strength;
+    float3 sum = NX_F3(0.0f, 0.0f, 0.0f);
+    float total = 0.0f;
+    for (int i = 0; i < 9; ++i) {
+        float closeness = (i == 4) ? 1.0f : ((i % 2 == 1) ? 0.75f : 0.55f);
+        float3 d = n[i] - centre;
+        float w = closeness * exp(-(d.r * d.r + d.g * d.g + d.b * d.b) / (2.0f * sigma * sigma));
+        sum += n[i] * w;
+        total += w;
+    }
+    float blend = clamp(strength * 1.5f, 0.0f, 1.0f);
+    return mix(centre, sum / total, NX_F3(blend, blend, blend));
+}
+
+// Adaptive unsharp mask. The result stays inside the local range, so there are no halos.
+static inline float3 nx_sharpen(float3 centre, float3 up, float3 left, float3 right, float3 down, float strength) {
+    float3 low = min(centre, min(min(up, down), min(left, right)));
+    float3 high = max(centre, max(max(up, down), max(left, right)));
+    float3 blur = (up + down + left + right) * 0.25f;
+    float contrast = clamp((nx_luma(high - low) - 0.2f) / 0.6f, 0.0f, 1.0f);
+    float3 out = centre + (centre - blur) * (strength * 1.5f * (1.0f - 0.7f * contrast));
+    return max(low, min(high, out));
+}
+
+// Position in the upright picture -> position in the stored frame, for one eye.
+static inline float2 nx_source_uv(float2 uv, NXParams p) {
+    float2 s = uv;
+    if (p.stereo == 1.0f) { s.x = s.x * 0.5f + 0.5f * p.eye; }
+    if (p.stereo == 2.0f) { s.y = s.y * 0.5f + 0.5f * p.eye; }
+    if (p.rotation == 1.0f) { return NX_F2(s.y, 1.0f - s.x); }
+    if (p.rotation == 2.0f) { return NX_F2(1.0f - s.x, 1.0f - s.y); }
+    if (p.rotation == 3.0f) { return NX_F2(1.0f - s.y, s.x); }
+    return s;
+}
+
+// Calibration patterns, drawn in exact display pixels around the lens centre.
+static inline float3 nx_pattern(float2 pixel, NXParams p) {
+    float u = clamp((pixel.x - p.lensCenterX) / (p.lensHalfWidth * 2.0f) + 0.5f, 0.0f, 0.999f);
+    if (p.pattern == 1.0f) {
+        int bar = int(u * 8.0f);
+        float r = (bar == 0 || bar == 1 || bar == 4 || bar == 5) ? 0.75f : 0.0f;
+        float g = (bar < 4) ? 0.75f : 0.0f;
+        float b = (bar % 2 == 0) ? 0.75f : 0.0f;
+        return NX_F3(r, g, b);
+    }
+    if (p.pattern == 2.0f) {
+        float shade = floor(u * 11.0f) / 10.0f;
+        return NX_F3(shade, shade, shade);
+    }
+    float dx = abs(floor(pixel.x) - floor(p.lensCenterX));
+    float dy = abs(floor(pixel.y) - floor(p.lensCenterY));
+    bool onLine = dx - floor(dx / 80.0f) * 80.0f < 1.0f || dy - floor(dy / 80.0f) * 80.0f < 1.0f;
+    float value = onLine ? 1.0f : 0.0f;
+    return NX_F3(value, value, value);
+}
+
+#endif

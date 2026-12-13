@@ -1,0 +1,208 @@
+// Runs the real Video.metal source on the CPU. See run_shader_tests.sh.
+#include <cmath>
+#include <cstdio>
+#include <vector>
+
+#include "Video.metal"
+
+using namespace metal;
+
+static int failures = 0;
+static int checks = 0;
+
+static void expect(bool ok, const char *what) {
+    ++checks;
+    if (!ok) {
+        ++failures;
+        std::printf("FAIL: %s\n", what);
+    }
+}
+
+static bool near(float a, float b, float tolerance = 0.002f) { return std::fabs(a - b) <= tolerance; }
+
+static NXParams neutral(int w, int h) {
+    NXParams p = {};
+    p.saturation = 1;
+    p.gamma = 1;
+    p.divider = 0.5f;
+    p.texelWidth = 1.0f / w;
+    p.texelHeight = 1.0f / h;
+    p.viewportWidth = w;
+    p.viewportHeight = h;
+    p.lensCenterX = w / 2.0f;
+    p.lensCenterY = h / 2.0f;
+    p.lensHalfWidth = w / 2.0f;
+    return p;
+}
+
+struct Image {
+    int w, h;
+    std::vector<float4> px;
+    Image(int w, int h) : w(w), h(h), px(w * h, (float4){0, 0, 0, 1}) {}
+    float4 &at(int x, int y) { return px[y * w + x]; }
+    texture2d<float> texture() const { return {w, h, px.data()}; }
+};
+
+// Renders like the GPU would with a viewport the size of the output.
+static Image render(const Image &in, NXParams p, int w, int h) {
+    Image out(w, h);
+    for (int y = 0; y < h; ++y) {
+        for (int x = 0; x < w; ++x) {
+            NXVertexOut v;
+            v.position = (float4){x + 0.5f, y + 0.5f, 0, 1};
+            v.uv = (float2){(x + 0.5f) / w, (y + 0.5f) / h};
+            out.at(x, y) = nx_fragment(v, in.texture(), p);
+        }
+    }
+    return out;
+}
+
+static Image gradient(int w, int h) {
+    Image img(w, h);
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x)
+            img.at(x, y) = (float4){(x + 0.5f) / w, (y + 0.5f) / h, 0.25f, 1};
+    return img;
+}
+
+static float3 grey(float v) { return (float3){v, v, v}; }
+
+int main() {
+    const int W = 16, H = 8;
+    Image source = gradient(W, H);
+
+    // Vertex shader covers the viewport with uv (0,0) at the top left.
+    NXVertexOut top = nx_vertex(2);
+    expect(near(top.position.x, -1) && near(top.position.y, 3) && near(top.uv.y, -1), "vertex: top corner");
+    NXVertexOut origin = nx_vertex(0);
+    expect(near(origin.position.y, -1) && near(origin.uv.y, 1), "vertex: bottom left is uv (0,1)");
+
+    {   // Neutral settings are an exact pass-through.
+        Image out = render(source, neutral(W, H), W, H);
+        bool same = true;
+        for (int i = 0; i < W * H; ++i)
+            same = same && near(out.px[i].r, source.px[i].r) && near(out.px[i].g, source.px[i].g)
+                        && near(out.px[i].b, source.px[i].b);
+        expect(same, "neutral pass-through");
+    }
+    {
+        NXParams p = neutral(W, H);
+        p.exposure = 1;
+        float out = nx_grade(grey(0.4f), p).r;
+        expect(near(std::pow(out, 2.2f), 2 * std::pow(0.4f, 2.2f)), "exposure +1 doubles linear light");
+        p = neutral(W, H);
+        p.contrast = 0.5f;
+        expect(near(nx_grade(grey(0.5f), p).r, 0.5f) && nx_grade(grey(0.7f), p).r > 0.7f, "contrast pivots at mid grey");
+        p = neutral(W, H);
+        p.saturation = 0;
+        float3 c = nx_grade((float3){0.8f, 0.2f, 0.1f}, p);
+        expect(near(c.r, c.g) && near(c.g, c.b) && near(c.r, nx_luma((float3){0.8f, 0.2f, 0.1f})), "saturation 0 keeps luma");
+        p = neutral(W, H);
+        p.hue = 90;
+        float3 in = (float3){0.6f, 0.45f, 0.4f};
+        expect(near(nx_luma(nx_grade(in, p)), nx_luma(in)), "hue rotation keeps luma");
+        p.hue = 180;
+        expect(nx_grade(in, p).r < nx_grade(in, p).b, "hue 180 swaps warm for cool");
+        p = neutral(W, H);
+        p.temperature = 1;
+        float3 warm = nx_grade(grey(0.5f), p);
+        expect(warm.r > warm.g && warm.g > warm.b, "warm temperature");
+        p = neutral(W, H);
+        p.blacks = -1;
+        expect(nx_grade(grey(0.05f), p).r < 0.01f && near(nx_grade(grey(1.0f), p).r, 1), "blacks move the floor only");
+        p = neutral(W, H);
+        p.vibrance = 1;
+        float3 dull = (float3){0.55f, 0.5f, 0.45f}, rich = (float3){0.9f, 0.3f, 0.1f};
+        float dullGain = (nx_grade(dull, p).r - nx_grade(dull, p).b) / (dull.r - dull.b);
+        float3 r = nx_grade(rich, p);
+        expect(dullGain > 1.8f && (r.r - r.b) / (rich.r - rich.b) < dullGain, "vibrance favours dull colours");
+    }
+    {   // A grey ramp never reverses, for every extreme combination of tone controls.
+        bool monotonic = true;
+        for (int bits = 0; bits < 16; ++bits) {
+            NXParams p = neutral(W, H);
+            p.shadows = bits & 1 ? 1 : -1;
+            p.highlights = bits & 2 ? 1 : -1;
+            p.blacks = bits & 4 ? 1 : -1;
+            p.whites = bits & 8 ? 1 : -1;
+            float last = -1;
+            for (int i = 0; i <= 1000; ++i) {
+                float v = nx_grade(grey(i / 1000.0f), p).r;
+                if (v < last - 1e-5f) monotonic = false;
+                last = v;
+            }
+        }
+        expect(monotonic, "tone controls stay monotonic");
+    }
+    {   // Denoise flattens noise and keeps a hard edge.
+        float3 n[9];
+        for (int i = 0; i < 9; ++i) n[i] = grey(0.5f);
+        n[4] = grey(0.56f);
+        expect(nx_denoise(n, 0.8f).r < 0.53f, "denoise reduces a speck");
+        for (int i = 0; i < 9; ++i) n[i] = grey(i % 3 == 0 ? 0.1f : 0.9f);
+        expect(near(nx_denoise(n, 1.0f).r, 0.9f, 0.001f), "denoise keeps an edge");
+    }
+    {   // Sharpen steepens a soft edge without overshoot.
+        float3 out = nx_sharpen(grey(0.3f), grey(0.3f), grey(0.2f), grey(0.7f), grey(0.3f), 1);
+        expect(out.r < 0.3f && out.r >= 0.2f, "sharpen steepens, no halo");
+        expect(near(nx_sharpen(grey(0.5f), grey(0.5f), grey(0.5f), grey(0.5f), grey(0.5f), 1).r, 0.5f), "sharpen flat");
+    }
+    {   // Compare modes.
+        NXParams p = neutral(W, H);
+        p.saturation = 0;
+        p.compareMode = 1;
+        Image out = render(source, p, W, H);
+        expect(near(out.at(2, 3).r, source.at(2, 3).r), "vertical split: left is original");
+        expect(near(out.at(13, 3).r, out.at(13, 3).g), "vertical split: right is processed");
+        p.compareMode = 2;
+        out = render(source, p, W, H);
+        expect(near(out.at(3, 1).r, source.at(3, 1).r) && near(out.at(3, 6).r, out.at(3, 6).g), "horizontal split");
+        p.compareMode = 3;
+        out = render(source, p, W, H);
+        expect(near(out.at(13, 3).r, source.at(13, 3).r), "original mode");
+    }
+    {   // Stereo layouts.
+        NXParams p = neutral(W, H);
+        p.stereo = 1;
+        p.eye = 1;
+        float2 s = nx_source_uv((float2){0.5f, 0.5f}, p);
+        expect(near(s.x, 0.75f) && near(s.y, 0.5f), "side by side, right eye");
+        p.stereo = 2;
+        p.eye = 0;
+        s = nx_source_uv((float2){0.5f, 0.5f}, p);
+        expect(near(s.x, 0.5f) && near(s.y, 0.25f), "top and bottom, left eye");
+    }
+    {   // Rotation: after 90 degrees clockwise the display's top left is the source's bottom left.
+        NXParams p = neutral(W, H);
+        p.rotation = 1;
+        float2 s = nx_source_uv((float2){0, 0}, p);
+        expect(near(s.x, 0) && near(s.y, 1), "rotation 90");
+        p.rotation = 3;
+        s = nx_source_uv((float2){0, 0}, p);
+        expect(near(s.x, 1) && near(s.y, 0), "rotation 270");
+        p.rotation = 2;
+        s = nx_source_uv((float2){0, 0}, p);
+        expect(near(s.x, 1) && near(s.y, 1), "rotation 180");
+    }
+    {   // Channel correction moves red right by one pixel; green and blue stay put.
+        NXParams p = neutral(W, H);
+        p.redX = 1;
+        Image out = render(source, p, W, H);
+        expect(near(out.at(8, 3).r, source.at(7, 3).r), "red shifted one pixel");
+        expect(near(out.at(8, 3).g, source.at(8, 3).g) && near(out.at(8, 3).b, source.at(8, 3).b), "green and blue unmoved");
+    }
+    {   // Patterns.
+        NXParams p = neutral(800, 600);
+        p.pattern = 3;
+        expect(near(nx_pattern((float2){400.5f, 17.5f}, p).r, 1), "grid: centre line");
+        expect(near(nx_pattern((float2){441.5f, 341.5f}, p).r, 0), "grid: between lines");
+        p.pattern = 2;
+        expect(near(nx_pattern((float2){1, 1}, p).r, 0) && near(nx_pattern((float2){799, 1}, p).r, 1), "grey steps");
+        p.pattern = 1;
+        float3 first = nx_pattern((float2){1, 1}, p), last = nx_pattern((float2){799, 1}, p);
+        expect(near(first.r, 0.75f) && near(first.b, 0.75f) && near(last.r + last.g + last.b, 0), "colour bars");
+    }
+
+    std::printf("%d of %d shader checks passed\n", checks - failures, checks);
+    return failures == 0 ? 0 : 1;
+}

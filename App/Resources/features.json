@@ -1,0 +1,737 @@
+[
+ {
+  "id": 1,
+  "name": {
+   "en": "AI Color Correction Pro",
+   "ar": "تصحيح الألوان الاحترافي"
+  },
+  "status": "partial",
+  "execution": "aiAdvanced",
+  "note": {
+   "en": "13 colour and tone sliders plus sharpness and noise filter, presets and per-video memory. Classic GPU maths, no AI. RGB curves, per-hue HSL and colour wheels are missing.",
+   "ar": "١٣ شريطًا للألوان والإضاءة مع الحدة وتقليل الضجيج وأنماط جاهزة وحفظ لكل فيديو. معالجة رسومية تقليدية بلا ذكاء اصطناعي. المنحنيات وعجلات الألوان غير مبنية بعد."
+  },
+  "requires": "Metal",
+  "acceptance": "Sliders change the picture live and survive a restart."
+ },
+ {
+  "id": 2,
+  "name": {
+   "en": "Smart HDR Enhancement",
+   "ar": "تحسين HDR الذكي"
+  },
+  "status": "partial",
+  "execution": "aiAdvanced",
+  "note": {
+   "en": "HDR sources are detected and can be played untouched by the system player. The enhanced path is SDR.",
+   "ar": "يتم اكتشاف فيديو HDR وتشغيله دون تعديل بمشغّل النظام. مسار التحسين يعمل بنطاق SDR."
+  },
+  "requires": "AVFoundation, EDR display",
+  "acceptance": "HDR stays HDR on a display that supports it, or the app says it does not."
+ },
+ {
+  "id": 3,
+  "name": {
+   "en": "AI 4K Upscaling",
+   "ar": "رفع الدقة إلى 4K بالذكاء الاصطناعي"
+  },
+  "status": "planned",
+  "execution": "cloud",
+  "note": {
+   "en": "No upscaling model is included. The glasses have a 1920×1200 panel per eye, so 4K can never be native optical output.",
+   "ar": "لا يوجد نموذج لرفع الدقة. شاشة النظارة 1920×1200 لكل عين، فلا يمكن عرض 4K أصلي."
+  },
+  "requires": "Core ML model or GPU server",
+  "acceptance": "Measured quality gain over bilinear scaling on test clips."
+ },
+ {
+  "id": 4,
+  "name": {
+   "en": "Ultra Sharp AI",
+   "ar": "الحدة الفائقة"
+  },
+  "status": "partial",
+  "execution": "aiAdvanced",
+  "note": {
+   "en": "Adaptive sharpening that limits halos. It is a filter, not an AI model.",
+   "ar": "زيادة حدة متكيّفة تحدّ من الهالات. هي فلتر وليست نموذج ذكاء اصطناعي."
+  },
+  "requires": "Metal",
+  "acceptance": "No visible halo at full strength on the grid pattern."
+ },
+ {
+  "id": 5,
+  "name": {
+   "en": "AI Noise Reduction",
+   "ar": "تقليل الضجيج"
+  },
+  "status": "partial",
+  "execution": "aiAdvanced",
+  "note": {
+   "en": "Edge-preserving filter within one frame. No AI model and no temporal filtering.",
+   "ar": "فلتر يحافظ على الحواف داخل الإطار الواحد. بلا ذكاء اصطناعي وبلا ترشيح زمني."
+  },
+  "requires": "Metal",
+  "acceptance": "Noise drops on flat areas while edges stay sharp."
+ },
+ {
+  "id": 6,
+  "name": {
+   "en": "AI Video Restoration",
+   "ar": "ترميم الفيديو"
+  },
+  "status": "planned",
+  "execution": "cloud",
+  "note": {
+   "en": "Needs a restoration model on a GPU server.",
+   "ar": "يحتاج نموذج ترميم على خادم رسوميات."
+  },
+  "requires": "GPU server",
+  "acceptance": "Restored clip rated better than the original in blind comparison."
+ },
+ {
+  "id": 7,
+  "name": {
+   "en": "Motion AI 120Hz",
+   "ar": "الحركة السلسة 120Hz"
+  },
+  "status": "planned",
+  "execution": "aiAdvanced",
+  "note": {
+   "en": "No frame interpolation. The app only reports the refresh rate it measures.",
+   "ar": "لا يوجد توليد إطارات بينية. التطبيق يعرض معدل التحديث المقاس فقط."
+  },
+  "requires": "Optical flow model, 120 Hz display mode",
+  "acceptance": "Measured 120 new frames per second on the glasses."
+ },
+ {
+  "id": 8,
+  "name": {
+   "en": "OLED Black Optimizer",
+   "ar": "تحسين سواد OLED"
+  },
+  "status": "partial",
+  "execution": "realtime",
+  "note": {
+   "en": "Black level, shadows, gamma and an OLED Black preset.",
+   "ar": "مستوى الأسود والظلال وgamma ونمط OLED Black."
+  },
+  "requires": "Metal",
+  "acceptance": "Near-black steps on the grey pattern stay distinguishable."
+ },
+ {
+  "id": 9,
+  "name": {
+   "en": "Cinema Infinity",
+   "ar": "السينما اللانهائية"
+  },
+  "status": "partial",
+  "execution": "realtime",
+  "note": {
+   "en": "Screen size, position, aspect and crop. Distance is set on the glasses; no screen curvature.",
+   "ar": "حجم الشاشة وموضعها ونسبتها والقص. المسافة تُضبط من النظارة، ولا يوجد تقوّس."
+  },
+  "requires": "External display scene",
+  "acceptance": "Changes appear on the glasses immediately."
+ },
+ {
+  "id": 10,
+  "name": {
+   "en": "Infinite Multi-Screen",
+   "ar": "تعدد الشاشات"
+  },
+  "status": "partial",
+  "execution": "experimental",
+  "note": {
+   "en": "Up to four web pages side by side on the one external screen. They are not independent XR windows.",
+   "ar": "حتى أربع صفحات ويب متجاورة على الشاشة الخارجية الواحدة، وليست نوافذ XR مستقلة."
+  },
+  "requires": "External display scene, WKWebView",
+  "acceptance": "Each layout shows the chosen tabs without overlap."
+ },
+ {
+  "id": 11,
+  "name": {
+   "en": "AI 2D-to-3D Pro",
+   "ar": "تحويل 2D إلى 3D"
+  },
+  "status": "planned",
+  "execution": "aiAdvanced",
+  "note": {
+   "en": "Needs a depth estimation model.",
+   "ar": "يحتاج نموذجًا لتقدير العمق."
+  },
+  "requires": "Core ML depth model",
+  "acceptance": "Comfortable depth with no edge tearing on test clips."
+ },
+ {
+  "id": 12,
+  "name": {
+   "en": "VR Cinema 360",
+   "ar": "سينما 360"
+  },
+  "status": "partial",
+  "execution": "realtime",
+  "note": {
+   "en": "Side-by-side and top-and-bottom 3D playback. No 180° or 360° projection.",
+   "ar": "تشغيل 3D بصيغتي جنبًا إلى جنب وفوق وتحت. لا يوجد إسقاط 180 أو 360 درجة."
+  },
+  "requires": "Metal, glasses 3D mode",
+  "acceptance": "Each eye receives its own half at the correct proportions."
+ },
+ {
+  "id": 13,
+  "name": {
+   "en": "Scene Intelligence",
+   "ar": "فهم المشاهد"
+  },
+  "status": "planned",
+  "execution": "aiAdvanced",
+  "note": {
+   "en": "Needs a scene classification model.",
+   "ar": "يحتاج نموذج تصنيف مشاهد."
+  },
+  "requires": "Core ML",
+  "acceptance": "Scene labels match a labelled test set."
+ },
+ {
+  "id": 14,
+  "name": {
+   "en": "AI Auto Director",
+   "ar": "المخرج التلقائي"
+  },
+  "status": "planned",
+  "execution": "aiAdvanced",
+  "note": {
+   "en": "Depends on Scene Intelligence.",
+   "ar": "يعتمد على ميزة فهم المشاهد."
+  },
+  "requires": "Feature 13",
+  "acceptance": "Settings change without visible jumps."
+ },
+ {
+  "id": 15,
+  "name": {
+   "en": "Cinematic Profiles",
+   "ar": "الأنماط السينمائية"
+  },
+  "status": "built",
+  "execution": "realtime",
+  "note": {
+   "en": "Twelve built-in looks plus your own, with import and export.",
+   "ar": "اثنا عشر نمطًا جاهزًا مع أنماطك الخاصة، وإمكانية الاستيراد والتصدير."
+  },
+  "requires": "Metal",
+  "acceptance": "A profile applies at once and round-trips through export and import."
+ },
+ {
+  "id": 16,
+  "name": {
+   "en": "Gaming Vision",
+   "ar": "رؤية الألعاب"
+  },
+  "status": "partial",
+  "execution": "realtime",
+  "note": {
+   "en": "Gaming preset and a measured frame rate. It cannot change other apps' games.",
+   "ar": "نمط للألعاب ومعدل إطارات مقاس. لا يمكنه تعديل ألعاب التطبيقات الأخرى."
+  },
+  "requires": "Metal",
+  "acceptance": "Preset applies and the frame rate shown is measured."
+ },
+ {
+  "id": 17,
+  "name": {
+   "en": "UltraWide Cinema",
+   "ar": "السينما العريضة"
+  },
+  "status": "partial",
+  "execution": "realtime",
+  "note": {
+   "en": "4:3, 16:9, 21:9, 32:9 with letterbox or crop. No custom ratio.",
+   "ar": "نسب 4:3 و16:9 و21:9 و32:9 مع أشرطة أو قص. لا توجد نسبة مخصصة."
+  },
+  "requires": "Metal",
+  "acceptance": "The picture matches the chosen ratio."
+ },
+ {
+  "id": 18,
+  "name": {
+   "en": "Eye Comfort AI",
+   "ar": "راحة العين"
+  },
+  "status": "partial",
+  "execution": "realtime",
+  "note": {
+   "en": "Warm and night presets. No break reminders. No medical claims.",
+   "ar": "أنماط دافئة وليلية. لا توجد تذكيرات استراحة ولا ادعاءات طبية."
+  },
+  "requires": "Metal",
+  "acceptance": "Night preset visibly warms and dims the picture."
+ },
+ {
+  "id": 19,
+  "name": {
+   "en": "Smart Head Tracking",
+   "ar": "تتبع الرأس"
+  },
+  "status": "onGlasses",
+  "execution": "realtime",
+  "note": {
+   "en": "Anchoring, follow and recentre run on the glasses. There is no official iOS SDK to read the sensors.",
+   "ar": "التثبيت والمتابعة وإعادة التوسيط تعمل داخل النظارة. لا توجد حزمة رسمية لـ iOS لقراءة الحساسات."
+  },
+  "requires": "Glasses firmware",
+  "acceptance": "Set from the glasses' own menu."
+ },
+ {
+  "id": 20,
+  "name": {
+   "en": "AI Live Subtitles",
+   "ar": "الترجمة الفورية المكتوبة"
+  },
+  "status": "planned",
+  "execution": "aiAdvanced",
+  "note": {
+   "en": "No speech recognition yet.",
+   "ar": "لا يوجد تعرّف على الكلام بعد."
+  },
+  "requires": "Speech and Translation frameworks",
+  "acceptance": "Subtitles appear in sync with speech."
+ },
+ {
+  "id": 21,
+  "name": {
+   "en": "Spatial Audio Engine",
+   "ar": "الصوت المحيطي"
+  },
+  "status": "planned",
+  "execution": "realtime",
+  "note": {
+   "en": "The system's own audio output is used unchanged.",
+   "ar": "يُستخدم صوت النظام كما هو."
+  },
+  "requires": "AVAudioEngine",
+  "acceptance": "Verified with the actual output device."
+ },
+ {
+  "id": 22,
+  "name": {
+   "en": "Compression Fix AI",
+   "ar": "إصلاح تشوهات الضغط"
+  },
+  "status": "planned",
+  "execution": "aiAdvanced",
+  "note": {
+   "en": "Needs an artefact removal model.",
+   "ar": "يحتاج نموذج إزالة تشوهات."
+  },
+  "requires": "Core ML model",
+  "acceptance": "Blocking reduced on low-bitrate test clips."
+ },
+ {
+  "id": 23,
+  "name": {
+   "en": "XR Display Calibration",
+   "ar": "معايرة الشاشة"
+  },
+  "status": "partial",
+  "execution": "realtime",
+  "note": {
+   "en": "Test patterns, channel offsets, temperature and tint. Adjusted by eye, not measured.",
+   "ar": "أنماط اختبار وإزاحة القنوات والحرارة والصبغة. الضبط بالعين وليس بأجهزة قياس."
+  },
+  "requires": "External display scene",
+  "acceptance": "Patterns appear on the glasses at full resolution."
+ },
+ {
+  "id": 24,
+  "name": {
+   "en": "Live A/B Comparison",
+   "ar": "المقارنة المباشرة"
+  },
+  "status": "built",
+  "execution": "realtime",
+  "note": {
+   "en": "Split vertical or horizontal, side by side, and hold to see the original.",
+   "ar": "تقسيم عمودي أو أفقي، أو جنبًا إلى جنب، واضغط مطولًا لرؤية الأصل."
+  },
+  "requires": "Metal",
+  "acceptance": "Both halves show the same frame."
+ },
+ {
+  "id": 25,
+  "name": {
+   "en": "Cloud AI Super Engine",
+   "ar": "محرك الذكاء السحابي"
+  },
+  "status": "planned",
+  "execution": "cloud",
+  "note": {
+   "en": "No server exists. Nothing is uploaded.",
+   "ar": "لا يوجد خادم. لا يتم رفع أي شيء."
+  },
+  "requires": "Backend, GPU server, consent screen",
+  "acceptance": "A job runs only after explicit consent."
+ },
+ {
+  "id": 26,
+  "name": {
+   "en": "AI Personal Presets",
+   "ar": "الأنماط الشخصية"
+  },
+  "status": "partial",
+  "execution": "aiAdvanced",
+  "note": {
+   "en": "Your own profiles and per-video settings. No learning and no sync.",
+   "ar": "أنماطك الخاصة وإعدادات لكل فيديو. بلا تعلّم تلقائي وبلا مزامنة."
+  },
+  "requires": "Local storage",
+  "acceptance": "Saved settings return after a restart."
+ },
+ {
+  "id": 27,
+  "name": {
+   "en": "Smart Gesture Controller",
+   "ar": "التحكم بالإيماءات"
+  },
+  "status": "partial",
+  "execution": "realtime",
+  "note": {
+   "en": "Touch, a trackpad for web pages on the glasses, and keyboard shortcuts. No camera gestures.",
+   "ar": "اللمس ولوحة تتبع لصفحات الويب على النظارة واختصارات لوحة المفاتيح. بلا إيماءات بالكاميرا."
+  },
+  "requires": "UIKit",
+  "acceptance": "The trackpad moves and clicks the pointer on the glasses."
+ },
+ {
+  "id": 28,
+  "name": {
+   "en": "AI Movie Experience",
+   "ar": "تجربة الفيلم الذكية"
+  },
+  "status": "planned",
+  "execution": "aiAdvanced",
+  "note": {
+   "en": "Depends on features 13 and 14.",
+   "ar": "تعتمد على الميزتين 13 و14."
+  },
+  "requires": "Features 13, 14",
+  "acceptance": "One switch prepares picture and sound."
+ },
+ {
+  "id": 29,
+  "name": {
+   "en": "Nebula Streaming Hub",
+   "ar": "مركز البث"
+  },
+  "status": "built",
+  "execution": "realtime",
+  "note": {
+   "en": "Browser with tabs, bookmarks, history, workspaces and a remote for the glasses. Protected services may refuse to play in it.",
+   "ar": "متصفح بتبويبات ومفضلة وسجل ومساحات عمل وجهاز تحكم للنظارة. الخدمات المحمية قد ترفض التشغيل داخله."
+  },
+  "requires": "WKWebView, external display scene",
+  "acceptance": "YouTube plays on the glasses and the session is restored after a restart."
+ },
+ {
+  "id": 30,
+  "name": {
+   "en": "AI Cinema Director",
+   "ar": "مخرج السينما"
+  },
+  "status": "planned",
+  "execution": "aiAdvanced",
+  "note": {
+   "en": "Depends on scene analysis.",
+   "ar": "يعتمد على تحليل المشاهد."
+  },
+  "requires": "Feature 13",
+  "acceptance": "Adjusts per scene without flicker."
+ },
+ {
+  "id": 31,
+  "name": {
+   "en": "Virtual IMAX Theater",
+   "ar": "مسرح افتراضي ضخم"
+  },
+  "status": "planned",
+  "execution": "experimental",
+  "note": {
+   "en": "No 3D theatre environment yet.",
+   "ar": "لا توجد بيئة مسرح ثلاثية الأبعاد بعد."
+  },
+  "requires": "RealityKit or Metal scene",
+  "acceptance": "Stable frame rate with the room rendered."
+ },
+ {
+  "id": 32,
+  "name": {
+   "en": "AI Ambient Cinema",
+   "ar": "الإضاءة المحيطة"
+  },
+  "status": "planned",
+  "execution": "realtime",
+  "note": {
+   "en": "Not built.",
+   "ar": "غير مبنية."
+  },
+  "requires": "Metal",
+  "acceptance": "Surround colour follows the picture without processing protected video."
+ },
+ {
+  "id": 33,
+  "name": {
+   "en": "AI Movie Companion",
+   "ar": "رفيق الأفلام"
+  },
+  "status": "planned",
+  "execution": "cloud",
+  "note": {
+   "en": "Needs a language model service.",
+   "ar": "يحتاج خدمة نموذج لغوي."
+  },
+  "requires": "Backend",
+  "acceptance": "Answers cite what it actually knows."
+ },
+ {
+  "id": 34,
+  "name": {
+   "en": "AI Voice Dubbing",
+   "ar": "الدبلجة الصوتية"
+  },
+  "status": "planned",
+  "execution": "cloud",
+  "note": {
+   "en": "Needs cloud speech models and rights to the content.",
+   "ar": "يحتاج نماذج صوت سحابية وحقوق المحتوى."
+  },
+  "requires": "Backend",
+  "acceptance": "Speech stays in sync."
+ },
+ {
+  "id": 35,
+  "name": {
+   "en": "Optical Vision Correction",
+   "ar": "تصحيح تلوّن الحواف"
+  },
+  "status": "partial",
+  "execution": "realtime",
+  "note": {
+   "en": "Manual red and blue offsets to reduce colour fringes. No automatic assistant.",
+   "ar": "إزاحة يدوية للأحمر والأزرق لتقليل الأهداب اللونية. بلا مساعد تلقائي."
+  },
+  "requires": "Metal",
+  "acceptance": "Grid pattern fringes can be reduced by eye."
+ },
+ {
+  "id": 36,
+  "name": {
+   "en": "AI Local Contrast Pro",
+   "ar": "التباين الموضعي"
+  },
+  "status": "planned",
+  "execution": "aiAdvanced",
+  "note": {
+   "en": "Not built.",
+   "ar": "غير مبنية."
+  },
+  "requires": "Metal",
+  "acceptance": "No halos around high-contrast edges."
+ },
+ {
+  "id": 37,
+  "name": {
+   "en": "AI Face Detail Recovery",
+   "ar": "استعادة تفاصيل الوجوه"
+  },
+  "status": "planned",
+  "execution": "cloud",
+  "note": {
+   "en": "Needs a face restoration model.",
+   "ar": "يحتاج نموذج ترميم وجوه."
+  },
+  "requires": "GPU server",
+  "acceptance": "Identity is preserved."
+ },
+ {
+  "id": 38,
+  "name": {
+   "en": "Film Look Generator",
+   "ar": "مولّد المظهر السينمائي"
+  },
+  "status": "planned",
+  "execution": "realtime",
+  "note": {
+   "en": "Grain and LUT import are not built.",
+   "ar": "حبيبات الفيلم واستيراد LUT غير مبنية."
+  },
+  "requires": "Metal",
+  "acceptance": "A .cube file loads and applies."
+ },
+ {
+  "id": 39,
+  "name": {
+   "en": "AI Video Stabilizer",
+   "ar": "تثبيت الفيديو"
+  },
+  "status": "planned",
+  "execution": "aiAdvanced",
+  "note": {
+   "en": "Not built.",
+   "ar": "غير مبنية."
+  },
+  "requires": "Vision",
+  "acceptance": "Less shake on test clips."
+ },
+ {
+  "id": 40,
+  "name": {
+   "en": "Gaming Arena 360",
+   "ar": "ساحة الألعاب 360"
+  },
+  "status": "planned",
+  "execution": "experimental",
+  "note": {
+   "en": "iOS apps cannot wrap other apps' games in a new scene.",
+   "ar": "لا يستطيع تطبيق iOS وضع ألعاب تطبيقات أخرى داخل مشهد جديد."
+  },
+  "requires": "Official iOS API not available",
+  "acceptance": "Not planned for third-party games."
+ },
+ {
+  "id": 41,
+  "name": {
+   "en": "AI Gaming Optimizer",
+   "ar": "محسّن الأداء"
+  },
+  "status": "partial",
+  "execution": "realtime",
+  "note": {
+   "en": "Sheds processing when the iPhone is hot, in Low Power Mode or the GPU falls behind.",
+   "ar": "يخفف المعالجة عند ارتفاع الحرارة أو وضع الطاقة المنخفضة أو تأخر المعالج الرسومي."
+  },
+  "requires": "ProcessInfo, Metal timings",
+  "acceptance": "Processing level drops under thermal pressure."
+ },
+ {
+  "id": 42,
+  "name": {
+   "en": "Spatial Gaming HUD",
+   "ar": "واجهة ألعاب مكانية"
+  },
+  "status": "planned",
+  "execution": "experimental",
+  "note": {
+   "en": "iOS does not allow overlays on other apps.",
+   "ar": "لا يسمح iOS بطبقات فوق التطبيقات الأخرى."
+  },
+  "requires": "Official iOS API not available",
+  "acceptance": "Only inside NEBULA's own content."
+ },
+ {
+  "id": 43,
+  "name": {
+   "en": "Virtual Workspace 360",
+   "ar": "مساحة العمل الافتراضية"
+  },
+  "status": "partial",
+  "execution": "experimental",
+  "note": {
+   "en": "Saved web page layouts on the external screen. Not a 360° desktop.",
+   "ar": "تخطيطات صفحات ويب محفوظة على الشاشة الخارجية، وليست سطح مكتب 360."
+  },
+  "requires": "WKWebView",
+  "acceptance": "A saved workspace reopens with its pages and layout."
+ },
+ {
+  "id": 44,
+  "name": {
+   "en": "Nebula AI Assistant",
+   "ar": "مساعد نيبولا"
+  },
+  "status": "planned",
+  "execution": "cloud",
+  "note": {
+   "en": "Needs a language model service.",
+   "ar": "يحتاج خدمة نموذج لغوي."
+  },
+  "requires": "Backend",
+  "acceptance": "Commands change only what the user asked."
+ },
+ {
+  "id": 45,
+  "name": {
+   "en": "Universal Live Translator",
+   "ar": "المترجم الفوري"
+  },
+  "status": "planned",
+  "execution": "aiAdvanced",
+  "note": {
+   "en": "Not built.",
+   "ar": "غير مبنية."
+  },
+  "requires": "Speech and Translation frameworks",
+  "acceptance": "Translation shown only with consent to record."
+ },
+ {
+  "id": 46,
+  "name": {
+   "en": "AI Visual Memory",
+   "ar": "الذاكرة البصرية"
+  },
+  "status": "planned",
+  "execution": "aiAdvanced",
+  "note": {
+   "en": "Not built. Nothing is recorded.",
+   "ar": "غير مبنية. لا يتم تسجيل أي شيء."
+  },
+  "requires": "Vision, consent screen",
+  "acceptance": "Indexes only videos the user chose."
+ },
+ {
+  "id": 47,
+  "name": {
+   "en": "GPU Auto Scaling",
+   "ar": "التحجيم التلقائي للمعالجة"
+  },
+  "status": "planned",
+  "execution": "cloud",
+  "note": {
+   "en": "No server. Local load shedding is listed under feature 41.",
+   "ar": "لا يوجد خادم. تخفيف الحمل المحلي ضمن الميزة 41."
+  },
+  "requires": "GPU server",
+  "acceptance": "Capacity follows queue length."
+ },
+ {
+  "id": 48,
+  "name": {
+   "en": "Social Cinema Universe",
+   "ar": "السينما الجماعية"
+  },
+  "status": "planned",
+  "execution": "cloud",
+  "note": {
+   "en": "Needs a server or SharePlay.",
+   "ar": "يحتاج خادمًا أو SharePlay."
+  },
+  "requires": "SharePlay",
+  "acceptance": "Playback stays in sync between two devices."
+ },
+ {
+  "id": 49,
+  "name": {
+   "en": "AI Dream Environments",
+   "ar": "البيئات الخيالية"
+  },
+  "status": "planned",
+  "execution": "experimental",
+  "note": {
+   "en": "Not built.",
+   "ar": "غير مبنية."
+  },
+  "requires": "Metal or RealityKit",
+  "acceptance": "Stable frame rate."
+ }
+]

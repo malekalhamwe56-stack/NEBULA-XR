@@ -1,0 +1,246 @@
+import AVFoundation
+import MetalKit
+import NebulaCore
+import SwiftUI
+
+@MainActor
+final class MetalContext {
+    static let shared = MetalContext()
+
+    let device: MTLDevice
+    let queue: MTLCommandQueue
+    let pipeline: MTLRenderPipelineState
+    let blank: MTLTexture
+    private let cache: CVMetalTextureCache
+
+    private init?() {
+        guard let device = MTLCreateSystemDefaultDevice(),
+              let queue = device.makeCommandQueue(),
+              let library = device.makeDefaultLibrary() else { return nil }
+        let descriptor = MTLRenderPipelineDescriptor()
+        descriptor.vertexFunction = library.makeFunction(name: "nx_vertex")
+        descriptor.fragmentFunction = library.makeFunction(name: "nx_fragment")
+        descriptor.colorAttachments[0].pixelFormat = .bgra8Unorm
+        var cache: CVMetalTextureCache?
+        CVMetalTextureCacheCreate(kCFAllocatorDefault, nil, device, nil, &cache)
+        let blankDescriptor = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: .bgra8Unorm, width: 1, height: 1, mipmapped: false)
+        guard let pipeline = try? device.makeRenderPipelineState(descriptor: descriptor),
+              let cache, let blank = device.makeTexture(descriptor: blankDescriptor) else { return nil }
+        self.device = device
+        self.queue = queue
+        self.pipeline = pipeline
+        self.cache = cache
+        self.blank = blank
+    }
+
+    func texture(from buffer: CVPixelBuffer) -> (CVMetalTexture, MTLTexture)? {
+        var wrapper: CVMetalTexture?
+        CVMetalTextureCacheCreateTextureFromImage(
+            kCFAllocatorDefault, cache, buffer, nil, .bgra8Unorm,
+            CVPixelBufferGetWidth(buffer), CVPixelBufferGetHeight(buffer), 0, &wrapper)
+        guard let wrapper, let texture = CVMetalTextureGetTexture(wrapper) else { return nil }
+        return (wrapper, texture)
+    }
+}
+
+/// Counts presented frames so the refresh rate shown is measured, not assumed.
+final class FrameCounter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var start = 0.0
+    private var count = 0
+
+    func add(_ time: Double) -> Int? {
+        lock.lock()
+        defer { lock.unlock() }
+        if start == 0 { start = time }
+        count += 1
+        guard time - start >= 1 else { return nil }
+        let rate = Int((Double(count - 1) / (time - start)).rounded())
+        start = time
+        count = 1
+        return rate
+    }
+}
+
+enum RenderRole {
+    case phone, glasses
+}
+
+@MainActor
+final class VideoRenderer: NSObject, MTKViewDelegate {
+    private let role: RenderRole
+    private let counter = FrameCounter()
+
+    init(role: RenderRole) {
+        self.role = role
+        super.init()
+    }
+
+    static func makeView(delegate: VideoRenderer) -> MTKView {
+        let view = MTKView(frame: .zero, device: MetalContext.shared?.device)
+        view.colorPixelFormat = .bgra8Unorm
+        view.clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
+        view.framebufferOnly = true
+        view.autoResizeDrawable = delegate.role == .phone
+        view.preferredFramesPerSecond = 60
+        view.delegate = delegate
+        return view
+    }
+
+    func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
+
+    func draw(in view: MTKView) {
+        guard UIApplication.shared.applicationState != .background,
+              let metal = MetalContext.shared,
+              let pass = view.currentRenderPassDescriptor,
+              let drawable = view.currentDrawable,
+              let command = metal.queue.makeCommandBuffer(),
+              let encoder = command.makeRenderCommandEncoder(descriptor: pass) else { return }
+
+        encoder.setRenderPipelineState(metal.pipeline)
+        var retained: CVMetalTexture?
+        let surface = view.drawableSize
+        if role == .glasses && AppModel.shared.testPattern != 0 {
+            drawPattern(encoder, blank: metal.blank, surface: surface)
+        } else if let buffer = PlayerEngine.shared.currentFrame(), let pair = metal.texture(from: buffer) {
+            retained = pair.0
+            drawVideo(encoder, texture: pair.1, surface: surface)
+        }
+        encoder.endEncoding()
+
+        if role == .glasses {
+            let counter = self.counter
+            drawable.addPresentedHandler { presented in
+                guard presented.presentedTime > 0, let rate = counter.add(presented.presentedTime) else { return }
+                Task { @MainActor in DisplayCoordinator.shared.report(framesPerSecond: rate) }
+            }
+        }
+        command.present(drawable)
+
+        // The glasses set the processing level when they are showing video.
+        let governs = role == .glasses || DisplayCoordinator.shared.content != .enhanced
+        let budget = 1000.0 / Double(max(view.preferredFramesPerSecond, 1))
+        let keep = retained
+        command.addCompletedHandler { finished in
+            _ = keep   // the texture must outlive the GPU work
+            guard governs else { return }
+            let milliseconds = (finished.gpuEndTime - finished.gpuStartTime) * 1000
+            Task { @MainActor in
+                AppModel.shared.recordFrame(gpuMilliseconds: milliseconds, budgetMilliseconds: budget)
+            }
+        }
+        command.commit()
+    }
+
+    private var eyeCount: Int {
+        role == .glasses && AppModel.shared.glassesStereoOutput ? 2 : 1
+    }
+
+    private func drawPattern(_ encoder: MTLRenderCommandEncoder, blank: MTLTexture, surface: CGSize) {
+        let model = AppModel.shared
+        var params = model.shaderParams()
+        params.pattern = Float(model.testPattern)
+        params.compareMode = model.holdingOriginal ? 3 : 0
+        encoder.setFragmentTexture(blank, index: 0)
+        let width = surface.width / CGFloat(eyeCount)
+        for eye in 0..<eyeCount {
+            let rect = CGRect(x: CGFloat(eye) * width, y: 0, width: width, height: surface.height)
+            params.lensCenterX = Float(rect.midX)
+            params.lensCenterY = Float(rect.midY)
+            params.lensHalfWidth = Float(width / 2)
+            draw(encoder, rect: rect, clip: rect, surface: surface, params: params)
+        }
+    }
+
+    private func drawVideo(_ encoder: MTLRenderCommandEncoder, texture: MTLTexture, surface: CGSize) {
+        let model = AppModel.shared
+        let player = PlayerEngine.shared
+        let stereo = player.video?.stereo ?? .mono
+        let rotation = player.rotation
+        let upright = rotation % 2 == 0
+            ? CGSize(width: texture.width, height: texture.height)
+            : CGSize(width: texture.height, height: texture.width)
+        let content = stereo.eyeSize(frame: upright)
+        let eyeSurface = CGSize(width: surface.width / CGFloat(eyeCount), height: surface.height)
+        let settings = role == .glasses ? model.screen : ScreenSettings()
+        let layout = ScreenGeometry.layout(content: content, surface: eyeSurface, settings: settings)
+
+        var params = model.shaderParams()
+        params.stereo = Float(stereo.rawValue)
+        params.rotation = Float(rotation)
+        params.texelWidth = 1 / Float(texture.width)
+        params.texelHeight = 1 / Float(texture.height)
+        encoder.setFragmentTexture(texture, index: 0)
+
+        for eye in 0..<eyeCount {
+            let shift = CGFloat(eye) * eyeSurface.width
+            let eyeRect = CGRect(x: shift, y: 0, width: eyeSurface.width, height: eyeSurface.height)
+            params.eye = Float(eye)
+            params.lensCenterX = Float(eyeRect.midX)
+            params.lensCenterY = Float(eyeRect.midY)
+            params.lensHalfWidth = Float(eyeRect.width / 2)
+            let clip = layout.screen.offsetBy(dx: shift, dy: 0).intersection(eyeRect)
+
+            if model.compare == .sideBySide && !model.holdingOriginal {
+                let half = CGSize(width: clip.width / 2, height: clip.height)
+                let inner = ScreenGeometry.layout(content: content, surface: half, settings: ScreenSettings()).picture
+                for side in 0..<2 {
+                    var sideParams = params
+                    sideParams.compareMode = side == 0 ? 3 : 0
+                    let rect = inner.offsetBy(dx: clip.minX + CGFloat(side) * half.width, dy: clip.minY)
+                    draw(encoder, rect: rect, clip: clip, surface: surface, params: sideParams)
+                }
+            } else {
+                draw(encoder, rect: layout.picture.offsetBy(dx: shift, dy: 0), clip: clip,
+                     surface: surface, params: params)
+            }
+        }
+    }
+
+    private func draw(_ encoder: MTLRenderCommandEncoder, rect: CGRect, clip: CGRect,
+                      surface: CGSize, params: NXParams) {
+        guard !clip.isNull, rect.width >= 1, rect.height >= 1 else { return }
+        let visible = clip.intersection(rect).intersection(CGRect(origin: .zero, size: surface))
+        guard !visible.isNull else { return }
+        let x = max(Int(visible.minX.rounded(.down)), 0)
+        let y = max(Int(visible.minY.rounded(.down)), 0)
+        let width = min(Int(visible.maxX.rounded(.up)), Int(surface.width)) - x
+        let height = min(Int(visible.maxY.rounded(.up)), Int(surface.height)) - y
+        guard width > 0, height > 0 else { return }
+
+        var values = params
+        values.viewportWidth = Float(rect.width)
+        values.viewportHeight = Float(rect.height)
+        encoder.setViewport(MTLViewport(originX: Double(rect.minX), originY: Double(rect.minY),
+                                        width: Double(rect.width), height: Double(rect.height),
+                                        znear: 0, zfar: 1))
+        encoder.setScissorRect(MTLScissorRect(x: x, y: y, width: width, height: height))
+        encoder.setFragmentBytes(&values, length: MemoryLayout<NXParams>.stride, index: 0)
+        encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+    }
+}
+
+struct MetalVideoView: UIViewRepresentable {
+    func makeCoordinator() -> VideoRenderer { VideoRenderer(role: .phone) }
+
+    func makeUIView(context: Context) -> MTKView { VideoRenderer.makeView(delegate: context.coordinator) }
+
+    func updateUIView(_ view: MTKView, context: Context) {}
+}
+
+final class PlayerLayerUIView: UIView {
+    override class var layerClass: AnyClass { AVPlayerLayer.self }
+    var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
+}
+
+/// The system player: keeps HDR and plays protected files, with no processing.
+struct SystemVideoView: UIViewRepresentable {
+    func makeUIView(context: Context) -> PlayerLayerUIView {
+        let view = PlayerLayerUIView()
+        view.playerLayer.player = PlayerEngine.shared.player
+        return view
+    }
+
+    func updateUIView(_ view: PlayerLayerUIView, context: Context) {}
+}

@@ -1,0 +1,223 @@
+import Foundation
+import NebulaCore
+
+enum Storage {
+    private static func url(_ name: String) -> URL {
+        let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder.appendingPathComponent(name)
+    }
+
+    static func load<T: Decodable>(_ type: T.Type, _ name: String) -> T? {
+        guard let data = try? Data(contentsOf: url(name)) else { return nil }
+        return try? JSONDecoder().decode(T.self, from: data)
+    }
+
+    static func save<T: Encodable>(_ value: T, _ name: String) {
+        guard let data = try? JSONEncoder().encode(value) else { return }
+        try? data.write(to: url(name), options: .atomic)
+    }
+}
+
+@MainActor
+final class Debouncer {
+    private var task: Task<Void, Never>?
+
+    func schedule(_ work: @escaping @MainActor () -> Void) {
+        task?.cancel()
+        task = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            guard !Task.isCancelled else { return }
+            work()
+        }
+    }
+}
+
+enum AppTab: Hashable {
+    case home, cinema, streaming, enhance, more
+}
+
+enum CompareMode: Int, CaseIterable, Identifiable {
+    case off, vertical, horizontal, sideBySide
+
+    var id: Int { rawValue }
+
+    var title: String {
+        switch self {
+        case .off: return "Off"
+        case .vertical: return "Vertical"
+        case .horizontal: return "Horizontal"
+        case .sideBySide: return "Side by side"
+        }
+    }
+}
+
+@MainActor
+final class AppModel: ObservableObject {
+    static let shared = AppModel()
+
+    private struct Saved: Codable {
+        var defaults: ColorAdjustments
+        var screen: ScreenSettings
+        var correction: ChannelCorrection
+        var profiles: ProfileLibrary
+        var enhancementOn: Bool
+    }
+
+    @Published var tab = AppTab.home
+    @Published var adjustments = ColorAdjustments() { didSet { adjustmentsChanged() } }
+    @Published var enhancementOn = true {
+        didSet {
+            scheduleSave()
+            PlayerEngine.shared.setEnhancement(enhancementOn)
+            DisplayCoordinator.shared.refresh()
+        }
+    }
+    @Published var screen = ScreenSettings() {
+        didSet {
+            scheduleSave()
+            DisplayCoordinator.shared.relayout()
+        }
+    }
+    @Published var correction = ChannelCorrection() { didSet { scheduleSave() } }
+    @Published var compare = CompareMode.off
+    @Published var divider = 0.5
+    @Published var holdingOriginal = false
+    @Published var glassesStereoOutput = false
+    @Published var testPattern = 0 { didSet { DisplayCoordinator.shared.refresh() } }
+    @Published private(set) var profiles = ProfileLibrary()
+    @Published private(set) var activeProfileID: String?
+    @Published private(set) var tier = QualityTier.full
+
+    private var defaults = ColorAdjustments()
+    private var governor = PerformanceGovernor()
+    private let debouncer = Debouncer()
+
+    private init() {
+        guard let saved = Storage.load(Saved.self, "settings.json") else { return }
+        // Assign the wrappers directly so no observers run while the singletons are being built.
+        defaults = saved.defaults
+        _adjustments = Published(initialValue: saved.defaults)
+        _screen = Published(initialValue: saved.screen)
+        _correction = Published(initialValue: saved.correction)
+        _profiles = Published(initialValue: saved.profiles)
+        _enhancementOn = Published(initialValue: saved.enhancementOn)
+    }
+
+    private func adjustmentsChanged() {
+        if PlayerEngine.shared.video?.adjustments == nil { defaults = adjustments }
+        scheduleSave()
+    }
+
+    func videoOpened(_ video: LibraryVideo) {
+        adjustments = video.adjustments ?? defaults
+    }
+
+    private func scheduleSave() {
+        debouncer.schedule { [weak self] in self?.saveNow() }
+    }
+
+    func saveNow() {
+        Storage.save(Saved(defaults: defaults, screen: screen, correction: correction,
+                           profiles: profiles, enhancementOn: enhancementOn), "settings.json")
+    }
+
+    // MARK: Profiles
+
+    func apply(_ profile: Profile) {
+        activeProfileID = profile.id
+        adjustments = profile.adjustments
+        enhancementOn = true
+    }
+
+    func saveProfile(named name: String) {
+        activeProfileID = profiles.add(name: name, adjustments: adjustments).id
+        scheduleSave()
+    }
+
+    func updateActiveProfile() {
+        guard let activeProfileID else { return }
+        profiles.update(id: activeProfileID, adjustments: adjustments)
+        scheduleSave()
+    }
+
+    func duplicateActiveProfile() {
+        guard let id = activeProfileID, let copy = profiles.duplicate(id: id) else { return }
+        activeProfileID = copy.id
+        scheduleSave()
+    }
+
+    func deleteActiveProfile() {
+        guard let id = activeProfileID else { return }
+        profiles.delete(id: id)
+        activeProfileID = nil
+        scheduleSave()
+    }
+
+    func importProfile(from url: URL) throws {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        apply(try profiles.importProfile(Data(contentsOf: url)))
+    }
+
+    func exportActiveProfile() -> URL? {
+        guard let id = activeProfileID, let data = try? profiles.export(id: id) else { return nil }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("nebula-profile.json")
+        do {
+            try data.write(to: url, options: .atomic)
+            return url
+        } catch {
+            return nil
+        }
+    }
+
+    // MARK: Rendering
+
+    func recordFrame(gpuMilliseconds: Double, budgetMilliseconds: Double) {
+        let info = ProcessInfo.processInfo
+        let thermal: ThermalLevel
+        switch info.thermalState {
+        case .nominal: thermal = .nominal
+        case .fair: thermal = .fair
+        case .serious: thermal = .serious
+        case .critical: thermal = .critical
+        @unknown default: thermal = .serious
+        }
+        let next = governor.update(gpuMilliseconds: gpuMilliseconds, budgetMilliseconds: budgetMilliseconds,
+                                   thermal: thermal, lowPower: info.isLowPowerModeEnabled)
+        if next != tier { tier = next }
+    }
+
+    func shaderParams() -> NXParams {
+        let values = enhancementOn ? tier.apply(to: adjustments) : ColorAdjustments()
+        var p = NXParams()
+        p.exposure = values.exposure
+        p.brightness = values.brightness
+        p.contrast = values.contrast
+        p.saturation = values.saturation
+        p.vibrance = values.vibrance
+        p.temperature = values.temperature
+        p.tint = values.tint
+        p.highlights = values.highlights
+        p.shadows = values.shadows
+        p.whites = values.whites
+        p.blacks = values.blacks
+        p.gamma = values.gamma
+        p.hue = values.hue
+        p.sharpness = values.sharpness
+        p.denoise = values.denoise
+        p.redX = correction.redX
+        p.redY = correction.redY
+        p.blueX = correction.blueX
+        p.blueY = correction.blueY
+        p.redRadial = correction.redRadial
+        p.blueRadial = correction.blueRadial
+        if holdingOriginal {
+            p.compareMode = 3
+        } else if compare == .vertical || compare == .horizontal {
+            p.compareMode = Float(compare.rawValue)
+        }
+        p.divider = Float(divider)
+        return p
+    }
+}

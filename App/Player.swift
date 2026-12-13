@@ -1,0 +1,232 @@
+import AVFoundation
+import NebulaCore
+import UIKit
+
+@MainActor
+final class LibraryStore: ObservableObject {
+    static let shared = LibraryStore()
+
+    @Published private(set) var index: LibraryIndex
+    private let folder: URL
+
+    private init() {
+        let videos = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Videos", isDirectory: true)
+        try? FileManager.default.createDirectory(at: videos, withIntermediateDirectories: true)
+        folder = videos
+        index = Storage.load(LibraryIndex.self, "library.json") ?? LibraryIndex()
+    }
+
+    func url(for video: LibraryVideo) -> URL { folder.appendingPathComponent(video.fileName) }
+
+    func importFile(at source: URL, title: String? = nil) async throws -> LibraryVideo {
+        let ext = source.pathExtension.isEmpty ? "mp4" : source.pathExtension
+        let name = UUID().uuidString + "." + ext
+        let destination = folder.appendingPathComponent(name)
+        let scoped = source.startAccessingSecurityScopedResource()
+        defer { if scoped { source.stopAccessingSecurityScopedResource() } }
+        try await Task.detached(priority: .userInitiated) {
+            try FileManager.default.copyItem(at: source, to: destination)
+        }.value
+        let video = index.add(fileName: name, title: title ?? source.deletingPathExtension().lastPathComponent)
+        save()
+        return video
+    }
+
+    func delete(_ video: LibraryVideo) {
+        if PlayerEngine.shared.video?.id == video.id { PlayerEngine.shared.close() }
+        try? FileManager.default.removeItem(at: url(for: video))
+        index.remove(video.id)
+        save()
+    }
+
+    func update(_ video: LibraryVideo) {
+        index.update(video)
+        save()
+    }
+
+    func savePosition(_ id: UUID, position: Double, duration: Double) {
+        index.savePosition(id, position: position, duration: duration)
+        save()
+    }
+
+    var storageBytes: Int64 {
+        index.videos.reduce(Int64(0)) { total, video in
+            let size = (try? url(for: video).resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+            return total + Int64(size)
+        }
+    }
+
+    private func save() { Storage.save(index, "library.json") }
+}
+
+@MainActor
+final class PlayerEngine: ObservableObject {
+    static let shared = PlayerEngine()
+
+    let player = AVPlayer()
+    @Published private(set) var video: LibraryVideo?
+    @Published private(set) var isPlaying = false
+    @Published private(set) var time = 0.0
+    @Published private(set) var duration = 0.0
+    @Published private(set) var isHDR = false
+    @Published private(set) var isProtected = false
+    @Published private(set) var failed = false
+    /// Clockwise quarter turns needed to show the decoded frame upright.
+    private(set) var rotation = 0
+
+    private var output: AVPlayerItemVideoOutput?
+    private var lastFrame: CVPixelBuffer?
+    private var statusObservation: NSKeyValueObservation?
+    private var sizeObservation: NSKeyValueObservation?
+    private var timeToken: Any?
+    private var loadID = UUID()
+    private var lastSave = Date.distantPast
+
+    private init() {
+        player.usesExternalPlaybackWhileExternalScreenIsActive = false
+        statusObservation = player.observe(\.timeControlStatus) { [weak self] player, _ in
+            let playing = player.timeControlStatus != .paused
+            Task { @MainActor in
+                self?.isPlaying = playing
+                UIApplication.shared.isIdleTimerDisabled = playing
+            }
+        }
+        let interval = CMTime(seconds: 0.25, preferredTimescale: 600)
+        timeToken = player.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] now in
+            Task { @MainActor in self?.tick(now.seconds) }
+        }
+    }
+
+    func open(_ requested: LibraryVideo) async {
+        savePosition()
+        player.pause()
+        let id = UUID()
+        loadID = id
+        let target = LibraryStore.shared.index.video(requested.id) ?? requested
+        let asset = AVURLAsset(url: LibraryStore.shared.url(for: target))
+        let protected = (try? await asset.load(.hasProtectedContent)) ?? false
+        let tracks = (try? await asset.loadTracks(withMediaType: .video)) ?? []
+        let hdrTracks = (try? await asset.loadTracks(withMediaCharacteristic: .containsHDRVideo)) ?? []
+        let length = (try? await asset.load(.duration))?.seconds ?? 0
+        var transform = CGAffineTransform.identity
+        if let track = tracks.first, let value = try? await track.load(.preferredTransform) {
+            transform = value
+        }
+        guard loadID == id else { return }
+        guard !tracks.isEmpty else {
+            failed = true
+            return
+        }
+
+        failed = false
+        let item = AVPlayerItem(asset: asset)
+        output = nil
+        lastFrame = nil
+        rotation = VideoOrientation.quarterTurns(a: Double(transform.a), b: Double(transform.b))
+        isProtected = protected
+        isHDR = !hdrTracks.isEmpty
+        duration = length.isFinite ? length : 0
+        time = target.position
+        lastSave = Date()
+        video = target
+        sizeObservation = item.observe(\.presentationSize) { _, _ in
+            Task { @MainActor in DisplayCoordinator.shared.relayout() }
+        }
+        player.replaceCurrentItem(with: item)
+        AppModel.shared.videoOpened(target)
+        setEnhancement(AppModel.shared.enhancementOn)
+        if target.position > 5 {
+            _ = await player.seek(to: CMTime(seconds: target.position, preferredTimescale: 600))
+        }
+        guard loadID == id else { return }
+        player.play()
+        DisplayCoordinator.shared.refresh()
+    }
+
+    func close() {
+        savePosition()
+        loadID = UUID()
+        player.replaceCurrentItem(with: nil)
+        output = nil
+        lastFrame = nil
+        video = nil
+        time = 0
+        duration = 0
+        DisplayCoordinator.shared.refresh()
+    }
+
+    /// Attaches the pixel output only while enhancing. Without it the system player keeps HDR.
+    func setEnhancement(_ wanted: Bool) {
+        guard let item = player.currentItem else { return }
+        let use = wanted && !isProtected
+        if use, output == nil {
+            let settings: [String: Any] = [
+                kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+                kCVPixelBufferMetalCompatibilityKey as String: true,
+                AVVideoColorPropertiesKey: [
+                    AVVideoColorPrimariesKey: AVVideoColorPrimaries_ITU_R_709_2,
+                    AVVideoTransferFunctionKey: AVVideoTransferFunction_ITU_R_709_2,
+                    AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_709_2
+                ]
+            ]
+            let added = AVPlayerItemVideoOutput(outputSettings: settings)
+            item.add(added)
+            output = added
+            if !isPlaying { seek(to: time) }
+        } else if !use, let old = output {
+            item.remove(old)
+            output = nil
+            lastFrame = nil
+        }
+    }
+
+    /// Latest decoded frame. Cached so the phone and the glasses can both draw it.
+    func currentFrame() -> CVPixelBuffer? {
+        guard let output else { return nil }
+        let itemTime = output.itemTime(forHostTime: CACurrentMediaTime())
+        if output.hasNewPixelBuffer(forItemTime: itemTime),
+           let buffer = output.copyPixelBuffer(forItemTime: itemTime, itemTimeForDisplay: nil) {
+            lastFrame = buffer
+        }
+        return lastFrame
+    }
+
+    func togglePlay() {
+        guard video != nil else { return }
+        if isPlaying {
+            player.pause()
+            savePosition()
+        } else {
+            if duration > 0, time >= duration - 0.5 { seek(to: 0) }
+            player.play()
+        }
+    }
+
+    func seek(to seconds: Double) {
+        let target = max(0, duration > 0 ? min(seconds, duration) : seconds)
+        time = target
+        player.seek(to: CMTime(seconds: target, preferredTimescale: 600),
+                    toleranceBefore: .zero, toleranceAfter: .zero)
+    }
+
+    /// Changes settings stored with the open video, without overwriting its saved position.
+    func changeVideo(_ change: (inout LibraryVideo) -> Void) {
+        guard let id = video?.id, var current = LibraryStore.shared.index.video(id) else { return }
+        change(&current)
+        LibraryStore.shared.update(current)
+        video = current
+    }
+
+    func savePosition() {
+        guard let video else { return }
+        lastSave = Date()
+        LibraryStore.shared.savePosition(video.id, position: time, duration: duration)
+    }
+
+    private func tick(_ seconds: Double) {
+        guard video != nil, seconds.isFinite else { return }
+        time = seconds
+        if isPlaying, Date().timeIntervalSince(lastSave) > 5 { savePosition() }
+    }
+}

@@ -1,0 +1,63 @@
+// CPU stand-in for the parts of the Metal standard library used by Video.metal.
+// Lets the real shader source compile with clang++ and run on test images.
+#pragma once
+
+#define vertex
+#define fragment
+#define constant const
+#define thread
+
+typedef float float2 __attribute__((ext_vector_type(2)));
+typedef float float3 __attribute__((ext_vector_type(3)));
+typedef float float4 __attribute__((ext_vector_type(4)));
+typedef unsigned int uint;
+
+namespace metal {
+inline float abs(float a) { return a < 0 ? -a : a; }
+inline float floor(float a) { return __builtin_floorf(a); }
+inline float exp(float a) { return __builtin_expf(a); }
+inline float cos(float a) { return __builtin_cosf(a); }
+inline float sin(float a) { return __builtin_sinf(a); }
+inline float pow(float a, float b) { return __builtin_powf(a, b); }
+inline float min(float a, float b) { return a < b ? a : b; }
+inline float max(float a, float b) { return a > b ? a : b; }
+inline float clamp(float v, float lo, float hi) { return min(max(v, lo), hi); }
+inline float3 pow(float3 a, float3 b) { return (float3){pow(a.x, b.x), pow(a.y, b.y), pow(a.z, b.z)}; }
+inline float3 min(float3 a, float3 b) { return (float3){min(a.x, b.x), min(a.y, b.y), min(a.z, b.z)}; }
+inline float3 max(float3 a, float3 b) { return (float3){max(a.x, b.x), max(a.y, b.y), max(a.z, b.z)}; }
+// Only the all-vector forms, so a mixed scalar/vector call fails here as it could on Metal.
+inline float3 clamp(float3 v, float3 lo, float3 hi) { return min(max(v, lo), hi); }
+inline float3 mix(float3 a, float3 b, float3 t) { return a + (b - a) * t; }
+
+namespace filter { enum kind { linear, nearest }; }
+namespace address { enum kind { clamp_to_edge }; }
+struct sampler {
+    constexpr sampler(filter::kind, address::kind) {}
+};
+
+// Row-major RGBA image, top row first, with Metal's pixel-centre sampling.
+template <class T>
+struct texture2d {
+    int width;
+    int height;
+    const float4 *data;
+
+    float4 texel(int x, int y) const {
+        x = x < 0 ? 0 : (x >= width ? width - 1 : x);
+        y = y < 0 ? 0 : (y >= height ? height - 1 : y);
+        return data[y * width + x];
+    }
+
+    float4 sample(sampler, float2 uv) const {
+        float px = uv.x * width - 0.5f;
+        float py = uv.y * height - 0.5f;
+        int x = int(floor(px));
+        int y = int(floor(py));
+        float tx = px - x;
+        float ty = py - y;
+        float4 top = texel(x, y) * (1 - tx) + texel(x + 1, y) * tx;
+        float4 bottom = texel(x, y + 1) * (1 - tx) + texel(x + 1, y + 1) * tx;
+        return top * (1 - ty) + bottom * ty;
+    }
+};
+}  // namespace metal

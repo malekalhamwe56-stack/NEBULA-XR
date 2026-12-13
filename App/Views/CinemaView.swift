@@ -1,0 +1,204 @@
+import CoreTransferable
+import NebulaCore
+import PhotosUI
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// Copies a video picked from Photos to a temporary file we can import.
+struct PickedMovie: Transferable {
+    let url: URL
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(contentType: .movie) { movie in
+            SentTransferredFile(movie.url)
+        } importing: { received in
+            let ext = received.file.pathExtension
+            let copy = FileManager.default.temporaryDirectory
+                .appendingPathComponent(UUID().uuidString + "." + ext)
+            try FileManager.default.copyItem(at: received.file, to: copy)
+            return PickedMovie(url: copy)
+        }
+    }
+}
+
+struct PlayerSurface: View {
+    @ObservedObject private var model = AppModel.shared
+    @ObservedObject private var player = PlayerEngine.shared
+    @ObservedObject private var display = DisplayCoordinator.shared
+
+    var body: some View {
+        ZStack {
+            Color.black
+            if display.content == .system {
+                Label("Playing on the glasses", systemImage: "eyeglasses").foregroundStyle(.secondary)
+            } else if model.enhancementOn && !player.isProtected {
+                MetalVideoView()
+            } else {
+                SystemVideoView()
+            }
+        }
+        .aspectRatio(16.0 / 9.0, contentMode: .fit)
+        .listRowInsets(EdgeInsets())
+        .environment(\.layoutDirection, .leftToRight)
+    }
+}
+
+struct TransportControls: View {
+    @ObservedObject private var player = PlayerEngine.shared
+
+    private func clock(_ seconds: Double) -> String {
+        let total = Int(max(seconds, 0))
+        let hours = total / 3600
+        let minutes = (total % 3600) / 60
+        return hours > 0
+            ? String(format: "%d:%02d:%02d", hours, minutes, total % 60)
+            : String(format: "%d:%02d", minutes, total % 60)
+    }
+
+    var body: some View {
+        VStack {
+            Slider(value: Binding(get: { player.time }, set: { player.seek(to: $0) }),
+                   in: 0...max(player.duration, 1))
+            HStack {
+                Text(verbatim: clock(player.time))
+                Spacer()
+                Button { player.seek(to: player.time - 10) } label: { Image(systemName: "gobackward.10") }
+                    .keyboardShortcut(.leftArrow, modifiers: [])
+                Spacer()
+                Button { player.togglePlay() } label: {
+                    Image(systemName: player.isPlaying ? "pause.circle.fill" : "play.circle.fill")
+                        .font(.largeTitle)
+                }
+                .keyboardShortcut(.space, modifiers: [])
+                Spacer()
+                Button { player.seek(to: player.time + 10) } label: { Image(systemName: "goforward.10") }
+                    .keyboardShortcut(.rightArrow, modifiers: [])
+                Spacer()
+                Text(verbatim: clock(player.duration))
+            }
+            .monospacedDigit()
+            .buttonStyle(.borderless)
+        }
+        .environment(\.layoutDirection, .leftToRight)
+    }
+}
+
+struct CinemaView: View {
+    @ObservedObject private var model = AppModel.shared
+    @ObservedObject private var player = PlayerEngine.shared
+    @ObservedObject private var library = LibraryStore.shared
+    @ObservedObject private var display = DisplayCoordinator.shared
+    @State private var importingFiles = false
+    @State private var photo: PhotosPickerItem?
+    @State private var busy = false
+    @State private var importFailed = false
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if player.video != nil {
+                    Section {
+                        PlayerSurface()
+                        TransportControls()
+                    }
+                    playbackSection
+                }
+                librarySection
+            }
+            .nebulaList()
+            .navigationTitle("Cinema")
+            .fileImporter(isPresented: $importingFiles, allowedContentTypes: [.movie]) { result in
+                if case .success(let url) = result {
+                    Task { await importFile(url, title: nil) }
+                }
+            }
+            .onChange(of: photo) { _, item in
+                if let item { Task { await importPhoto(item) } }
+            }
+            .alert("The video could not be imported", isPresented: $importFailed) {
+                Button("OK") {}
+            }
+        }
+    }
+
+    private var playbackSection: some View {
+        Section("Playback") {
+            Toggle("Show on glasses", isOn: $display.showVideo)
+            Picker("3D format", selection: Binding(
+                get: { player.video?.stereo ?? .mono },
+                set: { value in player.changeVideo { $0.stereo = value } })) {
+                Text("2D").tag(StereoFormat.mono)
+                Text("Side by side").tag(StereoFormat.sideBySide)
+                Text("Top and bottom").tag(StereoFormat.topBottom)
+            }
+            Toggle("Glasses are in 3D mode", isOn: $model.glassesStereoOutput)
+            if player.isHDR {
+                if model.enhancementOn {
+                    Text("HDR source: the enhanced picture is SDR. Turn enhancement off to keep HDR.")
+                        .font(.footnote)
+                } else {
+                    Text("HDR source: played by the system player without changes.").font(.footnote)
+                }
+            }
+            if player.isProtected {
+                Text("Protected video: played by the system player without processing.").font(.footnote)
+            }
+            Button("Close video") { player.close() }
+        }
+    }
+
+    private var librarySection: some View {
+        Section("Library") {
+            Button { importingFiles = true } label: {
+                Label("Import from Files", systemImage: "folder")
+            }
+            PhotosPicker(selection: $photo, matching: .videos) {
+                Label("Import from Photos", systemImage: "photo.on.rectangle")
+            }
+            if busy { ProgressView() }
+            if player.failed {
+                Text("This file has no video that iOS can play.").foregroundStyle(.red)
+            }
+            ForEach(library.index.videos) { video in
+                Button {
+                    Task { await player.open(video) }
+                } label: {
+                    HStack {
+                        Text(verbatim: video.title)
+                        Spacer()
+                        if player.video?.id == video.id { Image(systemName: "speaker.wave.2.fill") }
+                    }
+                }
+            }
+            .onDelete { offsets in
+                let doomed = offsets.map { library.index.videos[$0] }
+                for video in doomed { library.delete(video) }
+            }
+        }
+    }
+
+    private func importFile(_ url: URL, title: String?) async {
+        busy = true
+        defer { busy = false }
+        do {
+            let video = try await library.importFile(at: url, title: title)
+            await player.open(video)
+        } catch {
+            importFailed = true
+        }
+    }
+
+    private func importPhoto(_ item: PhotosPickerItem) async {
+        busy = true
+        defer {
+            busy = false
+            photo = nil
+        }
+        guard let movie = try? await item.loadTransferable(type: PickedMovie.self) else {
+            importFailed = true
+            return
+        }
+        await importFile(movie.url, title: Date().formatted(date: .abbreviated, time: .shortened))
+        try? FileManager.default.removeItem(at: movie.url)
+    }
+}

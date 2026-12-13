@@ -1,0 +1,138 @@
+name: Build, test and send to TestFlight
+
+# Without the Apple secrets this builds and tests only.
+# With ASC_KEY_P8, ASC_ISSUER_ID and APPLE_TEAM_ID set it also uploads to TestFlight.
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      BUNDLE: com.malekalhamwe.nebulaxr
+      KEY_ID: ${{ secrets.ASC_KEY_ID || 'QU7F5384FV' }}
+      HAS_SIGNING: ${{ secrets.ASC_KEY_P8 != '' && secrets.APPLE_TEAM_ID != '' && secrets.ASC_ISSUER_ID != '' }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Translations are complete
+        run: python3 Verification/make_strings.py --check
+
+      - name: Shader maths tests (CPU)
+        run: sh Verification/run_shader_tests.sh
+
+      - name: Core logic tests
+        run: |
+          set -o pipefail
+          swift test --package-path Core 2>&1 | tee "$RUNNER_TEMP/test.log" || {
+            grep -E "error:|failed" "$RUNNER_TEMP/test.log" | sort -u | head -30 | while IFS= read -r line; do
+              echo "::error::${line#$GITHUB_WORKSPACE/}"
+            done
+            exit 1
+          }
+          grep -E "Executed [0-9]+ tests" "$RUNNER_TEMP/test.log" | tail -1 | sed 's/^/::notice::/'
+
+      - name: Compile for iPhone (unsigned)
+        run: |
+          xcodebuild build \
+            -project NebulaXR.xcodeproj -scheme NebulaXR -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/build.log" 2>&1 || {
+              grep -E "error:" "$RUNNER_TEMP/build.log" | sort -u | head -40 | while IFS= read -r line; do
+                echo "::error::${line#$GITHUB_WORKSPACE/}"
+              done
+              tail -40 "$RUNNER_TEMP/build.log"
+              exit 1
+            }
+          grep -E "^/.*warning:" "$RUNNER_TEMP/build.log" | sort -u | head -20 | while IFS= read -r line; do
+            echo "::warning::${line#$GITHUB_WORKSPACE/}"
+          done
+
+      - name: Launch in the Simulator (English and Arabic)
+        run: sh Verification/smoke_test.sh "$RUNNER_TEMP/shots"
+
+      - name: Keep screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-evidence
+          path: |
+            ${{ runner.temp }}/shots
+            ${{ runner.temp }}/build.log
+          if-no-files-found: ignore
+
+      - name: App Store Connect key
+        if: env.HAS_SIGNING == 'true'
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey.p8"
+
+      - name: Archive (signed)
+        if: env.HAS_SIGNING == 'true'
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          xcodebuild archive \
+            -project NebulaXR.xcodeproj -scheme NebulaXR -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/NebulaXR.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey.p8" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER" \
+            DEVELOPMENT_TEAM="$TEAM" \
+            PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" > "$RUNNER_TEMP/archive.log" 2>&1 || {
+              grep -E "error:" "$RUNNER_TEMP/archive.log" | sort -u | head -30 | sed 's/^/::error::/'
+              exit 1
+            }
+
+      - name: Upload to TestFlight
+        if: env.HAS_SIGNING == 'true'
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          sed "s/TEAM_ID_PLACEHOLDER/$TEAM/" Support/ExportOptions.plist > "$RUNNER_TEMP/ExportOptions.plist"
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/NebulaXR.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey.p8" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER" > "$RUNNER_TEMP/upload.log" 2>&1 || {
+              grep -E "error:|Error|rror Domain" "$RUNNER_TEMP/upload.log" | sort -u | head -30 | sed 's/^/::error::/'
+              exit 1
+            }
+          echo "::notice::Uploaded build ${{ github.run_number }} to TestFlight."
+
+      - name: Not uploaded
+        if: env.HAS_SIGNING != 'true'
+        run: echo "::warning::Nothing was sent to TestFlight. Add the secrets ASC_KEY_P8, ASC_ISSUER_ID and APPLE_TEAM_ID."
+
+      - name: Remove key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"

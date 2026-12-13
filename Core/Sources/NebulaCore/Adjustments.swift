@@ -1,0 +1,139 @@
+import Foundation
+
+public enum AdjustmentKey: String, CaseIterable, Identifiable, Sendable {
+    case exposure, brightness, contrast, saturation, vibrance, temperature, tint
+    case highlights, shadows, whites, blacks, gamma, hue, sharpness, denoise
+
+    public var id: String { rawValue }
+
+    public var range: ClosedRange<Float> {
+        switch self {
+        case .exposure: return -2...2
+        case .contrast: return -0.5...0.5
+        case .saturation: return 0...2
+        case .gamma: return 0.5...2
+        case .hue: return -180...180
+        case .sharpness, .denoise: return 0...1
+        default: return -1...1
+        }
+    }
+
+    public var neutral: Float {
+        switch self {
+        case .saturation, .gamma: return 1
+        default: return 0
+        }
+    }
+}
+
+/// Non-destructive picture settings. Neutral values leave the picture untouched.
+public struct ColorAdjustments: Codable, Equatable, Sendable {
+    public private(set) var exposure: Float = 0
+    public private(set) var brightness: Float = 0
+    public private(set) var contrast: Float = 0
+    public private(set) var saturation: Float = 1
+    public private(set) var vibrance: Float = 0
+    public private(set) var temperature: Float = 0
+    public private(set) var tint: Float = 0
+    public private(set) var highlights: Float = 0
+    public private(set) var shadows: Float = 0
+    public private(set) var whites: Float = 0
+    public private(set) var blacks: Float = 0
+    public private(set) var gamma: Float = 1
+    public private(set) var hue: Float = 0
+    public private(set) var sharpness: Float = 0
+    public private(set) var denoise: Float = 0
+
+    public init() {}
+
+    public init(_ values: [AdjustmentKey: Float]) {
+        for (key, value) in values { self[key] = value }
+    }
+
+    /// Reading and writing go through here, so values are always inside their range.
+    public subscript(key: AdjustmentKey) -> Float {
+        get {
+            switch key {
+            case .exposure: return exposure
+            case .brightness: return brightness
+            case .contrast: return contrast
+            case .saturation: return saturation
+            case .vibrance: return vibrance
+            case .temperature: return temperature
+            case .tint: return tint
+            case .highlights: return highlights
+            case .shadows: return shadows
+            case .whites: return whites
+            case .blacks: return blacks
+            case .gamma: return gamma
+            case .hue: return hue
+            case .sharpness: return sharpness
+            case .denoise: return denoise
+            }
+        }
+        set {
+            let value = newValue.isFinite
+                ? min(max(newValue, key.range.lowerBound), key.range.upperBound)
+                : key.neutral
+            switch key {
+            case .exposure: exposure = value
+            case .brightness: brightness = value
+            case .contrast: contrast = value
+            case .saturation: saturation = value
+            case .vibrance: vibrance = value
+            case .temperature: temperature = value
+            case .tint: tint = value
+            case .highlights: highlights = value
+            case .shadows: shadows = value
+            case .whites: whites = value
+            case .blacks: blacks = value
+            case .gamma: gamma = value
+            case .hue: hue = value
+            case .sharpness: sharpness = value
+            case .denoise: denoise = value
+            }
+        }
+    }
+
+    public mutating func reset(_ key: AdjustmentKey) { self[key] = key.neutral }
+
+    public var isNeutral: Bool { AdjustmentKey.allCases.allSatisfy { self[$0] == $0.neutral } }
+
+    private struct Key: CodingKey {
+        let stringValue: String
+        var intValue: Int? { nil }
+        init(_ string: String) { stringValue = string }
+        init?(stringValue: String) { self.stringValue = stringValue }
+        init?(intValue: Int) { return nil }
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: Key.self)
+        for key in AdjustmentKey.allCases {
+            if let value = try container.decodeIfPresent(Float.self, forKey: Key(key.rawValue)) {
+                self[key] = value
+            }
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: Key.self)
+        for key in AdjustmentKey.allCases {
+            try container.encode(self[key], forKey: Key(key.rawValue))
+        }
+    }
+}
+
+/// Manual red/blue channel alignment, in display pixels (software compensation only).
+public struct ChannelCorrection: Codable, Equatable, Sendable {
+    public static let range: ClosedRange<Float> = -6...6
+
+    public var redX: Float = 0
+    public var redY: Float = 0
+    public var blueX: Float = 0
+    public var blueY: Float = 0
+    public var redRadial: Float = 0
+    public var blueRadial: Float = 0
+
+    public init() {}
+}

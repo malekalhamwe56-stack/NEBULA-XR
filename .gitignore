@@ -1,0 +1,10 @@
+.DS_Store
+build/
+DerivedData/
+.build/
+.swiftpm/
+xcuserdata/
+*.p8
+*.p12
+*.mobileprovision
+/tmp_tests/

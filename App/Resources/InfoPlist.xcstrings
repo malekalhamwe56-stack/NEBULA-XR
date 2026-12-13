@@ -1,0 +1,57 @@
+{
+  "sourceLanguage": "en",
+  "version": "1.0",
+  "strings": {
+    "NSCameraUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "طلب موقع فتحته في مركز البث استخدام الكاميرا. تطبيق NEBULA XR نفسه لا يسجّل أبدًا."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A website you open in the Streaming Hub asked to use the camera. NEBULA XR itself never records."
+          }
+        }
+      }
+    },
+    "NSMicrophoneUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "طلب موقع فتحته في مركز البث استخدام الميكروفون. تطبيق NEBULA XR نفسه لا يسجّل أبدًا."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A website you open in the Streaming Hub asked to use the microphone. NEBULA XR itself never records."
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryAddUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يُستخدم فقط عندما تحفظ صورة من صفحة ويب."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used only when you save an image from a web page."
+          }
+        }
+      }
+    }
+  }
+}
