@@ -2,6 +2,9 @@
 // Lets the real shader source compile with clang++ and run on test images.
 #pragma once
 
+#include <cmath>
+#include <cstdlib>
+
 #define vertex
 #define fragment
 #define constant const
@@ -13,12 +16,13 @@ typedef float float4 __attribute__((ext_vector_type(4)));
 typedef unsigned int uint;
 
 namespace metal {
-inline float abs(float a) { return a < 0 ? -a : a; }
-inline float floor(float a) { return __builtin_floorf(a); }
-inline float exp(float a) { return __builtin_expf(a); }
-inline float cos(float a) { return __builtin_cosf(a); }
-inline float sin(float a) { return __builtin_sinf(a); }
-inline float pow(float a, float b) { return __builtin_powf(a, b); }
+// Use the C++ library's own float functions: redeclaring them is ambiguous with libc++.
+using std::abs;
+using std::cos;
+using std::exp;
+using std::floor;
+using std::pow;
+using std::sin;
 inline float min(float a, float b) { return a < b ? a : b; }
 inline float max(float a, float b) { return a > b ? a : b; }
 inline float clamp(float v, float lo, float hi) { return min(max(v, lo), hi); }
