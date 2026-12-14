@@ -1,4 +1,6 @@
 import AVFoundation
+import Combine
+import Foundation
 import Speech
 
 /// Microphone speech recognition, started and stopped only by the user.

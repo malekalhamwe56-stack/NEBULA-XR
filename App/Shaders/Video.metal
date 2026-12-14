@@ -1,6 +1,7 @@
 #include <metal_stdlib>
 using namespace metal;
 #include "ColorMath.h"
+#include "SpaceMath.h"
 
 struct NXVertexOut {
     float4 position [[position]];
@@ -172,4 +173,55 @@ fragment float4 nx_ambient(NXVertexOut in [[stage_in]],
     float3 c = nx_ring(source, nx_source_uv(uv, p), 0.04f, 0.06f);
     float falloff = exp(-distance / (p.screenH * 0.22f + 1.0f));
     return nx_opaque(c * (0.85f * p.ambient * falloff));
+}
+
+// The enhanced colour of one point of the picture, for the room and sphere views.
+static float3 nx_picture(texture2d<float> source, texture3d<float> table, float2 uv, NXParams p) {
+    float2 base = nx_source_uv(uv, p);
+    float3 c = nx_read(source, base);
+    if (p.sharpness > 0.0f) {
+        c = nx_sharpen(c, nx_read(source, base - NX_F2(0.0f, p.texelHeight)),
+                       nx_read(source, base - NX_F2(p.texelWidth, 0.0f)),
+                       nx_read(source, base + NX_F2(p.texelWidth, 0.0f)),
+                       nx_read(source, base + NX_F2(0.0f, p.texelHeight)), p.sharpness);
+    }
+    c = nx_grade(c, p);
+    if (p.useLUT > 0.5f) { c = nx_lookup(table, c, p.lutSize); }
+    return c;
+}
+
+static bool nx_on_picture(float2 uv) {
+    return uv.x >= 0.0f && uv.x <= 1.0f && uv.y >= 0.0f && uv.y <= 1.0f;
+}
+
+fragment float4 nx_theatre(NXVertexOut in [[stage_in]],
+                           texture2d<float> source [[texture(0)]],
+                           texture3d<float> table [[texture(1)]],
+                           constant NXParams &u [[buffer(0)]],
+                           constant NXSpace &v [[buffer(1)]]) {
+    NXParams p = u;
+    NXSpace s = v;
+    float3 ray = nx_ray(in.uv, s);
+
+    if (s.mode > 1.5f) {
+        float2 uv = nx_sphere_uv(ray, s.mode > 2.5f ? 1.0f : 0.0f);
+        if (!nx_on_picture(uv)) { return NX_F4(0.0f, 0.0f, 0.0f, 1.0f); }
+        return nx_opaque(nx_picture(source, table, uv, p));
+    }
+
+    float2 uv = nx_screen_uv(ray, s);
+    if (nx_on_picture(uv)) { return nx_opaque(nx_picture(source, table, uv, p)); }
+
+    // The light the screen throws on the room.
+    float3 glow = (nx_read(source, nx_source_uv(NX_F2(0.25f, 0.3f), p)) + nx_read(source, nx_source_uv(NX_F2(0.75f, 0.3f), p))
+        + nx_read(source, nx_source_uv(NX_F2(0.5f, 0.5f), p)) + nx_read(source, nx_source_uv(NX_F2(0.25f, 0.7f), p))
+        + nx_read(source, nx_source_uv(NX_F2(0.75f, 0.7f), p))) * 0.2f;
+    float3 c = nx_room(ray, s, glow);
+    if (int(s.environment) == 5 && ray.y < -0.02f) {
+        // The sea mirrors the screen, broken by ripples.
+        float3 mirrored = NX_F3(ray.x + 0.012f * sin(ray.y * 260.0f + s.time * 1.7f), -ray.y - 0.04f, ray.z);
+        float2 at = nx_screen_uv(mirrored, s);
+        if (nx_on_picture(at)) { c = c + nx_read(source, nx_source_uv(at, p)) * 0.3f; }
+    }
+    return nx_opaque(clamp(c, NX_F3(0.0f, 0.0f, 0.0f), NX_F3(1.0f, 1.0f, 1.0f)));
 }

@@ -285,6 +285,78 @@ int main() {
         expect(near(at(50, 50).r, 0), "no glow under the picture");
         expect(at(22, 50).r > at(2, 50).r && at(22, 50).r > 0.3f && at(22, 50).g < at(22, 50).r, "glow fades");
     }
+    {   // Theatre and sphere geometry.
+        NXSpace s = {};
+        s.mode = 1;
+        s.screenAngle = 1.2f;
+        s.tanHalfFov = tan(0.6f);
+        s.viewAspect = s.screenAspect = 16.0f / 9.0f;
+        float3 ahead = nx_ray((float2){0.5f, 0.5f}, s);
+        expect(near(ahead.x, 0) && near(ahead.y, 0) && near(ahead.z, -1), "centre ray points ahead");
+        bool same = true;
+        for (float u = 0.05f; u < 1; u += 0.15f)
+            for (float v = 0.05f; v < 1; v += 0.15f) {
+                float2 at = nx_screen_uv(nx_ray((float2){u, v}, s), s);
+                same = same && near(at.x, u) && near(at.y, v);
+            }
+        expect(same, "a screen as wide as the view maps one to one");
+        s.curve = 1;
+        expect(near(nx_screen_uv(nx_ray((float2){0.0f, 0.5f}, s), s).x, 0) && near(nx_screen_uv(nx_ray((float2){1.0f, 0.5f}, s), s).x, 1),
+               "curved screen keeps its edges");
+        s.curve = 0;
+        s.yaw = 0.3f;
+        expect(nx_screen_uv(nx_ray((float2){0.5f, 0.5f}, s), s).x > 0.6f, "looking right moves along the picture");
+        s.yaw = 0;
+        s.pitch = 0.2f;
+        expect(nx_screen_uv(nx_ray((float2){0.5f, 0.5f}, s), s).y < 0.4f, "looking up moves up the picture");
+        s.pitch = 0;
+        s.yaw = 3.14159265f;
+        expect(nx_screen_uv(nx_ray((float2){0.5f, 0.5f}, s), s).x < 0, "no screen behind the viewer");
+
+        s.yaw = 1.5707963f;
+        float2 right = nx_sphere_uv(nx_ray((float2){0.5f, 0.5f}, s), 0);
+        expect(near(right.x, 0.75f) && near(right.y, 0.5f), "360 to the right");
+        s.yaw = 0;
+        s.pitch = 0.7853982f;
+        expect(near(nx_sphere_uv(nx_ray((float2){0.5f, 0.5f}, s), 0).y, 0.25f), "360 upwards");
+        s.pitch = 0;
+        s.yaw = 3.0f;
+        float2 behind = nx_sphere_uv(nx_ray((float2){0.5f, 0.5f}, s), 1);
+        expect(behind.x > 1 || behind.x < 0, "180 video ends at the sides");
+    }
+    {   // The theatre draws the picture on the screen and a room around it.
+        Image red(16, 16);
+        for (auto &px : red.px) px = (float4){0.8f, 0.1f, 0.1f, 1};
+        NXParams p = neutral(16, 16);
+        NXSpace s = {};
+        s.mode = 1;
+        s.screenAngle = 0.9f;
+        s.tanHalfFov = tan(0.8f);
+        s.viewAspect = s.screenAspect = 1.7777f;
+        float4 table = {0, 0, 0, 1};
+        texture3d<float> empty{1, &table};
+        auto at = [&](float u, float v) {
+            NXVertexOut out;
+            out.position = (float4){u * 100, v * 100, 0, 1};
+            out.uv = (float2){u, v};
+            return nx_theatre(out, red.texture(), empty, p, s);
+        };
+        expect(near(at(0.5f, 0.5f).r, 0.8f), "picture on the screen");
+        expect(near(at(0.02f, 0.05f).r, 0), "black room stays black");
+        s.environment = 1;
+        float4 floorLight = at(0.5f, 0.95f);
+        expect(floorLight.r > 0.03f && floorLight.r > floorLight.b, "screen light colours the cinema floor");
+        bool sane = true;
+        for (int kind = 0; kind <= 5; ++kind) {
+            s.environment = float(kind);
+            for (float u = 0; u <= 1; u += 0.05f)
+                for (float v = 0; v <= 1; v += 0.05f) {
+                    float4 c = at(u, v);
+                    sane = sane && c.r >= 0 && c.r <= 1 && c.g >= 0 && c.g <= 1 && c.b >= 0 && c.b <= 1;
+                }
+        }
+        expect(sane, "every environment stays in range");
+    }
     std::printf("%d of %d shader checks passed\n", checks - failures, checks);
     return failures == 0 ? 0 : 1;
 }

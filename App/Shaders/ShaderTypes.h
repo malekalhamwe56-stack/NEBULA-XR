@@ -36,4 +36,18 @@ typedef struct NXParams {
     float screenX, screenY, screenW, screenH;  // picture rectangle, in pixels of one eye's surface
 } NXParams;
 
+// The room or sphere around the viewer.
+typedef struct NXSpace {
+    float mode;          // 1 theatre, 2 sphere 360, 3 sphere 180
+    float environment;   // 0 black, 1 cinema, 2 stars, 3 sunset, 4 deep space, 5 sea
+    float yaw, pitch;    // radians; positive looks right and up
+    float tanHalfFov;    // horizontal
+    float viewAspect;    // width / height of one eye
+    float screenAngle;   // radians the screen spans
+    float screenAspect;  // picture width / height
+    float curve;         // 0 flat ... 1 wrapped around the viewer
+    float lift;          // height of the screen centre at distance 1
+    float time;
+} NXSpace;
+
 #endif

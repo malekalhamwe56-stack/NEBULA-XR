@@ -1,4 +1,5 @@
 import CoreVideo
+import Foundation
 import Metal
 import NebulaCore
 import Vision

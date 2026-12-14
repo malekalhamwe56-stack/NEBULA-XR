@@ -1,4 +1,6 @@
+import Combine
 import CoreVideo
+import Foundation
 import NebulaCore
 import Vision
 

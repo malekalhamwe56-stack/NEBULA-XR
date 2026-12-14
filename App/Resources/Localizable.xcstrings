@@ -146,6 +146,22 @@
         }
       }
     },
+    "Allow the camera in Settings": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسمح للتطبيق بالكاميرا من الإعدادات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow the camera in Settings"
+          }
+        }
+      }
+    },
     "Allow the microphone and speech recognition in Settings": {
       "localizations": {
         "ar": {
@@ -318,6 +334,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Auto director"
+          }
+        }
+      }
+    },
+    "Back 10 seconds": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رجوع ١٠ ثوانٍ"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back 10 seconds"
           }
         }
       }
@@ -1394,6 +1426,22 @@
         }
       }
     },
+    "Forward 10 seconds": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تقديم ١٠ ثوانٍ"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forward 10 seconds"
+          }
+        }
+      }
+    },
     "From": {
       "localizations": {
         "ar": {
@@ -1438,6 +1486,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gain (highlights)"
+          }
+        }
+      }
+    },
+    "Game controller": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يد التحكم"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game controller"
           }
         }
       }
@@ -1934,6 +1998,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Import from Photos"
+          }
+        }
+      }
+    },
+    "In step with your friend": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متزامن مع صديقك"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In step with your friend"
           }
         }
       }
@@ -2738,6 +2818,22 @@
         }
       }
     },
+    "Open your copy of the same video in Cinema": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افتح نسختك من نفس الفيديو في السينما"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open your copy of the same video in Cinema"
+          }
+        }
+      }
+    },
     "Orange": {
       "localizations": {
         "ar": {
@@ -2830,6 +2926,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Picture"
+          }
+        }
+      }
+    },
+    "Play or pause": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تشغيل أو إيقاف"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play or pause"
           }
         }
       }
@@ -3934,6 +4046,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "The audio could not be read"
+          }
+        }
+      }
+    },
+    "The camera could not be started": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر تشغيل الكاميرا"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The camera could not be started"
           }
         }
       }
