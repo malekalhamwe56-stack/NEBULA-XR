@@ -1,11 +1,11 @@
 name: Build, test and send to TestFlight
 
-# Without the Apple secrets this builds and tests only.
-# With ASC_KEY_P8, ASC_ISSUER_ID and APPLE_TEAM_ID set it also uploads to TestFlight.
+# Every push builds and tests. Only `main` is uploaded to TestFlight, and only
+# when ASC_KEY_P8, ASC_ISSUER_ID and APPLE_TEAM_ID are set.
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
     paths-ignore: ['**.md']
   workflow_dispatch:
 
@@ -23,7 +23,7 @@ jobs:
     env:
       BUNDLE: com.malekalhamwe.nebulaxr
       KEY_ID: ${{ secrets.ASC_KEY_ID || 'QU7F5384FV' }}
-      HAS_SIGNING: ${{ secrets.ASC_KEY_P8 != '' && secrets.APPLE_TEAM_ID != '' && secrets.ASC_ISSUER_ID != '' }}
+      HAS_SIGNING: ${{ github.ref == 'refs/heads/main' && secrets.ASC_KEY_P8 != '' && secrets.APPLE_TEAM_ID != '' && secrets.ASC_ISSUER_ID != '' }}
 
     steps:
       - uses: actions/checkout@v4
@@ -49,6 +49,11 @@ jobs:
             exit 1
           }
           grep -E "Executed [0-9]+ tests" "$RUNNER_TEMP/test.log" | tail -1 | sed 's/^/::notice::/'
+
+      # Exact declarations of the newer Apple APIs this app calls, from the build SDK.
+      - name: SDK declarations
+        if: github.ref == 'refs/heads/dev'
+        run: sh Verification/sdk_probe.sh
 
       - name: Compile for iPhone (unsigned)
         run: |
@@ -127,11 +132,12 @@ jobs:
               grep -E "error:|Error|rror Domain" "$RUNNER_TEMP/upload.log" | sort -u | head -30 | sed 's/^/::error::/'
               exit 1
             }
+          tail -5 "$RUNNER_TEMP/upload.log"
           echo "::notice::Uploaded build ${{ github.run_number }} to TestFlight."
 
       - name: Not uploaded
         if: env.HAS_SIGNING != 'true'
-        run: echo "::warning::Nothing was sent to TestFlight. Add the secrets ASC_KEY_P8, ASC_ISSUER_ID and APPLE_TEAM_ID."
+        run: echo "::notice::Not sent to TestFlight (not the main branch, or signing secrets are missing)."
 
       - name: Remove key
         if: always()
