@@ -13,6 +13,7 @@ struct MoreView: View {
                     NavigationLink { SubtitlesView() } label: { Label("Subtitles", systemImage: "captions.bubble") }
                     NavigationLink { AssistantView() } label: { Label("Assistant", systemImage: "bubble.left.and.bubble.right") }
                     NavigationLink { TranslatorView() } label: { Label("Live translator", systemImage: "globe") }
+                    NavigationLink { RemasterView() } label: { Label("Enhanced copy", systemImage: "sparkles.rectangle.stack") }
                     NavigationLink { MemoryView() } label: { Label("Visual memory", systemImage: "magnifyingglass") }
                 }
                 Section("XR and sound") {

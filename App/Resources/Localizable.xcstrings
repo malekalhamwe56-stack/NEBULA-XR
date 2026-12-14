@@ -1282,6 +1282,38 @@
         }
       }
     },
+    "Double the frame rate": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مضاعفة عدد الإطارات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Double the frame rate"
+          }
+        }
+      }
+    },
+    "Double the resolution": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مضاعفة الدقة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Double the resolution"
+          }
+        }
+      }
+    },
     "Downloading the speech model": {
       "localizations": {
         "ar": {
@@ -1358,6 +1390,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enhance"
+          }
+        }
+      }
+    },
+    "Enhanced": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "محسّن"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enhanced"
+          }
+        }
+      }
+    },
+    "Enhanced copy": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نسخة محسّنة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enhanced copy"
           }
         }
       }
@@ -2610,6 +2674,22 @@
         }
       }
     },
+    "Make an enhanced copy": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إنشاء نسخة محسّنة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make an enhanced copy"
+          }
+        }
+      }
+    },
     "Matches text seen on screen in Arabic or English, and object names in English such as car, dog or beach.": {
       "localizations": {
         "ar": {
@@ -3410,6 +3490,38 @@
         }
       }
     },
+    "Processing": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تجري المعالجة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Processing"
+          }
+        }
+      }
+    },
+    "Processing failed": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فشلت المعالجة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Processing failed"
+          }
+        }
+      }
+    },
     "Processing level": {
       "localizations": {
         "ar": {
@@ -3470,6 +3582,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Protected video: played by the system player without processing."
+          }
+        }
+      }
+    },
+    "Protected videos cannot be processed": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يمكن معالجة الفيديوهات المحمية"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protected videos cannot be processed"
           }
         }
       }
@@ -3646,6 +3774,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Red vertical"
+          }
+        }
+      }
+    },
+    "Reduce noise across frames": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تقليل التشويش عبر الإطارات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reduce noise across frames"
           }
         }
       }
@@ -4722,6 +4866,22 @@
         }
       }
     },
+    "The enhanced copy was added to your library": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أُضيفت النسخة المحسّنة إلى مكتبتك"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The enhanced copy was added to your library"
+          }
+        }
+      }
+    },
     "The glasses' own head tracking is not available to iPhone apps, so the iPhone acts as the controller.": {
       "localizations": {
         "ar": {
@@ -4798,6 +4958,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "The video could not be imported"
+          }
+        }
+      }
+    },
+    "The video could not be read": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّرت قراءة الفيديو"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The video could not be read"
           }
         }
       }
@@ -4882,6 +5058,22 @@
         }
       }
     },
+    "This iPhone does not support that processing": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا الآيفون لا يدعم هذه المعالجة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This iPhone does not support that processing"
+          }
+        }
+      }
+    },
     "This page wants to open another app": {
       "localizations": {
         "ar": {
@@ -4926,6 +5118,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "This video"
+          }
+        }
+      }
+    },
+    "This video is already too large to upscale": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا الفيديو كبير جدًا لرفع دقته"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This video is already too large to upscale"
           }
         }
       }
@@ -5138,6 +5346,22 @@
         }
       }
     },
+    "Uses Apple's video processing on the iPhone and saves a new copy; the original is kept. Keep the app open while it works. A disabled option is not supported on this iPhone.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يستخدم معالجة الفيديو من Apple على الآيفون ويحفظ نسخة جديدة مع الاحتفاظ بالأصل. أبقِ التطبيق مفتوحًا أثناء العمل. الخيار المعطّل غير مدعوم على هذا الآيفون."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uses Apple's video processing on the iPhone and saves a new copy; the original is kept. Keep the app open while it works. A disabled option is not supported on this iPhone."
+          }
+        }
+      }
+    },
     "Vertical": {
       "localizations": {
         "ar": {
@@ -5198,6 +5422,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vibrance"
+          }
+        }
+      }
+    },
+    "Video": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الفيديو"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video"
           }
         }
       }

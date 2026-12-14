@@ -33,6 +33,15 @@ final class LibraryStore: ObservableObject {
         return video
     }
 
+    /// Moves a file this app made into the library.
+    func adopt(_ file: URL, title: String) async throws -> LibraryVideo {
+        let name = UUID().uuidString + "." + (file.pathExtension.isEmpty ? "mov" : file.pathExtension)
+        try FileManager.default.moveItem(at: file, to: folder.appendingPathComponent(name))
+        let video = index.add(fileName: name, title: title)
+        save()
+        return video
+    }
+
     func delete(_ video: LibraryVideo) {
         if PlayerEngine.shared.video?.id == video.id { PlayerEngine.shared.close() }
         try? FileManager.default.removeItem(at: url(for: video))

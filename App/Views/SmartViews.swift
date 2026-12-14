@@ -346,3 +346,43 @@ struct MemoryView: View {
         .navigationTitle("Visual memory")
     }
 }
+
+struct RemasterView: View {
+    @ObservedObject private var remaster = Remaster.shared
+    @ObservedObject private var player = PlayerEngine.shared
+
+    var body: some View {
+        List {
+            if let video = player.video {
+                Section {
+                    LabeledContent("Video") { Text(verbatim: video.title).lineLimit(1) }
+                    Toggle("Reduce noise across frames", isOn: $remaster.options.denoise)
+                        .disabled(!Remaster.denoiseSupported)
+                    if remaster.options.denoise {
+                        Slider(value: $remaster.options.strength, in: 0.1...1)
+                    }
+                    Toggle("Double the frame rate", isOn: $remaster.options.doubleRate)
+                        .disabled(!Remaster.interpolationSupported)
+                    Toggle("Double the resolution", isOn: $remaster.options.upscale)
+                        .disabled(!Remaster.upscaleSupported)
+                } footer: {
+                    Text("Uses Apple's video processing on the iPhone and saves a new copy; the original is kept. Keep the app open while it works. A disabled option is not supported on this iPhone.")
+                }
+                Section {
+                    if let progress = remaster.progress {
+                        ProgressView(value: progress)
+                        Button("Cancel", role: .destructive) { remaster.cancel() }
+                    } else {
+                        Button("Make an enhanced copy") { remaster.start(video) }
+                            .disabled(player.isProtected)
+                    }
+                    if !remaster.status.isEmpty { Text(L(remaster.status)) }
+                }
+            } else {
+                Text("Open a video in Cinema first")
+            }
+        }
+        .nebulaList()
+        .navigationTitle("Enhanced copy")
+    }
+}
