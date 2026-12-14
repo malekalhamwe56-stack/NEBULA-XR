@@ -14,6 +14,10 @@ typedef float float2 __attribute__((ext_vector_type(2)));
 typedef float float3 __attribute__((ext_vector_type(3)));
 typedef float float4 __attribute__((ext_vector_type(4)));
 typedef unsigned int uint;
+// Metal type names, so using them as variable names fails here too.
+typedef __fp16 half;
+typedef unsigned short ushort;
+typedef unsigned char uchar;
 
 namespace metal {
 // Use the C++ library's own float functions: redeclaring them is ambiguous with libc++.

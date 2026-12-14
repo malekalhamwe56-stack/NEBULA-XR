@@ -96,7 +96,7 @@ final class DisplayCoordinator: ObservableObject {
             } else if showWeb {
                 wanted = .web
             } else if showVideo, player.video != nil {
-                wanted = model.enhancementOn && !player.isProtected ? .enhanced : .system
+                wanted = model.needsRenderer && !player.isProtected ? .enhanced : .system
             }
         }
         if wanted != content {
@@ -127,6 +127,10 @@ final class DisplayCoordinator: ObservableObject {
 
     func showSubtitle(_ text: String) {
         controller?.setSubtitle(text)
+    }
+
+    func showStatus(_ text: String) {
+        controller?.setStatus(text)
     }
 }
 
@@ -162,6 +166,23 @@ final class ExternalViewController: UIViewController {
         label.layer.shadowOffset = .zero
         return label
     }()
+
+    private let statusLabel: UILabel = {
+        let label = UILabel()
+        label.textAlignment = .center
+        label.textColor = UIColor(white: 0.85, alpha: 1)
+        label.layer.shadowColor = UIColor.black.cgColor
+        label.layer.shadowOpacity = 1
+        label.layer.shadowRadius = 2
+        label.layer.shadowOffset = .zero
+        return label
+    }()
+
+    func setStatus(_ text: String) {
+        if statusLabel.superview == nil, !text.isEmpty { view.addSubview(statusLabel) }
+        statusLabel.text = text
+        view.bringSubviewToFront(statusLabel)
+    }
 
     func setSubtitle(_ text: String) {
         subtitleLabel.text = content == .enhanced || content == .system ? text : ""
@@ -236,6 +257,8 @@ final class ExternalViewController: UIViewController {
                                      y: screenArea.maxY - screenArea.height * 0.2,
                                      width: screenArea.width * 0.84, height: screenArea.height * 0.18)
         view.bringSubviewToFront(subtitleLabel)
+        statusLabel.font = .monospacedDigitSystemFont(ofSize: surface.height * 0.026, weight: .medium)
+        statusLabel.frame = CGRect(x: 0, y: surface.height * 0.02, width: surface.width, height: surface.height * 0.04)
         if content == .system { layoutSystemVideo(surface) }
         if content == .web { layoutWeb(surface) }
     }

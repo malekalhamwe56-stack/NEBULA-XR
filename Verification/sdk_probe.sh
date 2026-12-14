@@ -14,7 +14,10 @@ done
 echo "=== swift overlay"
 for f in $(find "$sdk/System/Library/Frameworks/VideoToolbox.framework" "$sdk/usr/lib/swift" -name "arm64e-apple-ios.swiftinterface" -path "*VideoToolbox*" 2>/dev/null | head -3); do
     echo "--- $f"
-    grep -E "VTFrame|LowLatency|TemporalNoise|func process|func startSession" "$f" | head -40
+    awk '/^extension VideoToolbox::(VTLowLatency|VTTemporalNoise|VTFrameProcessor)/ { on = 1 }
+         on { print } /^}/ { on = 0 }' "$f" |
+        grep -vE "^ *(get|set|_modify|yield|\{|\}|@inline|@usableFromInline)" |
+        sed -E 's/(Swift|VideoToolbox|_Concurrency|CoreMedia|CoreVideo|Foundation|Metal):://g' | head -150
 done
 echo "=== MTAudioProcessingTap"
 grep -A6 -E "^MTAudioProcessingTapCreate" "$sdk/System/Library/Frameworks/MediaToolbox.framework/Headers/MTAudioProcessingTap.h" | head -12

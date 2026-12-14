@@ -10,6 +10,8 @@ public struct LibraryVideo: Codable, Identifiable, Equatable, Sendable {
     public var stereo: StereoFormat = .mono
     /// Picture settings remembered for this video only.
     public var adjustments: ColorAdjustments?
+    /// Set for 360 and 180 degree videos.
+    public var projection: ViewMode?
 }
 
 public struct LibraryIndex: Codable, Equatable, Sendable {

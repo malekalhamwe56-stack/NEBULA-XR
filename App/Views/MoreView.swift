@@ -3,6 +3,8 @@ import SwiftUI
 import UIKit
 
 struct MoreView: View {
+    @ObservedObject private var model = AppModel.shared
+
     var body: some View {
         NavigationStack {
             List {
@@ -12,6 +14,14 @@ struct MoreView: View {
                     NavigationLink { AssistantView() } label: { Label("Assistant", systemImage: "bubble.left.and.bubble.right") }
                     NavigationLink { TranslatorView() } label: { Label("Live translator", systemImage: "globe") }
                     NavigationLink { MemoryView() } label: { Label("Visual memory", systemImage: "magnifyingglass") }
+                }
+                Section("XR and sound") {
+                    NavigationLink { TheatreView() } label: { Label("Theatre and 360°", systemImage: "theatermasks") }
+                    NavigationLink { SoundView() } label: { Label("Sound", systemImage: "speaker.wave.3") }
+                    NavigationLink { GesturesView() } label: { Label("Gestures and controller", systemImage: "hand.raised") }
+                    NavigationLink { TogetherView() } label: { Label("Watch together", systemImage: "person.2.wave.2") }
+                    Toggle("Status line on the glasses", isOn: $model.hud)
+                    Toggle("Remind me to rest my eyes", isOn: $model.breakReminders)
                 }
                 NavigationLink { StudioView() } label: { Label("XR Studio", systemImage: "eyeglasses") }
                 NavigationLink { FeatureStatusView() } label: { Label("Feature status", systemImage: "checklist") }

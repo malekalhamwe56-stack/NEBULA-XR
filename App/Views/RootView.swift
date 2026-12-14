@@ -23,6 +23,8 @@ extension View {
 
 struct RootView: View {
     @ObservedObject private var model = AppModel.shared
+    @ObservedObject private var headsUp = HeadsUp.shared
+    @ObservedObject private var together = Together.shared
 
     var body: some View {
         TabView(selection: $model.tab) {
@@ -44,6 +46,23 @@ struct RootView: View {
         }
         .tint(Theme.cyan)
         .preferredColorScheme(.dark)
+        .onAppear { HeadsUp.shared.start() }
+        .overlay(alignment: .top) {
+            if !headsUp.notice.isEmpty {
+                Text(verbatim: headsUp.notice)
+                    .padding(12)
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
+                    .padding(.top, 8)
+            }
+        }
+        .alert("Allow this person to join?", isPresented: Binding(
+            get: { together.invitation != nil },
+            set: { if !$0 { together.invitation = nil } }), presenting: together.invitation) { invitation in
+            Button("Allow") { invitation.reply(true) }
+            Button("Refuse", role: .cancel) { invitation.reply(false) }
+        } message: { invitation in
+            Text(verbatim: invitation.name)
+        }
     }
 }
 

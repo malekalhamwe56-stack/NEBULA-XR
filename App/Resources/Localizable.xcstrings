@@ -18,6 +18,22 @@
         }
       }
     },
+    "180°": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "180°"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "180°"
+          }
+        }
+      }
+    },
     "21:9": {
       "localizations": {
         "ar": {
@@ -66,6 +82,22 @@
         }
       }
     },
+    "360°": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "360°"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "360°"
+          }
+        }
+      }
+    },
     "3D format": {
       "localizations": {
         "ar": {
@@ -94,6 +126,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "4:3"
+          }
+        }
+      }
+    },
+    "A plays or pauses, arrows skip, shoulders change the screen size, the right stick looks around, Y starts the movie experience.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "زر A للتشغيل والإيقاف، الأسهم للتقديم والرجوع، أزرار الكتف لحجم الشاشة، العصا اليمنى للنظر حولك، وزر Y لتشغيل تجربة الفيلم."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A plays or pauses, arrows skip, shoulders change the screen size, the right stick looks around, Y starts the movie experience."
           }
         }
       }
@@ -146,6 +194,22 @@
         }
       }
     },
+    "Allow": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سماح"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow"
+          }
+        }
+      }
+    },
     "Allow the camera in Settings": {
       "localizations": {
         "ar": {
@@ -174,6 +238,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Allow the microphone and speech recognition in Settings"
+          }
+        }
+      }
+    },
+    "Allow this person to join?": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هل تسمح لهذا الشخص بالانضمام؟"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow this person to join?"
           }
         }
       }
@@ -354,6 +434,22 @@
         }
       }
     },
+    "Bass": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الجهير"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bass"
+          }
+        }
+      }
+    },
     "Battery": {
       "localizations": {
         "ar": {
@@ -498,6 +594,38 @@
         }
       }
     },
+    "By the sea": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "على البحر"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By the sea"
+          }
+        }
+      }
+    },
+    "Camera": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الكاميرا"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera"
+          }
+        }
+      }
+    },
     "Cancel": {
       "localizations": {
         "ar": {
@@ -638,6 +766,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Clear history, tabs and website sign-ins?"
+          }
+        }
+      }
+    },
+    "Clearer dialogue": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حوار أوضح"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clearer dialogue"
           }
         }
       }
@@ -818,6 +962,22 @@
         }
       }
     },
+    "Connected": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المتصلون"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected"
+          }
+        }
+      }
+    },
     "Continue watching": {
       "localizations": {
         "ar": {
@@ -958,6 +1118,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dark scene"
+          }
+        }
+      }
+    },
+    "Deep space": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الفضاء البعيد"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deep space"
           }
         }
       }
@@ -1122,6 +1298,22 @@
         }
       }
     },
+    "Drag on the picture to look around.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسحب على الصورة لتنظر حولك."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag on the picture to look around."
+          }
+        }
+      }
+    },
     "Drag to move the pointer, tap to click": {
       "localizations": {
         "ar": {
@@ -1214,6 +1406,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enter an address above to begin"
+          }
+        }
+      }
+    },
+    "Everyone needs this app and their own copy of the video. Only play, pause and position are shared, encrypted, over the local network.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يحتاج كل شخص إلى هذا التطبيق ونسخته من الفيديو. يُشارك فقط التشغيل والإيقاف والموضع، مشفّرة، عبر الشبكة المحلية."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everyone needs this app and their own copy of the video. Only play, pause and position are shared, encrypted, over the local network."
           }
         }
       }
@@ -1358,6 +1566,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Film grain"
+          }
+        }
+      }
+    },
+    "For 360° and 180° videos that are in your library.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لفيديوهات 360 و180 الموجودة في مكتبتك."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For 360° and 180° videos that are in your library."
+          }
+        }
+      }
+    },
+    "For videos in your library. Websites and streaming services keep their own sound.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لفيديوهات مكتبتك. المواقع وخدمات البث تحتفظ بصوتها كما هو."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For videos in your library. Websites and streaming services keep their own sound."
           }
         }
       }
@@ -1570,6 +1810,38 @@
         }
       }
     },
+    "Gestures and controller": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإيماءات ويد التحكم"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestures and controller"
+          }
+        }
+      }
+    },
+    "Giant screen": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شاشة عملاقة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giant screen"
+          }
+        }
+      }
+    },
     "Glasses": {
       "localizations": {
         "ar": {
@@ -1714,6 +1986,22 @@
         }
       }
     },
+    "Hand gestures with the front camera": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إيماءات اليد بالكاميرا الأمامية"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hand gestures with the front camera"
+          }
+        }
+      }
+    },
     "Heard": {
       "localizations": {
         "ar": {
@@ -1822,6 +2110,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Horizontal position"
+          }
+        }
+      }
+    },
+    "Host: others follow my video": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استضافة: الآخرون يتابعون فيديو عندي"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Host: others follow my video"
           }
         }
       }
@@ -2050,6 +2354,22 @@
         }
       }
     },
+    "Join a friend nearby": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الانضمام إلى صديق قريب"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Join a friend nearby"
+          }
+        }
+      }
+    },
     "LUT": {
       "localizations": {
         "ar": {
@@ -2078,6 +2398,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Language"
+          }
+        }
+      }
+    },
+    "Last gesture": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آخر إيماءة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last gesture"
           }
         }
       }
@@ -2226,6 +2562,22 @@
         }
       }
     },
+    "Look around by turning the iPhone": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انظر حولك بتحريك الآيفون"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Look around by turning the iPhone"
+          }
+        }
+      }
+    },
     "Luminance": {
       "localizations": {
         "ar": {
@@ -2370,6 +2722,22 @@
         }
       }
     },
+    "Movie theatre": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صالة سينما"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Movie theatre"
+          }
+        }
+      }
+    },
     "NEBULA XR": {
       "localizations": {
         "ar": {
@@ -2482,6 +2850,22 @@
         }
       }
     },
+    "Nearby hosts": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المضيفون القريبون"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nearby hosts"
+          }
+        }
+      }
+    },
     "Netflix, Disney+ and Prime Video may refuse to play in an in-app browser. Use their own apps; the glasses mirror them.": {
       "localizations": {
         "ar": {
@@ -2542,6 +2926,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Night Cinema"
+          }
+        }
+      }
+    },
+    "Night mode": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الوضع الليلي"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Night mode"
           }
         }
       }
@@ -2622,6 +3022,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Normal"
+          }
+        }
+      }
+    },
+    "Normal video": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فيديو عادي"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normal video"
           }
         }
       }
@@ -3090,6 +3506,22 @@
         }
       }
     },
+    "Put the iPhone where it sees your hand. Hold an open palm to play or pause; sweep it sideways to skip. Nothing is recorded.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ضع الآيفون حيث يرى يدك. ثبّت كفك مفتوحًا للتشغيل أو الإيقاف، ومرّره جانبًا للتقديم أو الرجوع. لا يتم تسجيل أي شيء."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put the iPhone where it sees your hand. Hold an open palm to play or pause; sweep it sideways to skip. Nothing is recorded."
+          }
+        }
+      }
+    },
     "Read the translation aloud": {
       "localizations": {
         "ar": {
@@ -3118,6 +3550,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Recently visited"
+          }
+        }
+      }
+    },
+    "Recentre": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعادة التوسيط"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recentre"
           }
         }
       }
@@ -3218,6 +3666,22 @@
         }
       }
     },
+    "Refuse": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رفض"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refuse"
+          }
+        }
+      }
+    },
     "Remember these settings for this video": {
       "localizations": {
         "ar": {
@@ -3230,6 +3694,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Remember these settings for this video"
+          }
+        }
+      }
+    },
+    "Remind me to rest my eyes": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ذكّرني بإراحة عينيّ"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remind me to rest my eyes"
           }
         }
       }
@@ -3314,6 +3794,22 @@
         }
       }
     },
+    "Reset sound": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعادة ضبط الصوت"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset sound"
+          }
+        }
+      }
+    },
     "Reset this curve": {
       "localizations": {
         "ar": {
@@ -3346,6 +3842,22 @@
         }
       }
     },
+    "Rest your eyes: look at something far away for 20 seconds": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أرِح عينيك: انظر إلى شيء بعيد لمدة ٢٠ ثانية"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest your eyes: look at something far away for 20 seconds"
+          }
+        }
+      }
+    },
     "Resume session": {
       "localizations": {
         "ar": {
@@ -3358,6 +3870,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Resume session"
+          }
+        }
+      }
+    },
+    "Room": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المكان"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Room"
           }
         }
       }
@@ -3426,6 +3954,22 @@
         }
       }
     },
+    "Screen": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الشاشة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screen"
+          }
+        }
+      }
+    },
     "Screen curve": {
       "localizations": {
         "ar": {
@@ -3438,6 +3982,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Screen curve"
+          }
+        }
+      }
+    },
+    "Screen height": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ارتفاع الشاشة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screen height"
           }
         }
       }
@@ -3682,6 +4242,38 @@
         }
       }
     },
+    "Sound": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الصوت"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sound"
+          }
+        }
+      }
+    },
+    "Sound stage width": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اتساع الصوت"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sound stage width"
+          }
+        }
+      }
+    },
     "Source": {
       "localizations": {
         "ar": {
@@ -3694,6 +4286,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Source"
+          }
+        }
+      }
+    },
+    "Spatial audio on supported headphones": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صوت مكاني على السماعات الداعمة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spatial audio on supported headphones"
           }
         }
       }
@@ -3790,6 +4398,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Start the movie experience"
+          }
+        }
+      }
+    },
+    "Status line on the glasses": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سطر الحالة على النظارة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status line on the glasses"
+          }
+        }
+      }
+    },
+    "Stop": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إيقاف"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop"
           }
         }
       }
@@ -3938,6 +4578,22 @@
         }
       }
     },
+    "Sunset": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الغروب"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunset"
+          }
+        }
+      }
+    },
     "System video": {
       "localizations": {
         "ar": {
@@ -4066,6 +4722,22 @@
         }
       }
     },
+    "The glasses' own head tracking is not available to iPhone apps, so the iPhone acts as the controller.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تتبّع الرأس الخاص بالنظارة غير متاح لتطبيقات الآيفون، لذلك يعمل الآيفون كوحدة تحكم."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The glasses' own head tracking is not available to iPhone apps, so the iPhone acts as the controller."
+          }
+        }
+      }
+    },
     "The microphone could not be started": {
       "localizations": {
         "ar": {
@@ -4126,6 +4798,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "The video could not be imported"
+          }
+        }
+      }
+    },
+    "Theatre and 360°": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المسرح و360°"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Theatre and 360°"
+          }
+        }
+      }
+    },
+    "Theatre mode": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وضع المسرح"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Theatre mode"
           }
         }
       }
@@ -4354,6 +5058,22 @@
         }
       }
     },
+    "Treble": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الحدة العالية"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treble"
+          }
+        }
+      }
+    },
     "Try: play, pause, back 30 seconds, bigger screen, night mode, open YouTube. Arabic works too.": {
       "localizations": {
         "ar": {
@@ -4382,6 +5102,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Turns on enhancement, the auto director, ambient glow and subtitles in one step."
+          }
+        }
+      }
+    },
+    "Under the stars": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحت النجوم"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under the stars"
           }
         }
       }
@@ -4478,6 +5214,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Video stabiliser"
+          }
+        }
+      }
+    },
+    "Video type": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نوع الفيديو"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video type"
           }
         }
       }
@@ -4626,6 +5378,22 @@
         }
       }
     },
+    "Watch together": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المشاهدة معًا"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch together"
+          }
+        }
+      }
+    },
     "Web pages": {
       "localizations": {
         "ar": {
@@ -4658,6 +5426,22 @@
         }
       }
     },
+    "With AirPods, iOS adds head tracking; turn it on in Control Center.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مع AirPods يضيف iOS تتبّع الرأس؛ فعّله من مركز التحكم."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With AirPods, iOS adds head tracking; turn it on in Control Center."
+          }
+        }
+      }
+    },
     "XR Studio": {
       "localizations": {
         "ar": {
@@ -4670,6 +5454,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "XR Studio"
+          }
+        }
+      }
+    },
+    "XR and sound": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "XR والصوت"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "XR and sound"
           }
         }
       }

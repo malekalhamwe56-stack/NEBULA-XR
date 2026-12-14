@@ -21,9 +21,9 @@ static inline float3 nx_ray(float2 uv, NXSpace s) {
 // Picture coordinates where the ray meets the screen; outside 0...1 is a miss.
 static inline float2 nx_screen_uv(float3 d, NXSpace s) {
     if (d.z > -0.05f) { return NX_F2(-1.0f, -1.0f); }
-    float half = tan(s.screenAngle * 0.5f);
-    float tall = 2.0f * half / s.screenAspect;
-    float flatU = (d.x / -d.z) / (2.0f * half) + 0.5f;
+    float halfWidth = tan(s.screenAngle * 0.5f);
+    float tall = 2.0f * halfWidth / s.screenAspect;
+    float flatU = (d.x / -d.z) / (2.0f * halfWidth) + 0.5f;
     float flatV = 0.5f - (d.y / -d.z - s.lift) / tall;
     float level = sqrt(d.x * d.x + d.z * d.z);
     float curvedU = atan2(d.x, -d.z) / s.screenAngle + 0.5f;

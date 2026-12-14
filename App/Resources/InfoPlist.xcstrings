@@ -8,13 +8,13 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "طلب موقع فتحته في مركز البث استخدام الكاميرا. تطبيق NEBULA XR نفسه لا يسجّل أبدًا."
+            "value": "تُستخدم لإيماءات اليد أثناء تشغيلك لها، أو إذا طلبها موقع فتحته. لا يتم تسجيل أي شيء."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A website you open in the Streaming Hub asked to use the camera. NEBULA XR itself never records."
+            "value": "Used for hand gestures while you turn them on, or if a website you open asks for it. Nothing is recorded."
           }
         }
       }
@@ -66,6 +66,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Used only when you ask the app to listen or to write subtitles."
+          }
+        }
+      }
+    },
+    "NSLocalNetworkUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تُستخدم فقط للمشاهدة المشتركة مع أصدقاء على نفس الشبكة."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used only for Watch Together with friends on the same network."
           }
         }
       }

@@ -13,6 +13,7 @@ final class MetalContext {
     let blank: MTLTexture
     let blankTable: MTLTexture
     let ambient: MTLRenderPipelineState
+    let theatre: MTLRenderPipelineState
     private let cache: CVMetalTextureCache
 
     private init?() {
@@ -29,10 +30,13 @@ final class MetalContext {
             pixelFormat: .bgra8Unorm, width: 1, height: 1, mipmapped: false)
         guard let pipeline = try? device.makeRenderPipelineState(descriptor: descriptor) else { return nil }
         descriptor.fragmentFunction = library.makeFunction(name: "nx_ambient")
-        guard let ambient = try? device.makeRenderPipelineState(descriptor: descriptor),
+        guard let ambient = try? device.makeRenderPipelineState(descriptor: descriptor) else { return nil }
+        descriptor.fragmentFunction = library.makeFunction(name: "nx_theatre")
+        guard let theatre = try? device.makeRenderPipelineState(descriptor: descriptor),
               let cache, let blank = device.makeTexture(descriptor: blankDescriptor),
               let blankTable = TableBuilder.makeTexture(device: device, size: 1) else { return nil }
         self.ambient = ambient
+        self.theatre = theatre
         self.blankTable = blankTable
         self.device = device
         self.queue = queue
@@ -204,6 +208,11 @@ final class VideoRenderer: NSObject, MTKViewDelegate {
         }
         encoder.setFragmentTexture(texture, index: 0)
 
+        if model.viewMode != .flat {
+            drawSpace(encoder, content: content, surface: surface, params: params)
+            return
+        }
+
         for eye in 0..<eyeCount {
             let shift = CGFloat(eye) * eyeSurface.width
             let eyeRect = CGRect(x: shift, y: 0, width: eyeSurface.width, height: eyeSurface.height)
@@ -237,6 +246,40 @@ final class VideoRenderer: NSObject, MTKViewDelegate {
                 draw(encoder, rect: layout.picture.offsetBy(dx: shift, dy: 0), clip: clip,
                      surface: surface, params: params)
             }
+        }
+    }
+
+    /// The theatre room or the 360 sphere, drawn over the whole of each eye.
+    private func drawSpace(_ encoder: MTLRenderCommandEncoder, content: CGSize, surface: CGSize, params: NXParams) {
+        guard let metal = MetalContext.shared else { return }
+        let model = AppModel.shared
+        let settings = model.space
+        let look = MotionLook.shared.look
+        let mode = model.viewMode
+        let width = surface.width / CGFloat(eyeCount)
+
+        var space = NXSpace()
+        space.mode = Float(mode.rawValue)
+        space.environment = Float(settings.room.rawValue)
+        space.yaw = Float(look.yaw)
+        space.pitch = Float(look.pitch)
+        // A sphere gets a wider window than the room, so more of the scene is visible.
+        let degrees = mode == .theatre ? settings.viewDegrees : 80
+        space.tanHalfFov = Float(tan(degrees * .pi / 360))
+        space.viewAspect = Float(width / max(surface.height, 1))
+        space.screenAngle = Float(settings.screenDegrees * .pi / 180)
+        space.screenAspect = Float(content.width / max(content.height, 1))
+        space.curve = Float(settings.curve)
+        space.lift = Float(settings.lift)
+        space.time = params.time
+
+        encoder.setRenderPipelineState(metal.theatre)
+        encoder.setFragmentBytes(&space, length: MemoryLayout<NXSpace>.stride, index: 1)
+        for eye in 0..<eyeCount {
+            var eyeParams = params
+            eyeParams.eye = Float(eye)
+            let rect = CGRect(x: CGFloat(eye) * width, y: 0, width: width, height: surface.height)
+            draw(encoder, rect: rect, clip: rect, surface: surface, params: eyeParams)
         }
     }
 

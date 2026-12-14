@@ -32,7 +32,7 @@ struct PlayerSurface: View {
             Color.black
             if display.content == .system {
                 Label("Playing on the glasses", systemImage: "eyeglasses").foregroundStyle(.secondary)
-            } else if model.enhancementOn && !player.isProtected {
+            } else if model.needsRenderer && !player.isProtected {
                 MetalVideoView()
             } else {
                 SystemVideoView()

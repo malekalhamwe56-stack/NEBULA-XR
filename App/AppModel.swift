@@ -65,6 +65,11 @@ final class AppModel: ObservableObject {
         var grade: ColorGrade?
         var lutName: String?
         var lutAmount: Float?
+        var space: SpaceSettings?
+        var sound: AudioSettings?
+        var spatialAudio: Bool?
+        var hud: Bool?
+        var breakReminders: Bool?
     }
 
     @Published var tab = AppTab.home
@@ -72,8 +77,28 @@ final class AppModel: ObservableObject {
     @Published var enhancementOn = true {
         didSet {
             scheduleSave()
-            PlayerEngine.shared.setEnhancement(enhancementOn)
+            PlayerEngine.shared.setEnhancement(needsRenderer)
             DisplayCoordinator.shared.refresh()
+        }
+    }
+    @Published var space = SpaceSettings() { didSet { spaceChanged() } }
+    @Published var sound = AudioSettings() {
+        didSet {
+            scheduleSave()
+            PlayerEngine.shared.applySound()
+        }
+    }
+    @Published var spatialAudio = true {
+        didSet {
+            scheduleSave()
+            PlayerEngine.shared.applySound()
+        }
+    }
+    @Published var hud = false { didSet { scheduleSave() } }
+    @Published var breakReminders = false {
+        didSet {
+            scheduleSave()
+            HeadsUp.shared.restart()
         }
     }
     @Published var screen = ScreenSettings() {
@@ -114,6 +139,39 @@ final class AppModel: ObservableObject {
         if let value = saved.grade, value.isValid { _grade = Published(initialValue: value) }
         _lutAmount = Published(initialValue: saved.lutAmount ?? 1)
         _lutName = Published(initialValue: saved.lutName)
+        if let value = saved.space, value.isValid { _space = Published(initialValue: value) }
+        _sound = Published(initialValue: saved.sound ?? AudioSettings())
+        _spatialAudio = Published(initialValue: saved.spatialAudio ?? true)
+        _hud = Published(initialValue: saved.hud ?? false)
+        _breakReminders = Published(initialValue: saved.breakReminders ?? false)
+    }
+
+    // MARK: Theatre and 360
+
+    /// The open video's own projection wins over the room setting.
+    var viewMode: ViewMode {
+        if let projection = PlayerEngine.shared.video?.projection, projection != .flat { return projection }
+        return space.mode
+    }
+
+    /// Rooms and spheres are drawn by our renderer even with enhancement off.
+    var needsRenderer: Bool { enhancementOn || viewMode != .flat }
+
+    private func spaceChanged() {
+        scheduleSave()
+        updateViewMode()
+    }
+
+    func updateViewMode() {
+        MotionLook.shared.setFollowing(space.followPhone && viewMode != .flat)
+        PlayerEngine.shared.setEnhancement(needsRenderer)
+        DisplayCoordinator.shared.refresh()
+    }
+
+    func setProjection(_ mode: ViewMode) {
+        PlayerEngine.shared.changeVideo { $0.projection = mode == .flat ? nil : mode }
+        MotionLook.shared.recenter()
+        updateViewMode()
     }
 
     // MARK: Colour grading and LUT
@@ -171,7 +229,9 @@ final class AppModel: ObservableObject {
     func saveNow() {
         Storage.save(Saved(defaults: defaults, screen: screen, correction: correction,
                            profiles: profiles, enhancementOn: enhancementOn,
-                           grade: grade, lutName: lutName, lutAmount: lutAmount), "settings.json")
+                           grade: grade, lutName: lutName, lutAmount: lutAmount, space: space,
+                           sound: sound, spatialAudio: spatialAudio, hud: hud,
+                           breakReminders: breakReminders), "settings.json")
     }
 
     // MARK: Profiles

@@ -137,7 +137,8 @@ final class PlayerEngine: ObservableObject {
         AppModel.shared.videoOpened(target)
         SubtitleEngine.shared.videoChanged(target.id)
         SceneAnalyzer.shared.resetStabiliser()
-        setEnhancement(AppModel.shared.enhancementOn)
+        AppModel.shared.updateViewMode()
+        applySound()
         if target.position > 5 {
             _ = await player.seek(to: CMTime(seconds: target.position, preferredTimescale: 600))
         }
@@ -157,6 +158,22 @@ final class PlayerEngine: ObservableObject {
         duration = 0
         SubtitleEngine.shared.videoChanged(nil)
         DisplayCoordinator.shared.refresh()
+    }
+
+    /// Sound effects and spatial audio for the open video.
+    func applySound() {
+        guard let item = player.currentItem else { return }
+        let model = AppModel.shared
+        SharedAudioSettings.shared.set(model.sound)
+        item.allowedAudioSpatializationFormats = model.spatialAudio ? .monoStereoAndMultichannel : .multichannel
+        if model.sound.isNeutral || isProtected {
+            item.audioMix = nil
+        } else if item.audioMix == nil {
+            Task { [weak self] in
+                let mix = await AudioTap.mix(for: item.asset)
+                if self?.player.currentItem === item && !AppModel.shared.sound.isNeutral { item.audioMix = mix }
+            }
+        }
     }
 
     /// Attaches the pixel output only while enhancing. Without it the system player keeps HDR.
