@@ -2,7 +2,7 @@ import AVFoundation
 import NebulaCore
 import SwiftUI
 import UIKit
-import os.proc
+import os
 
 enum Theme {
     static let background = Color(red: 0.03, green: 0.035, blue: 0.055)
