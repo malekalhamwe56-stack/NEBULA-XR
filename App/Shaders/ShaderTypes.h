@@ -16,6 +16,24 @@ typedef struct NXParams {
     float viewportWidth, viewportHeight;
     float lensCenterX, lensCenterY, lensHalfWidth;
     float pattern;         // 0 video, 1 colour bars, 2 grey steps, 3 grid
+    float useLUT;          // 1 when texture 1 holds a colour table
+    float lutSize;
+    float clarity;         // local contrast, -1...1
+    float deblock;
+    float grain;
+    float vignette;
+    float halation;
+    float time;            // seconds, moves the grain
+    float faceDetail;
+    float faceCount;       // face rectangles below, in picture coordinates 0...1
+    float face0X, face0Y, face0W, face0H;
+    float face1X, face1Y, face1W, face1H;
+    float face2X, face2Y, face2W, face2H;
+    float shiftX, shiftY;  // stabiliser correction, fraction of the stored frame
+    float zoom;            // 0 means none; otherwise enlarges about the centre
+    float curvature;       // 0 flat ... 1
+    float ambient;         // glow strength for the surround pass
+    float screenX, screenY, screenW, screenH;  // picture rectangle, in pixels of one eye's surface
 } NXParams;
 
 #endif

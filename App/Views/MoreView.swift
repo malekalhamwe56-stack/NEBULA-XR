@@ -6,6 +6,13 @@ struct MoreView: View {
     var body: some View {
         NavigationStack {
             List {
+                Section("Smart features") {
+                    NavigationLink { DirectorView() } label: { Label("Auto director", systemImage: "wand.and.stars") }
+                    NavigationLink { SubtitlesView() } label: { Label("Subtitles", systemImage: "captions.bubble") }
+                    NavigationLink { AssistantView() } label: { Label("Assistant", systemImage: "bubble.left.and.bubble.right") }
+                    NavigationLink { TranslatorView() } label: { Label("Live translator", systemImage: "globe") }
+                    NavigationLink { MemoryView() } label: { Label("Visual memory", systemImage: "magnifyingglass") }
+                }
                 NavigationLink { StudioView() } label: { Label("XR Studio", systemImage: "eyeglasses") }
                 NavigationLink { FeatureStatusView() } label: { Label("Feature status", systemImage: "checklist") }
                 NavigationLink { SettingsView() } label: { Label("Settings", systemImage: "gearshape") }
@@ -50,8 +57,21 @@ struct StudioView: View {
                     Text(verbatim: "16:9").tag(AspectChoice.wide)
                     Text(verbatim: "21:9").tag(AspectChoice.cinema)
                     Text(verbatim: "32:9").tag(AspectChoice.ultrawide)
+                    Text("Custom").tag(AspectChoice.custom)
+                }
+                if model.screen.aspect == .custom {
+                    LabeledContent("Custom ratio") {
+                        Slider(value: $model.screen.customRatio, in: 1...4)
+                    }
+                    Text(verbatim: String(format: "%.2f : 1", model.screen.customRatio)).font(.footnote)
                 }
                 Toggle("Crop to fill", isOn: $model.screen.fill)
+                LabeledContent("Screen curve") {
+                    Slider(value: $model.screen.curvature, in: 0...1)
+                }
+                LabeledContent("Ambient glow") {
+                    Slider(value: $model.screen.ambient, in: 0...1)
+                }
                 Button("Reset screen") { model.screen = ScreenSettings() }
                 Toggle("Glasses are in 3D mode", isOn: $model.glassesStereoOutput)
             } header: {

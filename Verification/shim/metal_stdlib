@@ -23,6 +23,7 @@ using std::exp;
 using std::floor;
 using std::pow;
 using std::sin;
+using std::sqrt;
 inline float min(float a, float b) { return a < b ? a : b; }
 inline float max(float a, float b) { return a > b ? a : b; }
 inline float clamp(float v, float lo, float hi) { return min(max(v, lo), hi); }
@@ -62,6 +63,32 @@ struct texture2d {
         float4 top = texel(x, y) * (1 - tx) + texel(x + 1, y) * tx;
         float4 bottom = texel(x, y + 1) * (1 - tx) + texel(x + 1, y + 1) * tx;
         return top * (1 - ty) + bottom * ty;
+    }
+};
+
+// Red changes fastest, as in a Metal 3D texture.
+template <class T>
+struct texture3d {
+    int size;
+    const float4 *data;
+
+    float4 texel(int x, int y, int z) const {
+        x = x < 0 ? 0 : (x >= size ? size - 1 : x);
+        y = y < 0 ? 0 : (y >= size ? size - 1 : y);
+        z = z < 0 ? 0 : (z >= size ? size - 1 : z);
+        return data[x + size * (y + size * z)];
+    }
+
+    float4 sample(sampler, float3 at) const {
+        float px = at.x * size - 0.5f, py = at.y * size - 0.5f, pz = at.z * size - 0.5f;
+        int x = int(floor(px)), y = int(floor(py)), z = int(floor(pz));
+        float tx = px - x, ty = py - y, tz = pz - z;
+        auto slice = [&](int k) {
+            float4 top = texel(x, y, k) * (1 - tx) + texel(x + 1, y, k) * tx;
+            float4 bottom = texel(x, y + 1, k) * (1 - tx) + texel(x + 1, y + 1, k) * tx;
+            return top * (1 - ty) + bottom * ty;
+        };
+        return slice(z) * (1 - tz) + slice(z + 1) * tz;
     }
 };
 }  // namespace metal

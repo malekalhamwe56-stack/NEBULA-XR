@@ -25,13 +25,13 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "طلب موقع فتحته في مركز البث استخدام الميكروفون. تطبيق NEBULA XR نفسه لا يسجّل أبدًا."
+            "value": "يُستخدم فقط أثناء ضغطك على تحدّث أو استمع، أو إذا طلبه موقع فتحته."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A website you open in the Streaming Hub asked to use the microphone. NEBULA XR itself never records."
+            "value": "Used only while you press Speak or Listen, or if a website you open asks for it."
           }
         }
       }
@@ -49,6 +49,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Used only when you save an image from a web page."
+          }
+        }
+      }
+    },
+    "NSSpeechRecognitionUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يُستخدم فقط عندما تطلب من التطبيق الاستماع أو كتابة الترجمة."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used only when you ask the app to listen or to write subtitles."
           }
         }
       }

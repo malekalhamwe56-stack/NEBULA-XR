@@ -43,6 +43,8 @@ struct Image {
     texture2d<float> texture() const { return {w, h, px.data()}; }
 };
 
+static texture3d<float> currentTable = {0, nullptr};
+
 // Renders like the GPU would with a viewport the size of the output.
 static Image render(const Image &in, NXParams p, int w, int h) {
     Image out(w, h);
@@ -51,7 +53,7 @@ static Image render(const Image &in, NXParams p, int w, int h) {
             NXVertexOut v;
             v.position = (float4){x + 0.5f, y + 0.5f, 0, 1};
             v.uv = (float2){(x + 0.5f) / w, (y + 0.5f) / h};
-            out.at(x, y) = nx_fragment(v, in.texture(), p);
+            out.at(x, y) = nx_fragment(v, in.texture(), currentTable, p);
         }
     }
     return out;
@@ -203,6 +205,86 @@ int main() {
         expect(near(first.r, 0.75f) && near(first.b, 0.75f) && near(last.r + last.g + last.b, 0), "colour bars");
     }
 
+    {   // A colour table is applied after grading.
+        std::vector<float4> invert;
+        for (int b = 0; b < 2; ++b)
+            for (int g = 0; g < 2; ++g)
+                for (int r = 0; r < 2; ++r) invert.push_back((float4){1.0f - r, 1.0f - g, 1.0f - b, 1});
+        currentTable = {2, invert.data()};
+        NXParams p = neutral(W, H);
+        p.useLUT = 1;
+        p.lutSize = 2;
+        Image out = render(source, p, W, H);
+        expect(near(out.at(3, 2).r, 1 - source.at(3, 2).r) && near(out.at(3, 2).b, 0.75f), "lookup table inverts");
+        currentTable = {0, nullptr};
+    }
+    {   // Curved screen: the centre loses height, the sides keep it.
+        NXParams p = neutral(W, H);
+        p.curvature = 1;
+        Image out = render(source, p, W, H);
+        expect(near(out.at(8, 0).g, 0) && out.at(0, 0).g > 0.0f, "curved screen bows");
+    }
+    {   // Vignette darkens corners and leaves the middle.
+        NXParams p = neutral(W, H);
+        p.vignette = 1;
+        Image out = render(source, p, W, H);
+        expect(out.at(0, 0).b < source.at(0, 0).b * 0.6f && near(out.at(8, 4).b, 0.25f), "vignette");
+    }
+    {   // Grain is zero-mean noise that changes with time.
+        Image flat(64, 64);
+        for (auto &px : flat.px) px = (float4){0.5f, 0.5f, 0.5f, 1};
+        NXParams p = neutral(64, 64);
+        p.grain = 1;
+        Image a = render(flat, p, 64, 64);
+        p.time = 1;
+        Image b = render(flat, p, 64, 64);
+        float mean = 0;
+        int changed = 0;
+        for (size_t i = 0; i < a.px.size(); ++i) {
+            mean += a.px[i].r / a.px.size();
+            if (!near(a.px[i].r, b.px[i].r)) ++changed;
+        }
+        expect(near(mean, 0.5f, 0.01f) && changed > 2000, "grain is balanced and moves");
+    }
+    {   // Clarity raises local contrast around a step.
+        Image step(400, 4);
+        for (int y = 0; y < 4; ++y)
+            for (int x = 0; x < 400; ++x) {
+                float v = x < 200 ? 0.4f : 0.6f;
+                step.at(x, y) = (float4){v, v, v, 1};
+            }
+        NXParams p = neutral(400, 4);
+        p.clarity = 1;
+        Image out = render(step, p, 400, 4);
+        expect(out.at(199, 2).r < 0.39f && out.at(200, 2).r > 0.61f && near(out.at(50, 2).r, 0.4f), "clarity");
+    }
+    {   // Deblock softens a small step on a block edge only.
+        float3 edge = nx_deblock(grey(0.50f), grey(0.50f), grey(0.53f), 8.5f, 1);
+        float3 inside = nx_deblock(grey(0.50f), grey(0.50f), grey(0.53f), 4.5f, 1);
+        float3 real = nx_deblock(grey(0.2f), grey(0.2f), grey(0.8f), 8.5f, 1);
+        expect(edge.r > 0.502f && near(inside.r, 0.5f) && near(real.r, 0.2f), "deblock");
+    }
+    {   // Face weighting.
+        NXParams p = neutral(W, H);
+        p.faceCount = 1;
+        p.face0X = 0.4f; p.face0Y = 0.4f; p.face0W = 0.2f; p.face0H = 0.2f;
+        expect(nx_faces((float2){0.5f, 0.5f}, p) > 0.99f && nx_faces((float2){0.9f, 0.9f}, p) < 0.01f, "face area");
+    }
+    {   // Ambient glow: coloured near the picture, black inside it and fading with distance.
+        Image red(8, 8);
+        for (auto &px : red.px) px = (float4){0.8f, 0.1f, 0.1f, 1};
+        NXParams p = neutral(100, 100);
+        p.ambient = 1;
+        p.screenX = 25; p.screenY = 25; p.screenW = 50; p.screenH = 50;
+        auto at = [&](float x, float y) {
+            NXVertexOut v;
+            v.position = (float4){x, y, 0, 1};
+            v.uv = (float2){x / 100, y / 100};
+            return nx_ambient(v, red.texture(), p);
+        };
+        expect(near(at(50, 50).r, 0), "no glow under the picture");
+        expect(at(22, 50).r > at(2, 50).r && at(22, 50).r > 0.3f && at(22, 50).g < at(22, 50).r, "glow fades");
+    }
     std::printf("%d of %d shader checks passed\n", checks - failures, checks);
     return failures == 0 ? 0 : 1;
 }

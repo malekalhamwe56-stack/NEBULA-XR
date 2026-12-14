@@ -135,6 +135,8 @@ final class PlayerEngine: ObservableObject {
         }
         player.replaceCurrentItem(with: item)
         AppModel.shared.videoOpened(target)
+        SubtitleEngine.shared.videoChanged(target.id)
+        SceneAnalyzer.shared.resetStabiliser()
         setEnhancement(AppModel.shared.enhancementOn)
         if target.position > 5 {
             _ = await player.seek(to: CMTime(seconds: target.position, preferredTimescale: 600))
@@ -153,6 +155,7 @@ final class PlayerEngine: ObservableObject {
         video = nil
         time = 0
         duration = 0
+        SubtitleEngine.shared.videoChanged(nil)
         DisplayCoordinator.shared.refresh()
     }
 
@@ -227,6 +230,8 @@ final class PlayerEngine: ObservableObject {
     private func tick(_ seconds: Double) {
         guard video != nil, seconds.isFinite else { return }
         time = seconds
+        SubtitleEngine.shared.update(time: seconds)
+        DisplayCoordinator.shared.showSubtitle(SubtitleEngine.shared.line)
         if isPlaying, Date().timeIntervalSince(lastSave) > 5 { savePosition() }
     }
 }

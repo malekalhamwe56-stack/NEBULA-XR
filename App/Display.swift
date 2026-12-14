@@ -124,6 +124,10 @@ final class DisplayCoordinator: ObservableObject {
     func relayout() {
         controller?.view.setNeedsLayout()
     }
+
+    func showSubtitle(_ text: String) {
+        controller?.setSubtitle(text)
+    }
 }
 
 final class ExternalSceneDelegate: UIResponder, UIWindowSceneDelegate {
@@ -147,6 +151,21 @@ final class ExternalViewController: UIViewController {
     private var renderer: VideoRenderer?
     private var metalView: MTKView?
     private var layerView: PlayerLayerUIView?
+    private let subtitleLabel: UILabel = {
+        let label = UILabel()
+        label.numberOfLines = 3
+        label.textAlignment = .center
+        label.textColor = .white
+        label.layer.shadowColor = UIColor.black.cgColor
+        label.layer.shadowOpacity = 1
+        label.layer.shadowRadius = 3
+        label.layer.shadowOffset = .zero
+        return label
+    }()
+
+    func setSubtitle(_ text: String) {
+        subtitleLabel.text = content == .enhanced || content == .system ? text : ""
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -188,6 +207,9 @@ final class ExternalViewController: UIViewController {
             case .mirror:
                 break
             }
+            if next == .enhanced || next == .system {
+                view.addSubview(subtitleLabel)
+            }
         }
         view.setNeedsLayout()
     }
@@ -206,6 +228,14 @@ final class ExternalViewController: UIViewController {
                                             height: (surface.height * scale).rounded())
             metalView.preferredFramesPerSecond = screen.maximumFramesPerSecond
         }
+        // Subtitles sit low inside the virtual screen.
+        let screenArea = ScreenGeometry.layout(content: surface, surface: surface,
+                                               settings: AppModel.shared.screen).screen
+        subtitleLabel.font = .systemFont(ofSize: screenArea.height * 0.05, weight: .semibold)
+        subtitleLabel.frame = CGRect(x: screenArea.minX + screenArea.width * 0.08,
+                                     y: screenArea.maxY - screenArea.height * 0.2,
+                                     width: screenArea.width * 0.84, height: screenArea.height * 0.18)
+        view.bringSubviewToFront(subtitleLabel)
         if content == .system { layoutSystemVideo(surface) }
         if content == .web { layoutWeb(surface) }
     }

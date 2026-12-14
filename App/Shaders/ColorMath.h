@@ -18,6 +18,49 @@ static inline float nx_luma(float3 c) {
     return 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
 }
 
+static inline float nx_smooth(float from, float to, float x) {
+    float t = clamp((x - from) / (to - from), 0.0f, 1.0f);
+    return t * t * (3.0f - 2.0f * t);
+}
+
+// Pseudo-random 0...1 for film grain.
+static inline float nx_hash(float x, float y) {
+    float v = sin(x * 12.9898f + y * 78.233f) * 43758.5453f;
+    return v - floor(v);
+}
+
+// How strongly a picture point belongs to one face rectangle (soft edge).
+static inline float nx_face(float2 s, float x, float y, float w, float h) {
+    if (w <= 0.0f || h <= 0.0f) { return 0.0f; }
+    float dx = abs(s.x - (x + w * 0.5f)) / (w * 0.6f);
+    float dy = abs(s.y - (y + h * 0.5f)) / (h * 0.6f);
+    return 1.0f - nx_smooth(0.7f, 1.2f, max(dx, dy));
+}
+
+static inline float nx_faces(float2 s, NXParams p) {
+    float weight = 0.0f;
+    if (p.faceCount > 0.5f) { weight = nx_face(s, p.face0X, p.face0Y, p.face0W, p.face0H); }
+    if (p.faceCount > 1.5f) { weight = max(weight, nx_face(s, p.face1X, p.face1Y, p.face1W, p.face1H)); }
+    if (p.faceCount > 2.5f) { weight = max(weight, nx_face(s, p.face2X, p.face2Y, p.face2W, p.face2H)); }
+    return weight;
+}
+
+// Smooths the visible steps of an 8x8 block codec where the two sides are already similar.
+static inline float3 nx_deblock(float3 c, float3 before, float3 after, float position, float strength) {
+    float inBlock = position - 8.0f * floor(position / 8.0f);
+    if (inBlock >= 1.0f && inBlock < 7.0f) { return c; }
+    float step = abs(nx_luma(before - after));
+    float k = strength * (1.0f - nx_smooth(0.05f, 0.15f, step)) * 0.75f;
+    float3 average = (before + after + c + c) * 0.25f;
+    return mix(c, average, NX_F3(k, k, k));
+}
+
+// Height of a curved screen relative to a flat one, at horizontal position x (0...1).
+static inline float nx_curve_height(float x, float curvature) {
+    float d = 2.0f * x - 1.0f;
+    return 1.0f - 0.14f * curvature * (1.0f - d * d);
+}
+
 // 1 at the centre, falling smoothly to 0 a quarter of the range away.
 static inline float nx_bump(float x, float centre) {
     float t = clamp(abs(x - centre) / 0.25f, 0.0f, 1.0f);

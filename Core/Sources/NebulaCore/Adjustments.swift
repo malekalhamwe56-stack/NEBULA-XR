@@ -3,6 +3,7 @@ import Foundation
 public enum AdjustmentKey: String, CaseIterable, Identifiable, Sendable {
     case exposure, brightness, contrast, saturation, vibrance, temperature, tint
     case highlights, shadows, whites, blacks, gamma, hue, sharpness, denoise
+    case clarity, deblock, faceDetail, grain, vignette, halation
 
     public var id: String { rawValue }
 
@@ -13,7 +14,7 @@ public enum AdjustmentKey: String, CaseIterable, Identifiable, Sendable {
         case .saturation: return 0...2
         case .gamma: return 0.5...2
         case .hue: return -180...180
-        case .sharpness, .denoise: return 0...1
+        case .sharpness, .denoise, .deblock, .faceDetail, .grain, .vignette, .halation: return 0...1
         default: return -1...1
         }
     }
@@ -43,6 +44,12 @@ public struct ColorAdjustments: Codable, Equatable, Sendable {
     public private(set) var hue: Float = 0
     public private(set) var sharpness: Float = 0
     public private(set) var denoise: Float = 0
+    public private(set) var clarity: Float = 0
+    public private(set) var deblock: Float = 0
+    public private(set) var faceDetail: Float = 0
+    public private(set) var grain: Float = 0
+    public private(set) var vignette: Float = 0
+    public private(set) var halation: Float = 0
 
     public init() {}
 
@@ -69,6 +76,12 @@ public struct ColorAdjustments: Codable, Equatable, Sendable {
             case .hue: return hue
             case .sharpness: return sharpness
             case .denoise: return denoise
+            case .clarity: return clarity
+            case .deblock: return deblock
+            case .faceDetail: return faceDetail
+            case .grain: return grain
+            case .vignette: return vignette
+            case .halation: return halation
             }
         }
         set {
@@ -91,6 +104,12 @@ public struct ColorAdjustments: Codable, Equatable, Sendable {
             case .hue: hue = value
             case .sharpness: sharpness = value
             case .denoise: denoise = value
+            case .clarity: clarity = value
+            case .deblock: deblock = value
+            case .faceDetail: faceDetail = value
+            case .grain: grain = value
+            case .vignette: vignette = value
+            case .halation: halation = value
             }
         }
     }

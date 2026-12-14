@@ -20,6 +20,12 @@ extension AdjustmentKey {
         case .hue: return "Hue"
         case .sharpness: return "Sharpness"
         case .denoise: return "Noise reduction"
+        case .clarity: return "Local contrast"
+        case .deblock: return "Compression repair"
+        case .faceDetail: return "Face detail"
+        case .grain: return "Film grain"
+        case .vignette: return "Vignette"
+        case .halation: return "Halation"
         }
     }
 }
@@ -86,6 +92,9 @@ struct EnhanceView: View {
                 }
                 compareSection
                 profileSection
+                Section {
+                    NavigationLink("Colour grading") { GradeView() }
+                }
                 Section("Adjustments") {
                     ForEach(AdjustmentKey.allCases) { AdjustmentRow(key: $0) }
                     Button("Reset all") { model.adjustments = ColorAdjustments() }

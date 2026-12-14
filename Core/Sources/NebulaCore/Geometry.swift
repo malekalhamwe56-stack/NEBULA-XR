@@ -2,13 +2,13 @@ import CoreGraphics
 import Foundation
 
 public enum AspectChoice: String, CaseIterable, Codable, Identifiable, Sendable {
-    case source, standard, wide, cinema, ultrawide
+    case source, standard, wide, cinema, ultrawide, custom
 
     public var id: String { rawValue }
 
     public var ratio: Double? {
         switch self {
-        case .source: return nil
+        case .source, .custom: return nil
         case .standard: return 4.0 / 3.0
         case .wide: return 16.0 / 9.0
         case .cinema: return 21.0 / 9.0
@@ -24,8 +24,30 @@ public struct ScreenSettings: Codable, Equatable, Sendable {
     public var offsetY: Double = 0
     public var aspect: AspectChoice = .source
     public var fill = false              // true crops the picture to fill the screen
+    public var customRatio: Double = 2   // used when aspect is .custom
+    public var curvature: Double = 0     // 0 flat ... 1 most curved
+    public var ambient: Double = 0       // glow around the screen, 0...1
 
     public init() {}
+
+    private enum Key: String, CodingKey { case size, offsetX, offsetY, aspect, fill, customRatio, curvature, ambient }
+
+    /// Settings saved by an earlier build have fewer keys.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Key.self)
+        size = try c.decodeIfPresent(Double.self, forKey: .size) ?? 1
+        offsetX = try c.decodeIfPresent(Double.self, forKey: .offsetX) ?? 0
+        offsetY = try c.decodeIfPresent(Double.self, forKey: .offsetY) ?? 0
+        aspect = try c.decodeIfPresent(AspectChoice.self, forKey: .aspect) ?? .source
+        fill = try c.decodeIfPresent(Bool.self, forKey: .fill) ?? false
+        customRatio = try c.decodeIfPresent(Double.self, forKey: .customRatio) ?? 2
+        curvature = try c.decodeIfPresent(Double.self, forKey: .curvature) ?? 0
+        ambient = try c.decodeIfPresent(Double.self, forKey: .ambient) ?? 0
+    }
+
+    public var effectiveRatio: Double? {
+        aspect == .custom ? min(max(customRatio, 1), 4) : aspect.ratio
+    }
 }
 
 public struct ScreenLayout: Equatable, Sendable {
@@ -57,7 +79,7 @@ public enum ScreenGeometry {
         }
         let contentRatio = Double(content.width / content.height)
         let surfaceRatio = Double(surface.width / surface.height)
-        let screenRatio = settings.aspect.ratio ?? (settings.fill ? surfaceRatio : contentRatio)
+        let screenRatio = settings.effectiveRatio ?? (settings.fill ? surfaceRatio : contentRatio)
         let scale = min(max(settings.size, 0.3), 1)
         let largest = fitted(ratio: screenRatio, in: surface)
         let size = CGSize(width: Double(largest.width) * scale, height: Double(largest.height) * scale)

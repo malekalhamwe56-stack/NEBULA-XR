@@ -25,6 +25,7 @@ struct PlayerSurface: View {
     @ObservedObject private var model = AppModel.shared
     @ObservedObject private var player = PlayerEngine.shared
     @ObservedObject private var display = DisplayCoordinator.shared
+    @ObservedObject private var subtitles = SubtitleEngine.shared
 
     var body: some View {
         ZStack {
@@ -35,6 +36,17 @@ struct PlayerSurface: View {
                 MetalVideoView()
             } else {
                 SystemVideoView()
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if !subtitles.line.isEmpty {
+                Text(verbatim: subtitles.line)
+                    .font(.footnote.weight(.semibold))
+                    .multilineTextAlignment(.center)
+                    .padding(4)
+                    .background(.black.opacity(0.6))
+                    .foregroundStyle(.white)
+                    .padding(.bottom, 4)
             }
         }
         .aspectRatio(16.0 / 9.0, contentMode: .fit)

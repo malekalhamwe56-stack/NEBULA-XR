@@ -11,6 +11,8 @@ final class MetalContext {
     let queue: MTLCommandQueue
     let pipeline: MTLRenderPipelineState
     let blank: MTLTexture
+    let blankTable: MTLTexture
+    let ambient: MTLRenderPipelineState
     private let cache: CVMetalTextureCache
 
     private init?() {
@@ -25,8 +27,13 @@ final class MetalContext {
         CVMetalTextureCacheCreate(kCFAllocatorDefault, nil, device, nil, &cache)
         let blankDescriptor = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: .bgra8Unorm, width: 1, height: 1, mipmapped: false)
-        guard let pipeline = try? device.makeRenderPipelineState(descriptor: descriptor),
-              let cache, let blank = device.makeTexture(descriptor: blankDescriptor) else { return nil }
+        guard let pipeline = try? device.makeRenderPipelineState(descriptor: descriptor) else { return nil }
+        descriptor.fragmentFunction = library.makeFunction(name: "nx_ambient")
+        guard let ambient = try? device.makeRenderPipelineState(descriptor: descriptor),
+              let cache, let blank = device.makeTexture(descriptor: blankDescriptor),
+              let blankTable = TableBuilder.makeTexture(device: device, size: 1) else { return nil }
+        self.ambient = ambient
+        self.blankTable = blankTable
         self.device = device
         self.queue = queue
         self.pipeline = pipeline
@@ -99,12 +106,20 @@ final class VideoRenderer: NSObject, MTKViewDelegate {
               let encoder = command.makeRenderCommandEncoder(descriptor: pass) else { return }
 
         encoder.setRenderPipelineState(metal.pipeline)
+        encoder.setFragmentTexture(AppModel.shared.table.texture ?? metal.blankTable, index: 1)
         var retained: CVMetalTexture?
         let surface = view.drawableSize
         if role == .glasses && AppModel.shared.testPattern != 0 {
             drawPattern(encoder, blank: metal.blank, surface: surface)
         } else if let buffer = PlayerEngine.shared.currentFrame(), let pair = metal.texture(from: buffer) {
             retained = pair.0
+            // One view drives the analysis, so it is not done twice per frame.
+            if role == .glasses || DisplayCoordinator.shared.content != .enhanced {
+                SceneAnalyzer.shared.offer(buffer, rotation: PlayerEngine.shared.rotation, time: CACurrentMediaTime())
+            }
+            if AppModel.shared.shaderParams().faceDetail > 0 {
+                FaceFinder.shared.offer(buffer, rotation: PlayerEngine.shared.rotation, time: CACurrentMediaTime())
+            }
             drawVideo(encoder, texture: pair.1, surface: surface)
         }
         encoder.endEncoding()
@@ -126,7 +141,7 @@ final class VideoRenderer: NSObject, MTKViewDelegate {
         let budget = 1000.0 / Double(max(view.preferredFramesPerSecond, 1))
         let keep = retained
         command.addCompletedHandler { finished in
-            _ = keep   // the texture must outlive the GPU work
+            withExtendedLifetime(keep) {}   // the texture must outlive the GPU work
             guard governs else { return }
             let milliseconds = (finished.gpuEndTime - finished.gpuStartTime) * 1000
             Task { @MainActor in
@@ -156,7 +171,12 @@ final class VideoRenderer: NSObject, MTKViewDelegate {
         }
     }
 
+    private static func floats(_ r: CGRect) -> (Float, Float, Float, Float) {
+        (Float(r.minX), Float(r.minY), Float(r.width), Float(r.height))
+    }
+
     private func drawVideo(_ encoder: MTLRenderCommandEncoder, texture: MTLTexture, surface: CGSize) {
+        guard let metal = MetalContext.shared else { return }
         let model = AppModel.shared
         let player = PlayerEngine.shared
         let stereo = player.video?.stereo ?? .mono
@@ -174,6 +194,14 @@ final class VideoRenderer: NSObject, MTKViewDelegate {
         params.rotation = Float(rotation)
         params.texelWidth = 1 / Float(texture.width)
         params.texelHeight = 1 / Float(texture.height)
+        params.time = Float(CACurrentMediaTime().truncatingRemainder(dividingBy: 600))
+        if params.faceDetail > 0 && stereo == .mono {
+            let faces = FaceFinder.shared.faces
+            params.faceCount = Float(faces.count)
+            if faces.count > 0 { (params.face0X, params.face0Y, params.face0W, params.face0H) = Self.floats(faces[0]) }
+            if faces.count > 1 { (params.face1X, params.face1Y, params.face1W, params.face1H) = Self.floats(faces[1]) }
+            if faces.count > 2 { (params.face2X, params.face2Y, params.face2W, params.face2H) = Self.floats(faces[2]) }
+        }
         encoder.setFragmentTexture(texture, index: 0)
 
         for eye in 0..<eyeCount {
@@ -184,6 +212,17 @@ final class VideoRenderer: NSObject, MTKViewDelegate {
             params.lensCenterY = Float(eyeRect.midY)
             params.lensHalfWidth = Float(eyeRect.width / 2)
             let clip = layout.screen.offsetBy(dx: shift, dy: 0).intersection(eyeRect)
+            if params.ambient > 0 && role == .glasses {
+                var glow = params
+                let visible = layout.picture.intersection(layout.screen)
+                glow.screenX = Float(visible.minX)
+                glow.screenY = Float(visible.minY)
+                glow.screenW = Float(visible.width)
+                glow.screenH = Float(visible.height)
+                encoder.setRenderPipelineState(metal.ambient)
+                draw(encoder, rect: eyeRect, clip: eyeRect, surface: surface, params: glow)
+                encoder.setRenderPipelineState(metal.pipeline)
+            }
 
             if model.compare == .sideBySide && !model.holdingOriginal {
                 let half = CGSize(width: clip.width / 2, height: clip.height)

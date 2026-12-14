@@ -62,6 +62,9 @@ final class AppModel: ObservableObject {
         var correction: ChannelCorrection
         var profiles: ProfileLibrary
         var enhancementOn: Bool
+        var grade: ColorGrade?
+        var lutName: String?
+        var lutAmount: Float?
     }
 
     @Published var tab = AppTab.home
@@ -80,6 +83,11 @@ final class AppModel: ObservableObject {
         }
     }
     @Published var correction = ChannelCorrection() { didSet { scheduleSave() } }
+    @Published var grade = ColorGrade() { didSet { gradeChanged() } }
+    @Published var lutAmount: Float = 1 { didSet { gradeChanged() } }
+    @Published private(set) var lutName: String?
+    private(set) var lut: CubeLUT?
+    let table = TableBuilder()
     @Published var compare = CompareMode.off
     @Published var divider = 0.5
     @Published var holdingOriginal = false
@@ -94,6 +102,7 @@ final class AppModel: ObservableObject {
     private let debouncer = Debouncer()
 
     private init() {
+        defer { restoreLUT() }
         guard let saved = Storage.load(Saved.self, "settings.json") else { return }
         // Assign the wrappers directly so no observers run while the singletons are being built.
         defaults = saved.defaults
@@ -102,6 +111,48 @@ final class AppModel: ObservableObject {
         _correction = Published(initialValue: saved.correction)
         _profiles = Published(initialValue: saved.profiles)
         _enhancementOn = Published(initialValue: saved.enhancementOn)
+        if let value = saved.grade, value.isValid { _grade = Published(initialValue: value) }
+        _lutAmount = Published(initialValue: saved.lutAmount ?? 1)
+        _lutName = Published(initialValue: saved.lutName)
+    }
+
+    // MARK: Colour grading and LUT
+
+    private static var lutFile: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("imported.cube")
+    }
+
+    private func restoreLUT() {
+        if lutName != nil, let text = try? String(contentsOf: Self.lutFile, encoding: .utf8) {
+            lut = try? CubeLUT.parse(text)
+        }
+        if lut == nil { lutName = nil }
+        table.rebuild(grade: grade, lut: lut, amount: lutAmount)
+    }
+
+    private func gradeChanged() {
+        table.rebuild(grade: grade, lut: lut, amount: lutAmount)
+        scheduleSave()
+    }
+
+    func importLUT(from url: URL) throws {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let text = try String(contentsOf: url, encoding: .utf8)
+        lut = try CubeLUT.parse(text)
+        try? FileManager.default.createDirectory(at: Self.lutFile.deletingLastPathComponent(),
+                                                 withIntermediateDirectories: true)
+        try text.write(to: Self.lutFile, atomically: true, encoding: .utf8)
+        lutName = url.deletingPathExtension().lastPathComponent
+        gradeChanged()
+    }
+
+    func removeLUT() {
+        lut = nil
+        lutName = nil
+        try? FileManager.default.removeItem(at: Self.lutFile)
+        gradeChanged()
     }
 
     private func adjustmentsChanged() {
@@ -119,25 +170,42 @@ final class AppModel: ObservableObject {
 
     func saveNow() {
         Storage.save(Saved(defaults: defaults, screen: screen, correction: correction,
-                           profiles: profiles, enhancementOn: enhancementOn), "settings.json")
+                           profiles: profiles, enhancementOn: enhancementOn,
+                           grade: grade, lutName: lutName, lutAmount: lutAmount), "settings.json")
     }
 
     // MARK: Profiles
 
+    func startMovieExperience() {
+        enhancementOn = true
+        screen.ambient = max(screen.ambient, 0.5)
+        SceneAnalyzer.shared.autoDirector = true
+        SubtitleEngine.shared.shown = true
+        tab = .cinema
+    }
+
     func apply(_ profile: Profile) {
+        SceneAnalyzer.shared.picked(profile: profile.id)
         activeProfileID = profile.id
         adjustments = profile.adjustments
+        if let saved = profile.grade, saved.isValid {
+            grade = saved
+        } else if !profile.isBuiltIn || !grade.isNeutral {
+            grade = ColorGrade()
+        }
         enhancementOn = true
     }
 
     func saveProfile(named name: String) {
-        activeProfileID = profiles.add(name: name, adjustments: adjustments).id
+        activeProfileID = profiles.add(name: name, adjustments: adjustments,
+                                       grade: grade.isNeutral ? nil : grade).id
         scheduleSave()
     }
 
     func updateActiveProfile() {
         guard let activeProfileID else { return }
-        profiles.update(id: activeProfileID, adjustments: adjustments)
+        profiles.update(id: activeProfileID, adjustments: adjustments,
+                        grade: grade.isNeutral ? nil : grade)
         scheduleSave()
     }
 
@@ -189,7 +257,8 @@ final class AppModel: ObservableObject {
     }
 
     func shaderParams() -> NXParams {
-        let values = enhancementOn ? tier.apply(to: adjustments) : ColorAdjustments()
+        let directed = SceneDirector.apply(SceneAnalyzer.shared.offsets, to: adjustments)
+        let values = enhancementOn ? tier.apply(to: directed) : ColorAdjustments()
         var p = NXParams()
         p.exposure = values.exposure
         p.brightness = values.brightness
@@ -206,6 +275,23 @@ final class AppModel: ObservableObject {
         p.hue = values.hue
         p.sharpness = values.sharpness
         p.denoise = values.denoise
+        p.clarity = values.clarity
+        p.deblock = values.deblock
+        p.faceDetail = values.faceDetail
+        p.grain = values.grain
+        p.vignette = values.vignette
+        p.halation = values.halation
+        if enhancementOn && table.texture != nil {
+            p.useLUT = 1
+            p.lutSize = Float(TableBuilder.size)
+        }
+        if enhancementOn && SceneAnalyzer.shared.stabilise {
+            p.shiftX = Float(SceneAnalyzer.shared.shift.x)
+            p.shiftY = Float(SceneAnalyzer.shared.shift.y)
+            p.zoom = 1.06
+        }
+        p.curvature = Float(screen.curvature)
+        p.ambient = Float(screen.ambient)
         p.redX = correction.redX
         p.redY = correction.redY
         p.blueX = correction.blueX

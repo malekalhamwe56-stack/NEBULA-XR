@@ -26,8 +26,26 @@ static float4 nx_opaque(float3 c) {
     return NX_F4(c.r, c.g, c.b, 1.0f);
 }
 
+// Mean of eight samples on a ring, for effects wider than 3x3.
+static float3 nx_ring(texture2d<float> source, float2 base, float rx, float ry) {
+    float3 sum = nx_read(source, base + NX_F2(rx, 0.0f)) + nx_read(source, base - NX_F2(rx, 0.0f))
+        + nx_read(source, base + NX_F2(0.0f, ry)) + nx_read(source, base - NX_F2(0.0f, ry));
+    float dx = rx * 0.7071f;
+    float dy = ry * 0.7071f;
+    sum += nx_read(source, base + NX_F2(dx, dy)) + nx_read(source, base - NX_F2(dx, dy))
+        + nx_read(source, base + NX_F2(dx, -dy)) + nx_read(source, base - NX_F2(dx, -dy));
+    return sum * 0.125f;
+}
+
+static float3 nx_lookup(texture3d<float> table, float3 c, float size) {
+    constexpr sampler linearSampler(filter::linear, address::clamp_to_edge);
+    float3 at = c * ((size - 1.0f) / size) + 0.5f / size;
+    return table.sample(linearSampler, at).rgb;
+}
+
 fragment float4 nx_fragment(NXVertexOut in [[stage_in]],
                             texture2d<float> source [[texture(0)]],
+                            texture3d<float> table [[texture(1)]],
                             constant NXParams &u [[buffer(0)]]) {
     NXParams p = u;
     float2 uv = in.uv;
@@ -60,11 +78,25 @@ fragment float4 nx_fragment(NXVertexOut in [[stage_in]],
         return nx_opaque(c);
     }
 
+    if (p.curvature > 0.0f) {
+        uv.y = 0.5f + (uv.y - 0.5f) / nx_curve_height(uv.x, p.curvature);
+        if (uv.y < 0.0f || uv.y > 1.0f) { return NX_F4(0.0f, 0.0f, 0.0f, 1.0f); }
+    }
+    if (p.zoom > 1.0f) {
+        uv.x = 0.5f + (uv.x - 0.5f) / p.zoom;
+        uv.y = 0.5f + (uv.y - 0.5f) / p.zoom;
+    }
     float2 base = nx_source_uv(uv, p);
+    base.x += p.shiftX;
+    base.y += p.shiftY;
     float3 c = nx_read(source, base);
     if (original) { return nx_opaque(c); }
 
-    if (p.sharpness > 0.0f || p.denoise > 0.0f) {
+    float face = p.faceDetail > 0.0f ? nx_faces(uv, p) * p.faceDetail : 0.0f;
+    float sharpness = min(p.sharpness + 0.6f * face, 1.0f);
+    float denoise = min(p.denoise + 0.2f * face, 1.0f);
+
+    if (sharpness > 0.0f || denoise > 0.0f || p.deblock > 0.0f) {
         float3 n[9];
         for (int j = -1; j <= 1; ++j) {
             for (int i = -1; i <= 1; ++i) {
@@ -72,15 +104,72 @@ fragment float4 nx_fragment(NXVertexOut in [[stage_in]],
                 n[(j + 1) * 3 + i + 1] = nx_read(source, base + offset);
             }
         }
-        if (p.denoise > 0.0f) { c = nx_denoise(n, p.denoise); }
-        if (p.sharpness > 0.0f) { c = nx_sharpen(c, n[1], n[3], n[5], n[7], p.sharpness); }
+        if (p.deblock > 0.0f) {
+            c = nx_deblock(c, n[3], n[5], base.x / p.texelWidth, p.deblock);
+            c = nx_deblock(c, n[1], n[7], base.y / p.texelHeight, p.deblock);
+            n[4] = c;
+        }
+        if (denoise > 0.0f) { c = nx_denoise(n, denoise); }
+        if (sharpness > 0.0f) { c = nx_sharpen(c, n[1], n[3], n[5], n[7], sharpness); }
+    }
+    float wide = 0.012f;
+    float tall = wide * p.texelHeight / p.texelWidth;
+    if (p.clarity != 0.0f) {
+        float local = nx_luma(nx_ring(source, base, wide, tall));
+        c = c + (nx_luma(c) - local) * (0.8f * p.clarity);
+        c = clamp(c, NX_F3(0.0f, 0.0f, 0.0f), NX_F3(1.0f, 1.0f, 1.0f));
     }
     c = nx_grade(c, p);
+    if (p.useLUT > 0.5f) { c = nx_lookup(table, c, p.lutSize); }
 
     if (shifted) {
         float2 perPixel = NX_F2(1.0f / p.viewportWidth, 1.0f / p.viewportHeight);
-        c.r = nx_grade(nx_read(source, nx_source_uv(uv - redShift * perPixel, p)), p).r;
-        c.b = nx_grade(nx_read(source, nx_source_uv(uv - blueShift * perPixel, p)), p).b;
+        float3 red = nx_grade(nx_read(source, nx_source_uv(uv - redShift * perPixel, p)), p);
+        float3 blue = nx_grade(nx_read(source, nx_source_uv(uv - blueShift * perPixel, p)), p);
+        if (p.useLUT > 0.5f) {
+            red = nx_lookup(table, red, p.lutSize);
+            blue = nx_lookup(table, blue, p.lutSize);
+        }
+        c.r = red.r;
+        c.b = blue.b;
     }
-    return nx_opaque(c);
+    if (p.halation > 0.0f) {
+        float3 around = nx_ring(source, base, wide, tall);
+        float glow = max(nx_luma(around) - 0.6f, 0.0f) * p.halation;
+        c = c + NX_F3(0.9f, 0.35f, 0.15f) * glow;
+    }
+    if (p.vignette > 0.0f) {
+        float dx = uv.x - 0.5f;
+        float dy = uv.y - 0.5f;
+        c = c * (1.0f - 0.8f * p.vignette * nx_smooth(0.15f, 0.5f, dx * dx + dy * dy));
+    }
+    if (p.grain > 0.0f) {
+        float frame = floor(p.time * 24.0f);
+        float noise = nx_hash(floor(pixel.x) + frame * 17.0f, floor(pixel.y) + frame * 29.0f) - 0.5f;
+        c = c + noise * (0.14f * p.grain * (1.0f - 0.6f * clamp(nx_luma(c), 0.0f, 1.0f)));
+    }
+    return nx_opaque(clamp(c, NX_F3(0.0f, 0.0f, 0.0f), NX_F3(1.0f, 1.0f, 1.0f)));
+}
+
+// The glow around the screen, coloured by the nearest picture edge. The picture is drawn over it.
+fragment float4 nx_ambient(NXVertexOut in [[stage_in]],
+                           texture2d<float> source [[texture(0)]],
+                           constant NXParams &u [[buffer(0)]]) {
+    NXParams p = u;
+    // lensCentre minus half a surface is this eye's left edge.
+    float x = in.position.x - (p.lensCenterX - p.lensHalfWidth);
+    float y = in.position.y;
+    float nearX = clamp(x, p.screenX, p.screenX + p.screenW);
+    float nearY = clamp(y, p.screenY, p.screenY + p.screenH);
+    float dx = x - nearX;
+    float dy = y - nearY;
+    float distance = sqrt(dx * dx + dy * dy);
+    if (distance <= 0.0f || p.screenW <= 0.0f || p.screenH <= 0.0f) {
+        return NX_F4(0.0f, 0.0f, 0.0f, 1.0f);
+    }
+    float2 uv = NX_F2(clamp((nearX - p.screenX) / p.screenW, 0.04f, 0.96f),
+                      clamp((nearY - p.screenY) / p.screenH, 0.04f, 0.96f));
+    float3 c = nx_ring(source, nx_source_uv(uv, p), 0.04f, 0.06f);
+    float falloff = exp(-distance / (p.screenH * 0.22f + 1.0f));
+    return nx_opaque(c * (0.85f * p.ambient * falloff));
 }

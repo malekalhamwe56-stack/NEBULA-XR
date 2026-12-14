@@ -34,9 +34,11 @@
 	<key>NSCameraUsageDescription</key>
 	<string>A website you open in the Streaming Hub asked to use the camera. NEBULA XR itself never records.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>A website you open in the Streaming Hub asked to use the microphone. NEBULA XR itself never records.</string>
+	<string>Used only while you press Speak or Listen, or if a website you open asks for it.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Used only when you save an image from a web page.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Used only when you ask the app to listen or to write subtitles.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
