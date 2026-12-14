@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 public enum AspectChoice: String, CaseIterable, Codable, Identifiable, Sendable {
