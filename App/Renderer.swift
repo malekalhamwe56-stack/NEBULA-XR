@@ -109,6 +109,8 @@ final class VideoRenderer: NSObject, MTKViewDelegate {
         }
         encoder.endEncoding()
 
+        // Presentation times are not offered by the Simulator SDK.
+        #if !targetEnvironment(simulator)
         if role == .glasses {
             let counter = self.counter
             drawable.addPresentedHandler { presented in
@@ -116,6 +118,7 @@ final class VideoRenderer: NSObject, MTKViewDelegate {
                 Task { @MainActor in DisplayCoordinator.shared.report(framesPerSecond: rate) }
             }
         }
+        #endif
         command.present(drawable)
 
         // The glasses set the processing level when they are showing video.
