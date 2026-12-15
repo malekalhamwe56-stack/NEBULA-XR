@@ -185,6 +185,8 @@ AR = {
     "Whites": "الأبيض",
     "XR Studio": "استوديو XR",
     "iPhone mirror": "مرآة الآيفون",
+    "Needs a paid server": "يتطلب خادمًا مدفوعًا",
+    "Not allowed by iOS": "لا يسمح بها iOS",
     "2D to 3D depth": "عمق تحويل 2D إلى 3D",
     "Estimated on the iPhone a few times a second. Needs the glasses in 3D mode.": "يُقدَّر على الآيفون عدة مرات في الثانية. يتطلب وضع 3D في النظارة.",
     "2D to 3D is not included in this build.": "تحويل 2D إلى 3D غير متضمن في هذا الإصدار.",

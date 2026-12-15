@@ -136,6 +136,8 @@ struct FeatureStatusView: View {
         case .built: return "Built, not yet tested on a device"
         case .partial: return "Partly built"
         case .onGlasses: return "Provided by the glasses"
+        case .needsServer: return "Needs a paid server"
+        case .notPossible: return "Not allowed by iOS"
         case .planned: return "Not built yet"
         }
     }

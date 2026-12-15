@@ -34,7 +34,7 @@ jobs:
           xcrun --sdk iphoneos --show-sdk-version
 
       - name: Translations are complete
-        run: python3 Verification/make_strings.py --check
+        run: python3 Verification/make_strings.py --check && python3 Verification/make_matrix.py --check
 
       - name: Shader maths tests (CPU)
         run: sh Verification/run_shader_tests.sh

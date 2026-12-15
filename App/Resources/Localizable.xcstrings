@@ -2994,6 +2994,22 @@
         }
       }
     },
+    "Needs a paid server": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يتطلب خادمًا مدفوعًا"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs a paid server"
+          }
+        }
+      }
+    },
     "Netflix, Disney+ and Prime Video may refuse to play in an in-app browser. Use their own apps; the glasses mirror them.": {
       "localizations": {
         "ar": {
@@ -3166,6 +3182,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Normal video"
+          }
+        }
+      }
+    },
+    "Not allowed by iOS": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يسمح بها iOS"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not allowed by iOS"
           }
         }
       }

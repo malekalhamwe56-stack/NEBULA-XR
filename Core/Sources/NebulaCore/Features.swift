@@ -1,7 +1,7 @@
 import Foundation
 
 public enum FeatureStatus: String, Codable, CaseIterable, Sendable {
-    case built, partial, onGlasses, planned
+    case built, partial, onGlasses, needsServer, notPossible, planned
 }
 
 public enum ExecutionCategory: String, Codable, Sendable {
