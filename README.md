@@ -2,18 +2,21 @@
 
 An independent iPhone companion app for XR glasses (developed for VITURE The Beast with iPhone 16 Pro Max). SwiftUI and Metal, English and Arabic.
 
-**This is the first increment, not the finished product.** It has not yet been tested on a physical iPhone or on the glasses. See [the feature matrix](docs/FEATURE_MATRIX.md) for what exists and what does not.
+It has not yet been tested on a physical iPhone or on the glasses. See [the feature matrix](docs/FEATURE_MATRIX.md) for what exists and its limits.
 
 ## What is in this build
 
-- Video import and playback, on the iPhone or on the glasses (external display)
-- GPU picture adjustments, sharpening, noise filter, profiles, A/B comparison (classic filters, no AI model)
-- Screen size, position, aspect ratio, side-by-side and top-and-bottom 3D, test patterns
-- Streaming Hub: browser with tabs, favourites, history, workspaces, and a trackpad remote for the glasses
+- Video library and playback on the iPhone or on the glasses (external display), Streaming Hub browser with tabs, workspaces and a trackpad remote
+- Picture: colour and tone sliders, RGB curves, hue bands, colour wheels, .cube LUTs, clarity, deblocking, face detail, film grain, halation, vignette, profiles, A/B comparison
+- Screen: size, position, aspect and custom ratios, curve, ambient glow; theatre rooms (cinema, stars, sunset, deep space, sea); 3D side-by-side and top-and-bottom; 360° and 180° video; 2D-to-3D with an on-device depth model
+- Enhanced copy with Apple's VideoToolbox: temporal noise reduction, doubled frame rate, 2× super resolution
+- Smart features on the iPhone: auto director with scene detection, subtitles from speech, translation and voice-over, an assistant (Arabic and English commands), live translator, visual memory search, stabiliser
+- Sound: clearer dialogue, night mode, width, bass and treble; system spatial audio
+- Control: hand gestures from the front camera, game controllers, watch together nearby, status line and eye rest reminders on the glasses
 
 ## TestFlight
 
-Every push to `main` builds and tests on GitHub Actions. To upload to TestFlight:
+Every push to `main` builds, tests and uploads; `dev` builds and tests only on GitHub Actions. To upload to TestFlight:
 
 1. In **Settings → Secrets and variables → Actions**, add `ASC_KEY_P8` (the whole App Store Connect API key file), `ASC_ISSUER_ID` and `APPLE_TEAM_ID`. Add `ASC_KEY_ID` if the key is not the one in the workflow.
 2. In App Store Connect, create an app with bundle ID `com.malekalhamwe.nebulaxr`.
@@ -24,6 +27,7 @@ Every push to `main` builds and tests on GitHub Actions. To upload to TestFlight
 Xcode 27 is required (iOS 27 SDK). Open `NebulaXR.xcodeproj`, choose your team and run on an iPhone.
 
 ```sh
+python3 Verification/fetch_depth_model.py  # optional: the 2D-to-3D model
 swift test --package-path Core      # logic tests
 sh Verification/run_shader_tests.sh # shader maths on the CPU
 ```

@@ -6,9 +6,15 @@ NebulaXR (app)                                NebulaCore (Swift package, no UI)
 ├── AppModel         settings and profiles    ├── Geometry   (screen, 3D, panes)
 ├── Player           library and AVPlayer     ├── Browser    (tabs, history, workspaces)
 ├── Renderer         Metal pipeline           ├── Performance (quality governor)
-├── Display          external screen          ├── Library, Features
-├── BrowserModel     WKWebView sessions
-└── Shaders/         Video.metal, ColorMath.h
+├── Display          external screen          ├── Library, Features, ColorGrade (curves, LUT)
+├── BrowserModel     WKWebView sessions       ├── Space (theatre, look tracking)
+├── Grade            3D colour table, faces   ├── Subtitles, Commands, Director
+├── Intelligence/    subtitles, assistant,    ├── AudioEffects (biquads, compressor)
+│                    scene analysis, depth,   ├── Gestures, Together
+│                    visual memory, remaster
+├── XR/              motion, audio tap,
+│                    gestures, together, HUD
+└── Shaders/         Video.metal, ColorMath.h, SpaceMath.h
 ```
 
 **Picture paths.** *System path*: `AVPlayerLayer`, unchanged, keeps HDR; used when enhancement is off and for protected content. *Enhanced path*: `AVPlayerItemVideoOutput` → Metal fragment shader → `MTKView`, SDR Rec.709.
@@ -19,4 +25,8 @@ NebulaXR (app)                                NebulaCore (Swift package, no UI)
 
 **Load shedding.** GPU time, thermal state and Low Power Mode pick a processing level (full, reduced, minimal).
 
-**Not present yet.** No backend, no AI models, no uploads. The planned cloud engine is a separate service that only receives files the user explicitly chooses.
+**Theatre and 360°.** A second fragment shader casts a ray per pixel from the look direction (iPhone gyroscope or drag) to a flat or curved screen, a sphere, or a room drawn by formula.
+
+**On-device intelligence.** Vision (scene labels, faces, hand pose, text, stabilisation), Speech (subtitles, commands), Translation, Foundation Models (open questions, English only), VideoToolbox frame processors (exported copies) and one bundled Core ML depth model. Every request runs on the iPhone; nothing is uploaded. None of it touches protected video.
+
+**Not present.** No backend and no uploads. The cloud engine (features 25, 47) would be a separate service that only receives files the user explicitly chooses.
