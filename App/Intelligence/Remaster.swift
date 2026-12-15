@@ -25,14 +25,24 @@ final class Remaster: ObservableObject {
 
     private var job: Task<Void, Never>?
 
+    // The frame processors do not exist in the Simulator.
+    #if targetEnvironment(simulator)
+    static let denoiseSupported = false
+    static let interpolationSupported = false
+    static let upscaleSupported = false
+    #else
     static var denoiseSupported: Bool { VTTemporalNoiseFilterConfiguration.isSupported }
     static var interpolationSupported: Bool { VTLowLatencyFrameInterpolationConfiguration.isSupported }
     static var upscaleSupported: Bool { VTLowLatencySuperResolutionScalerConfiguration.isSupported }
+    #endif
 
     func start(_ video: LibraryVideo) {
         guard progress == nil else { return }
         let wanted = options
         guard wanted.denoise || wanted.doubleRate || wanted.upscale else { return }
+        #if targetEnvironment(simulator)
+        status = "This iPhone does not support that processing"
+        #else
         progress = 0
         status = "Processing"
         UIApplication.shared.isIdleTimerDisabled = true
@@ -57,6 +67,7 @@ final class Remaster: ObservableObject {
             }
             try? FileManager.default.removeItem(at: output)
         }
+        #endif
     }
 
     func cancel() {
@@ -64,6 +75,7 @@ final class Remaster: ObservableObject {
     }
 }
 
+#if !targetEnvironment(simulator)
 enum RemasterResult: Sendable {
     case finished, cancelled
     case failed(String)
@@ -446,3 +458,4 @@ private final class Upscaler {
 
     func end() { processor.endSession() }
 }
+#endif

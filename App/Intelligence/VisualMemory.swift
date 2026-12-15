@@ -36,7 +36,7 @@ final class VisualMemory: ObservableObject {
         var time = 0.0
         while time < length {
             if let image = try? await generator.image(at: CMTime(seconds: time, preferredTimescale: 600)).image {
-                nonisolated(unsafe) let frame = image
+                let frame = image
                 let words = await Task.detached(priority: .utility) { VisualMemory.describe(frame) }.value
                 if !words.isEmpty { found.append(MemoryEntry(videoID: video.id, time: time, words: words)) }
             }

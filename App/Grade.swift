@@ -7,7 +7,7 @@ import Vision
 /// Holds the colour table texture, rebuilt off the main thread when grading changes.
 @MainActor
 final class TableBuilder {
-    static let size = 33
+    nonisolated static let size = 33
     private(set) var texture: MTLTexture?
     private var generation = 0
 
