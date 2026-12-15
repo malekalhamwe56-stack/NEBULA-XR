@@ -130,8 +130,8 @@ final class RemasterWorker: @unchecked Sendable {
         var upscale: Upscaler?
         if options.upscale {
             guard VTLowLatencySuperResolutionScalerConfiguration.isSupported else { throw StageError(key: "This iPhone does not support that processing") }
-            let largest = VTLowLatencySuperResolutionScalerConfiguration.maximumDimensions
-            guard width * 2 <= Int(largest.width) && height * 2 <= Int(largest.height) else {
+            guard let largest = VTLowLatencySuperResolutionScalerConfiguration.maximumDimensions,
+                  width * 2 <= Int(largest.width) && height * 2 <= Int(largest.height) else {
                 throw StageError(key: "This video is already too large to upscale")
             }
             upscale = try Upscaler(width: width, height: height)
@@ -350,8 +350,8 @@ private final class Denoiser {
         try startSession(processor, configuration)
         converter = try Converter(attributes: configuration.sourcePixelBufferAttributes, width: width, height: height)
         maker = try BufferMaker(attributes: configuration.destinationPixelBufferAttributes, width: width, height: height)
-        ahead = max(configuration.nextFrameCount, 0)
-        behind = max(configuration.previousFrameCount, 0)
+        ahead = max(configuration.nextFrameCount ?? 0, 0)
+        behind = max(configuration.previousFrameCount ?? 0, 0)
         self.strength = min(max(strength, 0), 1)
     }
 
