@@ -185,6 +185,9 @@ AR = {
     "Whites": "الأبيض",
     "XR Studio": "استوديو XR",
     "iPhone mirror": "مرآة الآيفون",
+    "2D to 3D depth": "عمق تحويل 2D إلى 3D",
+    "Estimated on the iPhone a few times a second. Needs the glasses in 3D mode.": "يُقدَّر على الآيفون عدة مرات في الثانية. يتطلب وضع 3D في النظارة.",
+    "2D to 3D is not included in this build.": "تحويل 2D إلى 3D غير متضمن في هذا الإصدار.",
     "Processing": "تجري المعالجة",
     "Enhanced": "محسّن",
     "The enhanced copy was added to your library": "أُضيفت النسخة المحسّنة إلى مكتبتك",
@@ -373,7 +376,7 @@ AR = {
 sources = list((ROOT / "App").rglob("*.swift")) + [ROOT / "Core/Sources/NebulaCore/Profiles.swift"]
 found = set()
 # Shown as they are (language names) or sent to the language model, never translated.
-IGNORE = {"Deutsch", "English", "Español", "Français", "Italiano", "Nederlands", "Türkçe",
+IGNORE = {"DepthAnythingV2SmallF16", "Deutsch", "English", "Español", "Français", "Italiano", "Nederlands", "Türkçe",
           "If you do not know something about the video, say so; never invent plot details.",
           "You are the assistant inside a video viewing app. Answer briefly. "}
 for path in sources:

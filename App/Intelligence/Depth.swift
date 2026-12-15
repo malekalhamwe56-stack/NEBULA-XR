@@ -1,0 +1,127 @@
+import CoreML
+import CoreVideo
+import Foundation
+import Metal
+import Vision
+
+/// Estimates depth for 2D-to-3D with Depth Anything V2 Small (Apple's Core ML conversion,
+/// Apache-2.0), on the iPhone, a few times a second. The model is added to the app when it is built.
+final class DepthEstimator: @unchecked Sendable {
+    static let shared = DepthEstimator()
+
+    private let model: VNCoreMLModel?
+    private let queue = DispatchQueue(label: "nebula.depth", qos: .userInitiated)
+    private let lock = NSLock()
+    private var busy = false
+    private var last = 0.0
+    private var latest: (values: [UInt8], width: Int, height: Int, version: Int)?
+    // Main thread only.
+    private var texture: MTLTexture?
+    private var textureVersion = -1
+
+    var available: Bool { model != nil }
+
+    private init() {
+        let configuration = MLModelConfiguration()
+        configuration.computeUnits = .all
+        if let url = Bundle.main.url(forResource: "DepthAnythingV2SmallF16", withExtension: "mlmodelc"),
+           let loaded = try? MLModel(contentsOf: url, configuration: configuration) {
+            model = try? VNCoreMLModel(for: loaded)
+        } else {
+            model = nil
+        }
+    }
+
+    func offer(_ buffer: CVPixelBuffer, time: Double) {
+        guard let model else { return }
+        lock.lock()
+        if busy || time - last < 0.15 {
+            lock.unlock()
+            return
+        }
+        busy = true
+        last = time
+        lock.unlock()
+        nonisolated(unsafe) let frame = buffer
+        queue.async {
+            defer {
+                self.lock.lock()
+                self.busy = false
+                self.lock.unlock()
+            }
+            let request = VNCoreMLRequest(model: model)
+            request.imageCropAndScaleOption = .scaleFill
+            try? VNImageRequestHandler(cvPixelBuffer: frame).perform([request])
+            guard let result = (request.results?.first as? VNPixelBufferObservation)?.pixelBuffer,
+                  let map = Self.normalised(result) else { return }
+            self.lock.lock()
+            // Blend with the previous map so the 3D does not flicker.
+            var values = map.values
+            if let old = self.latest, old.width == map.width, old.height == map.height {
+                for i in values.indices { values[i] = UInt8((Int(values[i]) + Int(old.values[i])) / 2) }
+            }
+            self.latest = (values, map.width, map.height, (self.latest?.version ?? 0) + 1)
+            self.lock.unlock()
+        }
+    }
+
+    /// Relative depth stretched to 0...255, with 255 the nearest.
+    private static func normalised(_ buffer: CVPixelBuffer) -> (values: [UInt8], width: Int, height: Int)? {
+        CVPixelBufferLockBaseAddress(buffer, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
+        guard let base = CVPixelBufferGetBaseAddress(buffer) else { return nil }
+        let width = CVPixelBufferGetWidth(buffer), height = CVPixelBufferGetHeight(buffer)
+        let row = CVPixelBufferGetBytesPerRow(buffer)
+        var raw = [Float](repeating: 0, count: width * height)
+        switch CVPixelBufferGetPixelFormatType(buffer) {
+        case kCVPixelFormatType_OneComponent16Half, kCVPixelFormatType_DepthFloat16, kCVPixelFormatType_DisparityFloat16:
+            for y in 0..<height {
+                let line = (base + y * row).assumingMemoryBound(to: Float16.self)
+                for x in 0..<width { raw[y * width + x] = Float(line[x]) }
+            }
+        case kCVPixelFormatType_OneComponent32Float, kCVPixelFormatType_DepthFloat32, kCVPixelFormatType_DisparityFloat32:
+            for y in 0..<height {
+                let line = (base + y * row).assumingMemoryBound(to: Float.self)
+                for x in 0..<width { raw[y * width + x] = line[x] }
+            }
+        case kCVPixelFormatType_OneComponent8:
+            for y in 0..<height {
+                let line = (base + y * row).assumingMemoryBound(to: UInt8.self)
+                for x in 0..<width { raw[y * width + x] = Float(line[x]) }
+            }
+        default:
+            return nil
+        }
+        let finite = raw.filter(\.isFinite)
+        guard let low = finite.min(), let high = finite.max(), high > low else { return nil }
+        let scale = 255 / (high - low)
+        return (raw.map { $0.isFinite ? UInt8(min(max(($0 - low) * scale, 0), 255)) : 0 }, width, height)
+    }
+
+    /// The newest depth map as a texture, for the renderer. Call on the main thread.
+    func currentTexture(device: MTLDevice) -> MTLTexture? {
+        lock.lock()
+        let map = latest
+        lock.unlock()
+        guard let map else { return nil }
+        if map.version != textureVersion {
+            if texture?.width != map.width || texture?.height != map.height {
+                let descriptor = MTLTextureDescriptor.texture2DDescriptor(
+                    pixelFormat: .r8Unorm, width: map.width, height: map.height, mipmapped: false)
+                texture = device.makeTexture(descriptor: descriptor)
+            }
+            map.values.withUnsafeBytes { bytes in
+                texture?.replace(region: MTLRegionMake2D(0, 0, map.width, map.height), mipmapLevel: 0,
+                                 withBytes: bytes.baseAddress!, bytesPerRow: map.width)
+            }
+            textureVersion = map.version
+        }
+        return texture
+    }
+
+    func reset() {
+        lock.lock()
+        latest = nil
+        lock.unlock()
+    }
+}

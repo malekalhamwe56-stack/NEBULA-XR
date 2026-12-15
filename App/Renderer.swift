@@ -121,6 +121,9 @@ final class VideoRenderer: NSObject, MTKViewDelegate {
             if role == .glasses || DisplayCoordinator.shared.content != .enhanced {
                 SceneAnalyzer.shared.offer(buffer, rotation: PlayerEngine.shared.rotation, time: CACurrentMediaTime())
             }
+            if wantsDepth {
+                DepthEstimator.shared.offer(buffer, time: CACurrentMediaTime())
+            }
             if AppModel.shared.shaderParams().faceDetail > 0 {
                 FaceFinder.shared.offer(buffer, rotation: PlayerEngine.shared.rotation, time: CACurrentMediaTime())
             }
@@ -155,6 +158,13 @@ final class VideoRenderer: NSObject, MTKViewDelegate {
         command.commit()
     }
 
+    /// 2D-to-3D applies to flat videos shown on glasses that are in 3D mode.
+    private var wantsDepth: Bool {
+        role == .glasses && AppModel.shared.glassesStereoOutput && AppModel.shared.convert3D > 0
+            && AppModel.shared.enhancementOn && (PlayerEngine.shared.video?.stereo ?? .mono) == .mono
+            && AppModel.shared.viewMode == .flat && DepthEstimator.shared.available
+    }
+
     private var eyeCount: Int {
         role == .glasses && AppModel.shared.glassesStereoOutput ? 2 : 1
     }
@@ -165,6 +175,7 @@ final class VideoRenderer: NSObject, MTKViewDelegate {
         params.pattern = Float(model.testPattern)
         params.compareMode = model.holdingOriginal ? 3 : 0
         encoder.setFragmentTexture(blank, index: 0)
+        encoder.setFragmentTexture(blank, index: 2)
         let width = surface.width / CGFloat(eyeCount)
         for eye in 0..<eyeCount {
             let rect = CGRect(x: CGFloat(eye) * width, y: 0, width: width, height: surface.height)
@@ -207,6 +218,12 @@ final class VideoRenderer: NSObject, MTKViewDelegate {
             if faces.count > 2 { (params.face2X, params.face2Y, params.face2W, params.face2H) = Self.floats(faces[2]) }
         }
         encoder.setFragmentTexture(texture, index: 0)
+        if wantsDepth, let depth = DepthEstimator.shared.currentTexture(device: metal.device) {
+            encoder.setFragmentTexture(depth, index: 2)
+            params.depth3D = model.convert3D
+        } else {
+            encoder.setFragmentTexture(metal.blank, index: 2)
+        }
 
         if model.viewMode != .flat {
             drawSpace(encoder, content: content, surface: surface, params: params)

@@ -70,6 +70,7 @@ final class AppModel: ObservableObject {
         var spatialAudio: Bool?
         var hud: Bool?
         var breakReminders: Bool?
+        var convert3D: Float?
     }
 
     @Published var tab = AppTab.home
@@ -95,6 +96,8 @@ final class AppModel: ObservableObject {
         }
     }
     @Published var hud = false { didSet { scheduleSave() } }
+    /// Strength of 2D-to-3D conversion for flat videos; 0 is off.
+    @Published var convert3D: Float = 0 { didSet { scheduleSave() } }
     @Published var breakReminders = false {
         didSet {
             scheduleSave()
@@ -143,6 +146,7 @@ final class AppModel: ObservableObject {
         _sound = Published(initialValue: saved.sound ?? AudioSettings())
         _spatialAudio = Published(initialValue: saved.spatialAudio ?? true)
         _hud = Published(initialValue: saved.hud ?? false)
+        _convert3D = Published(initialValue: saved.convert3D ?? 0)
         _breakReminders = Published(initialValue: saved.breakReminders ?? false)
     }
 
@@ -231,7 +235,7 @@ final class AppModel: ObservableObject {
                            profiles: profiles, enhancementOn: enhancementOn,
                            grade: grade, lutName: lutName, lutAmount: lutAmount, space: space,
                            sound: sound, spatialAudio: spatialAudio, hud: hud,
-                           breakReminders: breakReminders), "settings.json")
+                           breakReminders: breakReminders, convert3D: convert3D), "settings.json")
     }
 
     // MARK: Profiles

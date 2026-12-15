@@ -66,6 +66,38 @@
         }
       }
     },
+    "2D to 3D depth": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عمق تحويل 2D إلى 3D"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2D to 3D depth"
+          }
+        }
+      }
+    },
+    "2D to 3D is not included in this build.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحويل 2D إلى 3D غير متضمن في هذا الإصدار."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2D to 3D is not included in this build."
+          }
+        }
+      }
+    },
     "32:9": {
       "localizations": {
         "ar": {
@@ -1470,6 +1502,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enter an address above to begin"
+          }
+        }
+      }
+    },
+    "Estimated on the iPhone a few times a second. Needs the glasses in 3D mode.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يُقدَّر على الآيفون عدة مرات في الثانية. يتطلب وضع 3D في النظارة."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimated on the iPhone a few times a second. Needs the glasses in 3D mode."
           }
         }
       }

@@ -8,3 +8,6 @@ xcuserdata/
 *.p12
 *.mobileprovision
 /tmp_tests/
+
+# Downloaded during the build
+App/Resources/Models/

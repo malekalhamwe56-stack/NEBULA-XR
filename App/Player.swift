@@ -146,6 +146,7 @@ final class PlayerEngine: ObservableObject {
         AppModel.shared.videoOpened(target)
         SubtitleEngine.shared.videoChanged(target.id)
         SceneAnalyzer.shared.resetStabiliser()
+        DepthEstimator.shared.reset()
         AppModel.shared.updateViewMode()
         applySound()
         if target.position > 5 {

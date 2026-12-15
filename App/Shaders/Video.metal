@@ -23,6 +23,11 @@ static float3 nx_read(texture2d<float> source, float2 uv) {
     return source.sample(linearSampler, uv).rgb;
 }
 
+static sampler nx_depth_sampler() {
+    constexpr sampler linearSampler(filter::linear, address::clamp_to_edge);
+    return linearSampler;
+}
+
 static float4 nx_opaque(float3 c) {
     return NX_F4(c.r, c.g, c.b, 1.0f);
 }
@@ -47,6 +52,7 @@ static float3 nx_lookup(texture3d<float> table, float3 c, float size) {
 fragment float4 nx_fragment(NXVertexOut in [[stage_in]],
                             texture2d<float> source [[texture(0)]],
                             texture3d<float> table [[texture(1)]],
+                            texture2d<float> depth [[texture(2)]],
                             constant NXParams &u [[buffer(0)]]) {
     NXParams p = u;
     float2 uv = in.uv;
@@ -86,6 +92,12 @@ fragment float4 nx_fragment(NXVertexOut in [[stage_in]],
     if (p.zoom > 1.0f) {
         uv.x = 0.5f + (uv.x - 0.5f) / p.zoom;
         uv.y = 0.5f + (uv.y - 0.5f) / p.zoom;
+    }
+    if (p.depth3D > 0.0f) {
+        // Near things (high values) shift towards the nose, far things away, a little per eye.
+        float closeness = depth.sample(nx_depth_sampler(), nx_source_uv(uv, p)).r;
+        float shift = (closeness - 0.35f) * p.depth3D * 0.025f;
+        uv.x += p.eye < 0.5f ? shift : -shift;
     }
     float2 base = nx_source_uv(uv, p);
     base.x += p.shiftX;

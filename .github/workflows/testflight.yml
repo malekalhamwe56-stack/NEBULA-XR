@@ -55,6 +55,9 @@ jobs:
         if: github.ref == 'refs/heads/dev'
         run: sh Verification/sdk_probe.sh
 
+      - name: Depth model for 2D-to-3D
+        run: python3 Verification/fetch_depth_model.py
+
       - name: Compile for iPhone (unsigned)
         run: |
           xcodebuild build \

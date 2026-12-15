@@ -44,6 +44,7 @@ struct Image {
 };
 
 static texture3d<float> currentTable = {0, nullptr};
+static texture2d<float> currentDepth = {0, 0, nullptr};
 
 // Renders like the GPU would with a viewport the size of the output.
 static Image render(const Image &in, NXParams p, int w, int h) {
@@ -53,7 +54,7 @@ static Image render(const Image &in, NXParams p, int w, int h) {
             NXVertexOut v;
             v.position = (float4){x + 0.5f, y + 0.5f, 0, 1};
             v.uv = (float2){(x + 0.5f) / w, (y + 0.5f) / h};
-            out.at(x, y) = nx_fragment(v, in.texture(), currentTable, p);
+            out.at(x, y) = nx_fragment(v, in.texture(), currentTable, currentDepth, p);
         }
     }
     return out;
@@ -356,6 +357,27 @@ int main() {
                 }
         }
         expect(sane, "every environment stays in range");
+    }
+    {   // 2D to 3D: a near object moves in opposite directions for the two eyes; far stays put.
+        Image pic(64, 8);
+        for (int y = 0; y < 8; ++y)
+            for (int x = 0; x < 64; ++x) {
+                float v = x / 63.0f;
+                pic.at(x, y) = (float4){v, v, v, 1};
+            }
+        std::vector<float4> close(64 * 8, (float4){1, 1, 1, 1}), far(64 * 8, (float4){0.35f, 0.35f, 0.35f, 1});
+        NXParams p = neutral(64, 8);
+        p.depth3D = 1;
+        currentDepth = {64, 8, close.data()};
+        p.eye = 0;
+        Image left = render(pic, p, 64, 8);
+        p.eye = 1;
+        Image right = render(pic, p, 64, 8);
+        currentDepth = {64, 8, far.data()};
+        Image flat = render(pic, p, 64, 8);
+        currentDepth = {0, 0, nullptr};
+        expect(left.at(32, 4).r > pic.at(32, 4).r + 0.01f && right.at(32, 4).r < pic.at(32, 4).r - 0.01f, "near shifts per eye");
+        expect(near(flat.at(32, 4).r, pic.at(32, 4).r), "far does not shift");
     }
     std::printf("%d of %d shader checks passed\n", checks - failures, checks);
     return failures == 0 ? 0 : 1;

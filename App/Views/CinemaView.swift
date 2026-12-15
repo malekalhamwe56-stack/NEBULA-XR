@@ -144,6 +144,18 @@ struct CinemaView: View {
                 Text("Top and bottom").tag(StereoFormat.topBottom)
             }
             Toggle("Glasses are in 3D mode", isOn: $model.glassesStereoOutput)
+            if (player.video?.stereo ?? .mono) == .mono {
+                if DepthEstimator.shared.available {
+                    VStack(alignment: .leading) {
+                        Text("2D to 3D depth")
+                        Slider(value: $model.convert3D, in: 0...1)
+                        Text("Estimated on the iPhone a few times a second. Needs the glasses in 3D mode.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                } else {
+                    Text("2D to 3D is not included in this build.").foregroundStyle(.secondary)
+                }
+            }
             if player.isHDR {
                 if model.enhancementOn {
                     Text("HDR source: the enhanced picture is SDR. Turn enhancement off to keep HDR.")
