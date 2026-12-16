@@ -103,6 +103,7 @@ final class DisplayCoordinator: ObservableObject {
             content = wanted
             measuredFPS = 0
         }
+        BrowserModel.shared.setOnGlasses(content == .web)
 
         guard let scene, content != .mirror else {
             window?.isHidden = true
@@ -150,7 +151,7 @@ final class ExternalSceneDelegate: UIResponder, UIWindowSceneDelegate {
 final class ExternalViewController: UIViewController {
     private let container = UIView()
     private let dimView = UIView()
-    private let cursorView = UIView(frame: CGRect(x: 0, y: 0, width: 18, height: 18))
+    private let cursorView = ArrowCursorView(frame: CGRect(x: 0, y: 0, width: 26, height: 38))
     private var content = GlassesContent.mirror
     private var renderer: VideoRenderer?
     private var metalView: MTKView?
@@ -193,10 +194,6 @@ final class ExternalViewController: UIViewController {
         view.backgroundColor = .black
         container.clipsToBounds = true
         dimView.isUserInteractionEnabled = false
-        cursorView.backgroundColor = .white
-        cursorView.layer.cornerRadius = 9
-        cursorView.layer.borderColor = UIColor.black.cgColor
-        cursorView.layer.borderWidth = 3
     }
 
     func show(_ next: GlassesContent) {
@@ -275,8 +272,10 @@ final class ExternalViewController: UIViewController {
         let browser = BrowserModel.shared
         let screen = ScreenGeometry.layout(content: surface, surface: surface, settings: AppModel.shared.screen).screen
         container.frame = screen
-        let panes = browser.state.paneTabs()
-        let frames = browser.state.layout.frames(in: container.bounds)
+        // In full-screen video only the active tab is shown, across the whole screen.
+        let panes = browser.videoFill ? [browser.state.selected] : browser.state.paneTabs()
+        let frames = browser.videoFill ? [container.bounds] : browser.state.layout.frames(in: container.bounds)
+        cursorView.isHidden = browser.videoFill
         let wanted: [WKWebView] = panes.map { browser.view(for: $0.id) }
 
         for old in container.subviews where !wanted.contains(where: { $0 === old }) {
@@ -294,8 +293,47 @@ final class ExternalViewController: UIViewController {
         dimView.backgroundColor = UIColor.black.withAlphaComponent(browser.dim)
         if let index = panes.firstIndex(where: { $0.id == browser.state.selectedID }), index < frames.count {
             let pane = frames[index].offsetBy(dx: screen.minX, dy: screen.minY)
-            cursorView.center = CGPoint(x: pane.minX + browser.cursor.x * pane.width,
-                                        y: pane.minY + browser.cursor.y * pane.height)
+            // The arrow's tip is the point that gets clicked.
+            let scale = max(surface.height / 1080, 0.8)
+            cursorView.frame = CGRect(x: pane.minX + browser.cursor.x * pane.width - 2 * scale,
+                                      y: pane.minY + browser.cursor.y * pane.height - 2 * scale,
+                                      width: 26 * scale, height: 38 * scale)
+            view.bringSubviewToFront(cursorView)
         }
+    }
+}
+
+/// A desktop-style arrow pointer: white with a black outline, tip at the top left.
+final class ArrowCursorView: UIView {
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isOpaque = false
+        backgroundColor = .clear
+        isUserInteractionEnabled = false
+        contentMode = .redraw
+        layer.shadowColor = UIColor.black.cgColor
+        layer.shadowOpacity = 0.4
+        layer.shadowRadius = 2
+        layer.shadowOffset = CGSize(width: 1, height: 2)
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override func draw(_ rect: CGRect) {
+        // Drawn on a 13 × 19 grid, like the classic arrow.
+        let sx = bounds.width / 13, sy = bounds.height / 19
+        let points: [(CGFloat, CGFloat)] = [(1, 1), (1, 16), (4.6, 12.6), (7, 18), (9.4, 17), (7.1, 11.7), (12, 11.7)]
+        let path = UIBezierPath()
+        for (index, point) in points.enumerated() {
+            let p = CGPoint(x: point.0 * sx, y: point.1 * sy)
+            index == 0 ? path.move(to: p) : path.addLine(to: p)
+        }
+        path.close()
+        path.lineJoinStyle = .round
+        path.lineWidth = max(sx * 1.1, 1.5)
+        UIColor.white.setFill()
+        path.fill()
+        UIColor.black.setStroke()
+        path.stroke()
     }
 }

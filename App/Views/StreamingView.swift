@@ -229,6 +229,7 @@ struct BrowserView: View {
                 .padding()
             }
         }
+        .sheet(isPresented: $browser.showingSettings) { BrowserSettingsSheet() }
         .statusBarHidden(immersive)
         .persistentSystemOverlays(immersive ? .hidden : .automatic)
         .onAppear { address = currentURL?.absoluteString ?? "" }
@@ -303,6 +304,8 @@ struct BrowserView: View {
             Spacer()
             Button { immersive = true } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }
             Spacer()
+            Button { browser.showingSettings = true } label: { Image(systemName: "slider.horizontal.3") }
+            Spacer()
             Button { display.showWeb.toggle() } label: {
                 Image(systemName: display.showWeb ? "eyeglasses.slash" : "eyeglasses")
             }
@@ -323,70 +326,205 @@ struct BrowserView: View {
 }
 
 /// The iPhone becomes a trackpad and remote while pages are on the glasses.
+/// Buttons sit at the top; the trackpad takes all the space below them.
 struct RemotePanel: View {
     @ObservedObject private var browser = BrowserModel.shared
-    @ObservedObject private var model = AppModel.shared
-    @State private var lastDrag = CGSize.zero
-
     var body: some View {
-        VStack(spacing: 8) {
-            trackpad
-            ScrollView {
-                VStack(spacing: 14) {
-                    HStack(spacing: 24) {
-                        Button { browser.scroll(by: -0.6) } label: { Image(systemName: "arrow.up") }
-                        Button { browser.scroll(by: 0.6) } label: { Image(systemName: "arrow.down") }
-                        Button { browser.skip(-10) } label: { Image(systemName: "gobackward.10") }
-                        Button { browser.playPause() } label: { Image(systemName: "playpause.fill") }
-                        Button { browser.skip(10) } label: { Image(systemName: "goforward.10") }
-                        Button { browser.toggleMute() } label: { Image(systemName: "speaker.slash") }
-                    }
-                    .font(.title3)
-                    .environment(\.layoutDirection, .leftToRight)
-
-                    Picker("Layout", selection: Binding(
-                        get: { browser.state.layout }, set: { browser.setLayout($0) })) {
-                        Image(systemName: "rectangle").tag(PaneLayout.single)
-                        Image(systemName: "rectangle.split.2x1").tag(PaneLayout.columns)
-                        Image(systemName: "rectangle.split.3x1").tag(PaneLayout.mainAndSide)
-                        Image(systemName: "rectangle.split.2x2").tag(PaneLayout.grid)
-                    }
-                    .pickerStyle(.segmented)
-
-                    Picker("Active tab", selection: Binding(
-                        get: { browser.state.selectedID }, set: { browser.select($0) })) {
-                        ForEach(browser.state.tabs) { tab in TabTitle(tab: tab).tag(tab.id) }
-                    }
-
-                    LabeledContent("Screen size") { Slider(value: $model.screen.size, in: 0.3...1) }
-                    LabeledContent("Page zoom") { Slider(value: $browser.zoom, in: 0.5...2) }
-                    LabeledContent("Dim") { Slider(value: $browser.dim, in: 0...0.8) }
-                    LabeledContent("Volume") { SystemVolume().frame(height: 30) }
+        VStack(spacing: 10) {
+            HStack {
+                Button { browser.scroll(by: -0.6) } label: { Image(systemName: "arrow.up") }
+                Spacer()
+                Button { browser.scroll(by: 0.6) } label: { Image(systemName: "arrow.down") }
+                Spacer()
+                Button { browser.skip(-10) } label: { Image(systemName: "gobackward.10") }
+                Spacer()
+                Button { browser.playPause() } label: { Image(systemName: "playpause.fill") }
+                Spacer()
+                Button { browser.skip(10) } label: { Image(systemName: "goforward.10") }
+                Spacer()
+                Button { browser.toggleMute() } label: { Image(systemName: "speaker.slash") }
+                Spacer()
+                Button { browser.videoFill.toggle() } label: {
+                    Image(systemName: browser.videoFill ? "arrow.down.right.and.arrow.up.left.rectangle"
+                                                       : "arrow.up.left.and.arrow.down.right.rectangle")
                 }
-                .padding()
+                .accessibilityLabel(Text("Full-screen video"))
             }
+            .font(.title3)
+            .padding(.horizontal, 20)
+            .environment(\.layoutDirection, .leftToRight)
+
+            HStack {
+                Picker("Layout", selection: Binding(
+                    get: { browser.state.layout }, set: { browser.setLayout($0) })) {
+                    Image(systemName: "rectangle").tag(PaneLayout.single)
+                    Image(systemName: "rectangle.split.2x1").tag(PaneLayout.columns)
+                    Image(systemName: "rectangle.split.3x1").tag(PaneLayout.mainAndSide)
+                    Image(systemName: "rectangle.split.2x2").tag(PaneLayout.grid)
+                }
+                .pickerStyle(.segmented)
+                if browser.state.tabs.count > 1 {
+                    Menu {
+                        ForEach(browser.state.tabs) { tab in
+                            Button { browser.select(tab.id) } label: { TabTitle(tab: tab) }
+                        }
+                    } label: {
+                        Image(systemName: "square.on.square")
+                    }
+                }
+            }
+            .padding(.horizontal)
+
+            trackpad
         }
+        .padding(.top, 4)
     }
 
     private var trackpad: some View {
-        GeometryReader { geometry in
-            RoundedRectangle(cornerRadius: 16)
-                .fill(Theme.card)
-                .overlay(Text("Drag to move the pointer, tap to click").foregroundStyle(.secondary))
-                .gesture(DragGesture(minimumDistance: 0)
-                    .onChanged { value in
-                        browser.moveCursor(
-                            dx: (value.translation.width - lastDrag.width) / geometry.size.width,
-                            dy: (value.translation.height - lastDrag.height) / geometry.size.height)
-                        lastDrag = value.translation
-                    }
-                    .onEnded { value in
-                        if abs(value.translation.width) + abs(value.translation.height) < 8 { browser.click() }
-                        lastDrag = .zero
-                    })
+        Trackpad()
+            .overlay(Text("One finger moves and taps, two fingers scroll, pinch to zoom")
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.secondary)
+                .padding()
+                .allowsHitTesting(false))
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 18))
+            .frame(maxHeight: .infinity)
+            .padding(.horizontal, 8)
+            .environment(\.layoutDirection, .leftToRight)
+    }
+}
+
+/// Works like a laptop trackpad: one finger moves the pointer, a tap clicks,
+/// two fingers scroll and a pinch zooms the page.
+struct Trackpad: UIViewRepresentable {
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.backgroundColor = .clear
+        view.isMultipleTouchEnabled = true
+        let coordinator = context.coordinator
+
+        let move = UIPanGestureRecognizer(target: coordinator, action: #selector(Coordinator.move(_:)))
+        move.maximumNumberOfTouches = 1
+        let scroll = UIPanGestureRecognizer(target: coordinator, action: #selector(Coordinator.scroll(_:)))
+        scroll.minimumNumberOfTouches = 2
+        scroll.maximumNumberOfTouches = 2
+        let pinch = UIPinchGestureRecognizer(target: coordinator, action: #selector(Coordinator.pinch(_:)))
+        let tap = UITapGestureRecognizer(target: coordinator, action: #selector(Coordinator.tap))
+        for recognizer in [move, scroll, pinch, tap] as [UIGestureRecognizer] {
+            recognizer.delegate = coordinator
+            view.addGestureRecognizer(recognizer)
         }
-        .frame(height: 230)
-        .padding(.horizontal)
-        .environment(\.layoutDirection, .leftToRight)
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) {}
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    @MainActor
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        private var startZoom = 1.0
+
+        @objc func move(_ recognizer: UIPanGestureRecognizer) {
+            guard let view = recognizer.view else { return }
+            let delta = recognizer.translation(in: view)
+            recognizer.setTranslation(.zero, in: view)
+            // Faster finger movement moves the pointer further, like a mouse.
+            let speed = recognizer.velocity(in: view)
+            let boost = min(1 + hypot(speed.x, speed.y) / 1500, 2.5)
+            let scale = 1.4 * boost / max(view.bounds.width, 1)
+            BrowserModel.shared.moveCursor(dx: delta.x * scale, dy: delta.y * scale * 1.5)
+        }
+
+        @objc func scroll(_ recognizer: UIPanGestureRecognizer) {
+            guard let view = recognizer.view else { return }
+            let delta = recognizer.translation(in: view)
+            recognizer.setTranslation(.zero, in: view)
+            // Natural scrolling: content follows the fingers.
+            BrowserModel.shared.scroll(dx: -delta.x * 2.5, dy: -delta.y * 2.5)
+        }
+
+        @objc func pinch(_ recognizer: UIPinchGestureRecognizer) {
+            let browser = BrowserModel.shared
+            if recognizer.state == .began { startZoom = browser.zoom }
+            browser.zoom = min(max(startZoom * Double(recognizer.scale), 0.5), 3)
+        }
+
+        @objc func tap() {
+            BrowserModel.shared.click()
+        }
+
+        func gestureRecognizer(_ first: UIGestureRecognizer,
+                               shouldRecognizeSimultaneouslyWith second: UIGestureRecognizer) -> Bool {
+            // Scrolling and zooming may happen together; pointer moves stay on their own.
+            (first is UIPinchGestureRecognizer && second is UIPanGestureRecognizer)
+                || (first is UIPanGestureRecognizer && second is UIPinchGestureRecognizer)
+        }
+    }
+}
+
+/// Picture and screen settings while browsing, over the page.
+struct BrowserSettingsSheet: View {
+    @ObservedObject private var browser = BrowserModel.shared
+    @ObservedObject private var model = AppModel.shared
+    @ObservedObject private var display = DisplayCoordinator.shared
+
+    private let keys: [AdjustmentKey] = [.exposure, .brightness, .contrast, .saturation, .vibrance, .temperature, .hue]
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Toggle("Apply picture settings to web videos", isOn: $browser.lookOnWeb)
+                    Toggle("Enhancement", isOn: $model.enhancementOn)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack {
+                            ForEach(model.profiles.all) { profile in
+                                Button { model.apply(profile) } label: {
+                                    ProfileName(profile: profile)
+                                        .padding(.horizontal, 12).padding(.vertical, 6)
+                                        .background(model.activeProfileID == profile.id ? Theme.violet.opacity(0.5) : Theme.card,
+                                                    in: Capsule())
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                    ForEach(keys) { key in
+                        VStack(alignment: .leading) {
+                            Text(L(key.title))
+                            Slider(value: Binding(get: { model.adjustments[key] }, set: { model.adjustments[key] = $0 }),
+                                   in: key.range)
+                        }
+                    }
+                    Button("Reset") { model.adjustments = ColorAdjustments() }
+                } header: {
+                    Text("Picture")
+                } footer: {
+                    Text("In web pages only brightness, contrast, colour, hue and warmth can be applied. Protected videos such as Netflix are left untouched.")
+                }
+                Section("Screen") {
+                    Toggle("Full-screen video", isOn: $browser.videoFill)
+                    VStack(alignment: .leading) {
+                        Text("Screen size")
+                        Slider(value: $model.screen.size, in: 0.3...1)
+                    }
+                    VStack(alignment: .leading) {
+                        Text("Page zoom")
+                        Slider(value: $browser.zoom, in: 0.5...3)
+                    }
+                    VStack(alignment: .leading) {
+                        Text("Dim")
+                        Slider(value: $browser.dim, in: 0...0.8)
+                    }
+                    Toggle("Desktop site", isOn: $browser.desktopSite)
+                }
+            }
+            .nebulaList()
+            .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+        .presentationDetents([.medium, .large])
+        .presentationBackgroundInteraction(.enabled(upThrough: .medium))
     }
 }

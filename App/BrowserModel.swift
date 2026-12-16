@@ -1,3 +1,4 @@
+import Combine
 import NebulaCore
 import UIKit
 import WebKit
@@ -18,6 +19,20 @@ final class BrowserModel: NSObject, ObservableObject {
     @Published var zoom = 1.0 { didSet { DisplayCoordinator.shared.relayout() } }
     @Published var dim = 0.0 { didSet { DisplayCoordinator.shared.relayout() } }
     @Published private(set) var cursor = CGPoint(x: 0.5, y: 0.5)
+    /// The page's biggest video fills the screen.
+    @Published var videoFill = false {
+        didSet {
+            pushState()
+            DisplayCoordinator.shared.relayout()
+        }
+    }
+    /// Picture settings also restyle videos in web pages.
+    @Published var lookOnWeb = true { didSet { pushState() } }
+    @Published var showingSettings = false
+    private var onGlasses = false
+
+    private let scripts = WKUserContentController()
+    private var lookWatch: AnyCancellable?
 
     private var views: [UUID: WKWebView] = [:]
     private var recentlyUsed: [UUID] = []
@@ -41,7 +56,7 @@ final class BrowserModel: NSObject, ObservableObject {
         recentlyUsed.append(id)
         if let existing = views[id] { return existing }
 
-        let web = WKWebView(frame: .zero, configuration: configuration ?? Self.makeConfiguration())
+        let web = WKWebView(frame: .zero, configuration: configuration ?? makeConfiguration())
         web.navigationDelegate = self
         web.uiDelegate = self
         web.allowsBackForwardNavigationGestures = true
@@ -61,12 +76,62 @@ final class BrowserModel: NSObject, ObservableObject {
         return web
     }
 
-    private static func makeConfiguration() -> WKWebViewConfiguration {
+    private func makeConfiguration() -> WKWebViewConfiguration {
+        if lookWatch == nil {
+            scripts.add(MessageProxy(self), contentWorld: .page, name: "nebula")
+            installScripts()
+            lookWatch = AppModel.shared.objectWillChange
+                .debounce(for: .milliseconds(150), scheduler: RunLoop.main)
+                .sink { [weak self] _ in self?.pushState() }
+        }
         let configuration = WKWebViewConfiguration()
+        configuration.userContentController = scripts
         configuration.allowsInlineMediaPlayback = true
         configuration.allowsPictureInPictureMediaPlayback = true
         configuration.preferences.isElementFullscreenEnabled = true
         return configuration
+    }
+
+    // MARK: Page script
+
+    private var pageState: WebScript.State {
+        let model = AppModel.shared
+        let filter = lookOnWeb && model.enhancementOn ? WebLook.filter(model.adjustments) : ""
+        return WebScript.State(external: onGlasses, fill: videoFill, filter: filter)
+    }
+
+    private var lastState = ""
+
+    private func installScripts() {
+        scripts.removeAllUserScripts()
+        scripts.addUserScript(WKUserScript(source: WebScript.base, injectionTime: .atDocumentStart,
+                                           forMainFrameOnly: true, in: .page))
+        scripts.addUserScript(WKUserScript(source: WebScript.apply(pageState), injectionTime: .atDocumentEnd,
+                                           forMainFrameOnly: true, in: .page))
+    }
+
+    /// Sends the current state to open pages and to pages loaded later.
+    func pushState() {
+        let script = WebScript.apply(pageState)
+        guard script != lastState else { return }
+        lastState = script
+        installScripts()
+        for web in views.values { web.evaluateJavaScript(script, in: nil, in: .page, completionHandler: nil) }
+    }
+
+    func setOnGlasses(_ value: Bool) {
+        guard value != onGlasses else { return }
+        onGlasses = value
+        if !value { videoFill = false }
+        pushState()
+    }
+
+    fileprivate func received(_ message: String) {
+        switch message {
+        case "fill": videoFill = true
+        case "unfill": videoFill = false
+        default: break
+        }
     }
 
     private func trim() {
@@ -208,20 +273,23 @@ final class BrowserModel: NSObject, ObservableObject {
     }
 
     private func run(_ script: String) {
-        current.evaluateJavaScript(script, completionHandler: nil)
+        current.evaluateJavaScript(script, in: nil, in: .page, completionHandler: nil)
     }
+
+    private static let video = "(window.__nx ? window.__nx.video() : document.querySelector('video'))"
+
 
     // These reach a video in the page itself, not one inside a cross-origin frame.
     func playPause() {
-        run("(()=>{const v=document.querySelector('video'); if(v){v.paused?v.play():v.pause()}})()")
+        run("(()=>{const v="+Self.video+"; if(v){v.paused?v.play():v.pause()}})()")
     }
 
     func skip(_ seconds: Int) {
-        run("(()=>{const v=document.querySelector('video'); if(v){v.currentTime+=\(seconds)}})()")
+        run("(()=>{const v="+Self.video+"; if(v){v.currentTime+=\(seconds)}})()")
     }
 
     func toggleMute() {
-        run("(()=>{const v=document.querySelector('video'); if(v){v.muted=!v.muted}})()")
+        run("(()=>{const v="+Self.video+"; if(v){v.muted=!v.muted}})()")
     }
 
     func moveCursor(dx: CGFloat, dy: CGFloat) {
@@ -230,8 +298,40 @@ final class BrowserModel: NSObject, ObservableObject {
     }
 
     func click() {
-        run("(()=>{const e=document.elementFromPoint(\(Double(cursor.x))*window.innerWidth,"
-            + "\(Double(cursor.y))*window.innerHeight); if(e){e.focus(); e.click()}})()")
+        // Pointer and mouse events first, for sites that listen to those instead of click.
+        let x = Double(cursor.x), y = Double(cursor.y)
+        run("""
+        (()=>{const x=\(x)*window.innerWidth, y=\(y)*window.innerHeight;
+        const e=document.elementFromPoint(x,y); if(!e) return;
+        const o={bubbles:true,cancelable:true,composed:true,clientX:x,clientY:y,view:window,button:0};
+        try{e.dispatchEvent(new PointerEvent('pointerdown',o));}catch(_){}
+        e.dispatchEvent(new MouseEvent('mousedown',o));
+        try{e.dispatchEvent(new PointerEvent('pointerup',o));}catch(_){}
+        e.dispatchEvent(new MouseEvent('mouseup',o));
+        if(e.focus) e.focus(); e.click();})()
+        """)
+    }
+
+    /// Scrolls the active page by points, as a trackpad does. Pages that scroll an inner
+    /// box instead of the page also get a wheel event at the pointer.
+    func scroll(dx: CGFloat, dy: CGFloat) {
+        let scroller = current.scrollView
+        let maxX = max(scroller.contentSize.width - scroller.bounds.width, 0)
+        let maxY = max(scroller.contentSize.height - scroller.bounds.height, 0)
+        let before = scroller.contentOffset
+        let target = CGPoint(x: min(max(before.x + dx, 0), maxX), y: min(max(before.y + dy, 0), maxY))
+        scroller.setContentOffset(target, animated: false)
+        if target == before {
+            let x = Double(cursor.x), y = Double(cursor.y)
+            run("""
+            (()=>{const x=\(x)*window.innerWidth, y=\(y)*window.innerHeight;
+            let e=document.elementFromPoint(x,y);
+            while(e && e!==document.body){const s=getComputedStyle(e);
+              if(/(auto|scroll)/.test(s.overflowY+s.overflowX) && (e.scrollHeight>e.clientHeight||e.scrollWidth>e.clientWidth)){
+                e.scrollBy(\(Double(dx)),\(Double(dy))); return;}
+              e=e.parentElement;}})()
+            """)
+        }
     }
 
     func scroll(by fraction: CGFloat) {
@@ -265,5 +365,17 @@ extension BrowserModel: WKNavigationDelegate, WKUIDelegate {
 
     func webViewDidClose(_ webView: WKWebView) {
         if let id = views.first(where: { $0.value === webView })?.key { close(id) }
+    }
+}
+
+/// Passes page messages on without the content controller keeping the browser alive.
+private final class MessageProxy: NSObject, WKScriptMessageHandler {
+    private weak var target: BrowserModel?
+
+    init(_ target: BrowserModel) { self.target = target }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let text = message.body as? String else { return }
+        MainActor.assumeIsolated { target?.received(text) }
     }
 }
