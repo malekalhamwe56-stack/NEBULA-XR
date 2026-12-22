@@ -522,7 +522,8 @@ private struct BrowserQuickSettings: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Full colour control applies tone, curves, colour wheels, white balance, colour and sharpness to web videos; it uses more battery. Off, only brightness, contrast, colour, hue and warmth are applied. Protected videos such as Netflix are left untouched.")
                     if !unsupported.isEmpty {
-                        Text(L("Not applied in web pages:") + " " + unsupported.map { L($0.title) }.joined(separator: "، "))
+                        Text(verbatim: String(localized: "Not applied in web pages:") + " "
+                             + unsupported.map { String(localized: String.LocalizationValue($0.title)) }.joined(separator: "، "))
                     }
                     if model.lutName != nil || !(model.grade.bands.allSatisfy { $0 == ColorGrade.Band() }) {
                         Text("LUT files and hue bands are applied only to videos in your library.")
