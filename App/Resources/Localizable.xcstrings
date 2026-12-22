@@ -3330,18 +3330,18 @@
         }
       }
     },
-    "One finger moves and taps, two fingers scroll, pinch to zoom": {
+    "One finger moves and taps, two fingers scroll": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "إصبع واحد للتحريك والنقر، إصبعان للتمرير، وقرصة للتكبير والتصغير"
+            "value": "إصبع واحد للتحريك والنقر، وإصبعان للتمرير"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "One finger moves and taps, two fingers scroll, pinch to zoom"
+            "value": "One finger moves and taps, two fingers scroll"
           }
         }
       }
@@ -5838,6 +5838,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yellow"
+          }
+        }
+      }
+    },
+    "Zoom in": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تكبير"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom in"
+          }
+        }
+      }
+    },
+    "Zoom out": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تصغير"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom out"
           }
         }
       }

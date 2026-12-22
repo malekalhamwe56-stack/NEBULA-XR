@@ -344,6 +344,12 @@ struct RemotePanel: View {
                 Spacer()
                 Button { browser.toggleMute() } label: { Image(systemName: "speaker.slash") }
                 Spacer()
+                Button { browser.zoomBy(-0.1) } label: { Image(systemName: "minus.magnifyingglass") }
+                    .accessibilityLabel(Text("Zoom out"))
+                Spacer()
+                Button { browser.zoomBy(0.1) } label: { Image(systemName: "plus.magnifyingglass") }
+                    .accessibilityLabel(Text("Zoom in"))
+                Spacer()
                 Button { browser.videoFill.toggle() } label: {
                     Image(systemName: browser.videoFill ? "arrow.down.right.and.arrow.up.left.rectangle"
                                                        : "arrow.up.left.and.arrow.down.right.rectangle")
@@ -382,7 +388,7 @@ struct RemotePanel: View {
 
     private var trackpad: some View {
         Trackpad()
-            .overlay(Text("One finger moves and taps, two fingers scroll, pinch to zoom")
+            .overlay(Text("One finger moves and taps, two fingers scroll")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
                 .padding()
@@ -395,7 +401,7 @@ struct RemotePanel: View {
 }
 
 /// Works like a laptop trackpad: one finger moves the pointer, a tap clicks,
-/// two fingers scroll and a pinch zooms the page.
+/// and two fingers scroll the page.
 struct Trackpad: UIViewRepresentable {
     func makeUIView(context: Context) -> UIView {
         let view = UIView()
@@ -408,9 +414,8 @@ struct Trackpad: UIViewRepresentable {
         let scroll = UIPanGestureRecognizer(target: coordinator, action: #selector(Coordinator.scroll(_:)))
         scroll.minimumNumberOfTouches = 2
         scroll.maximumNumberOfTouches = 2
-        let pinch = UIPinchGestureRecognizer(target: coordinator, action: #selector(Coordinator.pinch(_:)))
         let tap = UITapGestureRecognizer(target: coordinator, action: #selector(Coordinator.tap))
-        for recognizer in [move, scroll, pinch, tap] as [UIGestureRecognizer] {
+        for recognizer in [move, scroll, tap] as [UIGestureRecognizer] {
             recognizer.delegate = coordinator
             view.addGestureRecognizer(recognizer)
         }
@@ -423,17 +428,13 @@ struct Trackpad: UIViewRepresentable {
 
     @MainActor
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
-        private var startZoom = 1.0
-
         @objc func move(_ recognizer: UIPanGestureRecognizer) {
             guard let view = recognizer.view else { return }
             let delta = recognizer.translation(in: view)
             recognizer.setTranslation(.zero, in: view)
-            // Faster finger movement moves the pointer further, like a mouse.
-            let speed = recognizer.velocity(in: view)
-            let boost = min(1 + hypot(speed.x, speed.y) / 1500, 2.5)
-            let scale = 1.4 * boost / max(view.bounds.width, 1)
-            BrowserModel.shared.moveCursor(dx: delta.x * scale, dy: delta.y * scale * 1.5)
+            // The pad maps straight onto the page, as in the first version.
+            BrowserModel.shared.moveCursor(dx: delta.x / max(view.bounds.width, 1),
+                                           dy: delta.y / max(view.bounds.height, 1))
         }
 
         @objc func scroll(_ recognizer: UIPanGestureRecognizer) {
@@ -444,22 +445,10 @@ struct Trackpad: UIViewRepresentable {
             BrowserModel.shared.scroll(dx: -delta.x * 2.5, dy: -delta.y * 2.5)
         }
 
-        @objc func pinch(_ recognizer: UIPinchGestureRecognizer) {
-            let browser = BrowserModel.shared
-            if recognizer.state == .began { startZoom = browser.zoom }
-            browser.zoom = min(max(startZoom * Double(recognizer.scale), 0.5), 3)
-        }
-
         @objc func tap() {
             BrowserModel.shared.click()
         }
 
-        func gestureRecognizer(_ first: UIGestureRecognizer,
-                               shouldRecognizeSimultaneouslyWith second: UIGestureRecognizer) -> Bool {
-            // Scrolling and zooming may happen together; pointer moves stay on their own.
-            (first is UIPinchGestureRecognizer && second is UIPanGestureRecognizer)
-                || (first is UIPanGestureRecognizer && second is UIPinchGestureRecognizer)
-        }
     }
 }
 

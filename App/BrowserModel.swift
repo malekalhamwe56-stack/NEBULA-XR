@@ -334,6 +334,10 @@ final class BrowserModel: NSObject, ObservableObject {
         }
     }
 
+    func zoomBy(_ step: Double) {
+        zoom = min(max(((zoom + step) * 10).rounded() / 10, 0.5), 3)
+    }
+
     func scroll(by fraction: CGFloat) {
         let scroller = current.scrollView
         let maximum = max(scroller.contentSize.height - scroller.bounds.height, 0)
