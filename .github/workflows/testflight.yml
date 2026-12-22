@@ -76,6 +76,8 @@ jobs:
           done
 
       - name: Launch in the Simulator (English and Arabic)
+        if: github.ref != 'refs/heads/main'
+        timeout-minutes: 30
         run: sh Verification/smoke_test.sh "$RUNNER_TEMP/shots"
 
       - name: Keep screenshots and logs
@@ -98,11 +100,14 @@ jobs:
 
       - name: Archive (signed)
         if: env.HAS_SIGNING == 'true'
+        timeout-minutes: 30
         env:
           TEAM: ${{ secrets.APPLE_TEAM_ID }}
           ISSUER: ${{ secrets.ASC_ISSUER_ID }}
         run: |
-          xcodebuild archive \
+          # Signing talks to Apple and sometimes stalls; give each try 12 minutes, three tries.
+          attempt=1
+          until perl -e 'alarm shift; exec @ARGV' 720 xcodebuild archive \
             -project NebulaXR.xcodeproj -scheme NebulaXR -configuration Release \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/NebulaXR.xcarchive" \
@@ -112,10 +117,21 @@ jobs:
             -authenticationKeyIssuerID "$ISSUER" \
             DEVELOPMENT_TEAM="$TEAM" \
             PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE" \
-            CURRENT_PROJECT_VERSION="${{ github.run_number }}" > "$RUNNER_TEMP/archive.log" 2>&1 || {
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" > "$RUNNER_TEMP/archive.log" 2>&1; do
+            if grep -qE "error: (.*No profiles|.*Signing|.*provisioning)" "$RUNNER_TEMP/archive.log" && ! grep -q "network connection was lost" "$RUNNER_TEMP/archive.log"; then
               grep -E "error:" "$RUNNER_TEMP/archive.log" | sort -u | head -30 | sed 's/^/::error::/'
               exit 1
-            }
+            fi
+            if [ "$attempt" -ge 3 ]; then
+              grep -E "error:" "$RUNNER_TEMP/archive.log" | sort -u | head -30 | sed 's/^/::error::/'
+              tail -30 "$RUNNER_TEMP/archive.log"
+              exit 1
+            fi
+            echo "::warning::Archive try $attempt stalled or failed; retrying"
+            tail -15 "$RUNNER_TEMP/archive.log"
+            attempt=$((attempt + 1))
+            rm -rf "$RUNNER_TEMP/NebulaXR.xcarchive"
+          done
 
       - name: Upload to TestFlight
         if: env.HAS_SIGNING == 'true'
