@@ -19,7 +19,7 @@ concurrency:
 jobs:
   build:
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 120
     env:
       BUNDLE: com.malekalhamwe.nebulaxr
       KEY_ID: ${{ secrets.ASC_KEY_ID || 'QU7F5384FV' }}
