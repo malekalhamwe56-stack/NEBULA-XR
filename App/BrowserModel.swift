@@ -28,6 +28,8 @@ final class BrowserModel: NSObject, ObservableObject {
     }
     /// Picture settings also restyle videos in web pages.
     @Published var lookOnWeb = true { didSet { pushState() } }
+    /// The SVG filter: nearly every colour setting, but heavier for the iPhone than plain CSS.
+    @Published var fullColour = true { didSet { pushState() } }
     @Published var showingSettings = false
     private var onGlasses = false
 
@@ -96,14 +98,22 @@ final class BrowserModel: NSObject, ObservableObject {
 
     private var pageState: WebScript.State {
         let model = AppModel.shared
-        let filter = lookOnWeb && model.enhancementOn ? WebLook.filter(model.adjustments) : ""
-        return WebScript.State(external: onGlasses, fill: videoFill, filter: filter)
+        guard lookOnWeb && model.enhancementOn else {
+            return WebScript.State(external: onGlasses, fill: videoFill, filter: "", svg: [])
+        }
+        if fullColour {
+            let svg = WebLook.svg(model.adjustments, grade: model.grade)
+            return WebScript.State(external: onGlasses, fill: videoFill, filter: svg.isEmpty ? "" : "url(#nx-look)", svg: svg)
+        }
+        return WebScript.State(external: onGlasses, fill: videoFill, filter: WebLook.filter(model.adjustments), svg: [])
     }
 
     private var lastState = ""
 
     private func installScripts() {
         scripts.removeAllUserScripts()
+        scripts.addUserScript(WKUserScript(source: WebScript.initial(pageState), injectionTime: .atDocumentStart,
+                                           forMainFrameOnly: true, in: .page))
         scripts.addUserScript(WKUserScript(source: WebScript.base, injectionTime: .atDocumentStart,
                                            forMainFrameOnly: true, in: .page))
         scripts.addUserScript(WKUserScript(source: WebScript.apply(pageState), injectionTime: .atDocumentEnd,

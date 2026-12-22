@@ -182,13 +182,16 @@ AR = {
     "Whites": "الأبيض",
     "XR Studio": "استوديو XR",
     "iPhone mirror": "مرآة الآيفون",
+    "Browser": "المتصفح",
+    "Full colour control": "تحكم كامل بالألوان",
+    "Full colour control applies tone, curves, colour wheels, white balance, colour and sharpness to web videos; it uses more battery. Off, only brightness, contrast, colour, hue and warmth are applied. Protected videos such as Netflix are left untouched.": "التحكم الكامل يطبّق الإضاءة والمنحنيات وعجلات الألوان وتوازن الأبيض والألوان والحدة على فيديوهات المواقع، ويستهلك بطارية أكثر. عند إيقافه يُطبَّق السطوع والتباين والألوان ودرجة اللون والدفء فقط. الفيديوهات المحمية مثل Netflix لا تُعدَّل.",
+    "LUT files and hue bands are applied only to videos in your library.": "ملفات LUT ونطاقات الألوان تُطبَّق فقط على فيديوهات مكتبتك.",
+    "Not applied in web pages:": "لا يُطبَّق في المواقع:",
     "One finger moves and taps, two fingers scroll": "إصبع واحد للتحريك والنقر، وإصبعان للتمرير",
     "Zoom out": "تصغير",
     "Zoom in": "تكبير",
     "Full-screen video": "فيديو ملء الشاشة",
     "Apply picture settings to web videos": "تطبيق إعدادات الصورة على فيديوهات المواقع",
-    "Reset": "إعادة الضبط",
-    "In web pages only brightness, contrast, colour, hue and warmth can be applied. Protected videos such as Netflix are left untouched.": "في المواقع يمكن تطبيق السطوع والتباين والألوان ودرجة اللون والدفء فقط. الفيديوهات المحمية مثل Netflix لا تُعدَّل.",
     "Needs a paid server": "يتطلب خادمًا مدفوعًا",
     "Not allowed by iOS": "لا يسمح بها iOS",
     "2D to 3D depth": "عمق تحويل 2D إلى 3D",
@@ -382,7 +385,7 @@ AR = {
 sources = list((ROOT / "App").rglob("*.swift")) + [ROOT / "Core/Sources/NebulaCore/Profiles.swift"]
 found = set()
 # Shown as they are (language names) or sent to the language model, never translated.
-IGNORE = {"DepthAnythingV2SmallF16", "Deutsch", "English", "Español", "Français", "Italiano", "Nederlands", "Türkçe",
+IGNORE = {"0", "1", "DepthAnythingV2SmallF16", "Deutsch", "English", "Español", "Français", "Italiano", "Nederlands", "Türkçe",
           "If you do not know something about the video, say so; never invent plot details.",
           "You are the assistant inside a video viewing app. Answer briefly. "}
 for path in sources:

@@ -610,6 +610,22 @@
         }
       }
     },
+    "Browser": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المتصفح"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Browser"
+          }
+        }
+      }
+    },
     "Built, not yet tested on a device": {
       "localizations": {
         "ar": {
@@ -1810,6 +1826,38 @@
         }
       }
     },
+    "Full colour control": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحكم كامل بالألوان"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full colour control"
+          }
+        }
+      }
+    },
+    "Full colour control applies tone, curves, colour wheels, white balance, colour and sharpness to web videos; it uses more battery. Off, only brightness, contrast, colour, hue and warmth are applied. Protected videos such as Netflix are left untouched.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التحكم الكامل يطبّق الإضاءة والمنحنيات وعجلات الألوان وتوازن الأبيض والألوان والحدة على فيديوهات المواقع، ويستهلك بطارية أكثر. عند إيقافه يُطبَّق السطوع والتباين والألوان ودرجة اللون والدفء فقط. الفيديوهات المحمية مثل Netflix لا تُعدَّل."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full colour control applies tone, curves, colour wheels, white balance, colour and sharpness to web videos; it uses more battery. Off, only brightness, contrast, colour, hue and warmth are applied. Protected videos such as Netflix are left untouched."
+          }
+        }
+      }
+    },
     "Full-screen video": {
       "localizations": {
         "ar": {
@@ -2434,22 +2482,6 @@
         }
       }
     },
-    "In web pages only brightness, contrast, colour, hue and warmth can be applied. Protected videos such as Netflix are left untouched.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "في المواقع يمكن تطبيق السطوع والتباين والألوان ودرجة اللون والدفء فقط. الفيديوهات المحمية مثل Netflix لا تُعدَّل."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In web pages only brightness, contrast, colour, hue and warmth can be applied. Protected videos such as Netflix are left untouched."
-          }
-        }
-      }
-    },
     "Index": {
       "localizations": {
         "ar": {
@@ -2510,6 +2542,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "LUT"
+          }
+        }
+      }
+    },
+    "LUT files and hue bands are applied only to videos in your library.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ملفات LUT ونطاقات الألوان تُطبَّق فقط على فيديوهات مكتبتك."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LUT files and hue bands are applied only to videos in your library."
           }
         }
       }
@@ -3214,6 +3262,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not allowed by iOS"
+          }
+        }
+      }
+    },
+    "Not applied in web pages:": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يُطبَّق في المواقع:"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not applied in web pages:"
           }
         }
       }
@@ -3982,22 +4046,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Remove LUT"
-          }
-        }
-      }
-    },
-    "Reset": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إعادة الضبط"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reset"
           }
         }
       }

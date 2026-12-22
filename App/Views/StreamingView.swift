@@ -452,68 +452,106 @@ struct Trackpad: UIViewRepresentable {
     }
 }
 
-/// Picture and screen settings while browsing, over the page.
+/// Every setting of the app, reachable without leaving the browser.
 struct BrowserSettingsSheet: View {
-    @ObservedObject private var browser = BrowserModel.shared
-    @ObservedObject private var model = AppModel.shared
-    @ObservedObject private var display = DisplayCoordinator.shared
+    enum Page: Hashable { case quick, picture, grade, screen, theatre, sound }
 
-    private let keys: [AdjustmentKey] = [.exposure, .brightness, .contrast, .saturation, .vibrance, .temperature, .hue]
+    @State private var page = Page.quick
 
     var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    Toggle("Apply picture settings to web videos", isOn: $browser.lookOnWeb)
-                    Toggle("Enhancement", isOn: $model.enhancementOn)
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack {
-                            ForEach(model.profiles.all) { profile in
-                                Button { model.apply(profile) } label: {
-                                    ProfileName(profile: profile)
-                                        .padding(.horizontal, 12).padding(.vertical, 6)
-                                        .background(model.activeProfileID == profile.id ? Theme.violet.opacity(0.5) : Theme.card,
-                                                    in: Capsule())
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                    }
-                    ForEach(keys) { key in
-                        VStack(alignment: .leading) {
-                            Text(L(key.title))
-                            Slider(value: Binding(get: { model.adjustments[key] }, set: { model.adjustments[key] = $0 }),
-                                   in: key.range)
-                        }
-                    }
-                    Button("Reset") { model.adjustments = ColorAdjustments() }
-                } header: {
-                    Text("Picture")
-                } footer: {
-                    Text("In web pages only brightness, contrast, colour, hue and warmth can be applied. Protected videos such as Netflix are left untouched.")
+        VStack(spacing: 0) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                Picker("Settings", selection: $page) {
+                    Text("Browser").tag(Page.quick)
+                    Text("Picture").tag(Page.picture)
+                    Text("Colour grading").tag(Page.grade)
+                    Text("Screen").tag(Page.screen)
+                    Text("Theatre and 360°").tag(Page.theatre)
+                    Text("Sound").tag(Page.sound)
                 }
-                Section("Screen") {
-                    Toggle("Full-screen video", isOn: $browser.videoFill)
-                    VStack(alignment: .leading) {
-                        Text("Screen size")
-                        Slider(value: $model.screen.size, in: 0.3...1)
-                    }
-                    VStack(alignment: .leading) {
-                        Text("Page zoom")
-                        Slider(value: $browser.zoom, in: 0.5...3)
-                    }
-                    VStack(alignment: .leading) {
-                        Text("Dim")
-                        Slider(value: $browser.dim, in: 0...0.8)
-                    }
-                    Toggle("Desktop site", isOn: $browser.desktopSite)
-                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal)
             }
-            .nebulaList()
-            .navigationTitle("Settings")
-            .navigationBarTitleDisplayMode(.inline)
+            .padding(.vertical, 8)
+            switch page {
+            case .quick: NavigationStack { BrowserQuickSettings() }
+            case .picture: EnhanceView()
+            case .grade: NavigationStack { GradeView() }
+            case .screen: NavigationStack { StudioView() }
+            case .theatre: NavigationStack { TheatreView() }
+            case .sound: NavigationStack { SoundView() }
+            }
         }
+        .background(Theme.background)
         .presentationDetents([.medium, .large])
         .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+    }
+}
+
+private struct BrowserQuickSettings: View {
+    @ObservedObject private var browser = BrowserModel.shared
+    @ObservedObject private var model = AppModel.shared
+
+    private var unsupported: [AdjustmentKey] {
+        guard browser.fullColour else { return WebLook.unsupported(model.adjustments) }
+        return WebLook.notInBrowser.filter { model.adjustments[$0] != $0.neutral }
+    }
+
+    var body: some View {
+        List {
+            Section {
+                Toggle("Apply picture settings to web videos", isOn: $browser.lookOnWeb)
+                Toggle("Enhancement", isOn: $model.enhancementOn)
+                Toggle("Full colour control", isOn: $browser.fullColour)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack {
+                        ForEach(model.profiles.all) { profile in
+                            Button { model.apply(profile) } label: {
+                                ProfileName(profile: profile)
+                                    .padding(.horizontal, 12).padding(.vertical, 6)
+                                    .background(model.activeProfileID == profile.id ? Theme.violet.opacity(0.5) : Theme.card,
+                                                in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+            } header: {
+                Text("Picture")
+            } footer: {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Full colour control applies tone, curves, colour wheels, white balance, colour and sharpness to web videos; it uses more battery. Off, only brightness, contrast, colour, hue and warmth are applied. Protected videos such as Netflix are left untouched.")
+                    if !unsupported.isEmpty {
+                        Text(L("Not applied in web pages:") + " " + unsupported.map { L($0.title) }.joined(separator: "، "))
+                    }
+                    if model.lutName != nil || !(model.grade.bands.allSatisfy { $0 == ColorGrade.Band() }) {
+                        Text("LUT files and hue bands are applied only to videos in your library.")
+                    }
+                }
+            }
+            Section("Screen") {
+                Toggle("Full-screen video", isOn: $browser.videoFill)
+                VStack(alignment: .leading) {
+                    Text("Screen size")
+                    Slider(value: $model.screen.size, in: 0.3...1)
+                }
+                HStack {
+                    Text("Page zoom")
+                    Spacer()
+                    Button { browser.zoomBy(-0.1) } label: { Image(systemName: "minus.magnifyingglass") }
+                    Text(verbatim: "\(Int((browser.zoom * 100).rounded()))%").monospacedDigit().frame(minWidth: 56)
+                    Button { browser.zoomBy(0.1) } label: { Image(systemName: "plus.magnifyingglass") }
+                }
+                .buttonStyle(.borderless)
+                VStack(alignment: .leading) {
+                    Text("Dim")
+                    Slider(value: $browser.dim, in: 0...0.8)
+                }
+                Toggle("Desktop site", isOn: $browser.desktopSite)
+            }
+        }
+        .nebulaList()
+        .navigationTitle("Browser")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
