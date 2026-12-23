@@ -79,7 +79,7 @@ final class FrameCounter: @unchecked Sendable {
 
 /// Apple's MetalFX spatial upscaler. It runs on every frame before the picture settings.
 @MainActor
-final class Upscaler {
+final class LiveUpscaler {
     private var output: MTLTexture?
     #if canImport(MetalFX) && !targetEnvironment(simulator)
     private var scaler: MTLFXSpatialScaler?
@@ -133,7 +133,7 @@ enum RenderRole {
 final class VideoRenderer: NSObject, MTKViewDelegate {
     private let role: RenderRole
     private let counter = FrameCounter()
-    private let upscaler = Upscaler()
+    private let upscaler = LiveUpscaler()
 
     init(role: RenderRole) {
         self.role = role
