@@ -79,7 +79,7 @@ struct PlayerSheet: View {
                     if let next = store.nextEpisode {
                         Button { store.playNext() } label: {
                             Label {
-                                Text("Next episode") + Text(verbatim: " \(next.season)×\(next.number)")
+                                Text(verbatim: String(localized: "Next episode") + " \(next.season)×\(next.number)")
                             } icon: {
                                 Image(systemName: "forward.end.fill")
                             }
@@ -192,7 +192,7 @@ struct IPTVSignInView: View {
 }
 
 struct IPTVBrowseView: View {
-    private static let favorites = "\u{1}favorites"
+    nonisolated private static let favorites = "\u{1}favorites"
 
     @ObservedObject private var store = IPTVStore.shared
     @State private var kind = MediaKind.movie
@@ -270,7 +270,7 @@ struct IPTVBrowseView: View {
             Menu {
                 if let account = store.account { Text(verbatim: account.host) }
                 if let expires = store.expires {
-                    Text("Ends") + Text(verbatim: " " + expires.formatted(date: .abbreviated, time: .omitted))
+                    Text(verbatim: String(localized: "Ends") + " " + expires.formatted(date: .abbreviated, time: .omitted))
                 }
                 Button("Refresh the list") { Task { await store.refresh(kind) } }
                 Button("Sign out of IPTV", role: .destructive) { store.signOut() }
