@@ -2,9 +2,11 @@
 # Builds for the iOS Simulator, launches the app in English and Arabic, checks it
 # stays running and takes a screenshot of each. Usage (macOS): sh smoke_test.sh <dir>
 set -e
+now=start
+trap 'code=$?; [ $code = 0 ] || echo "::error::Stopped (code $code) at: $now"' EXIT
 # Simulator tools sometimes hang on shared build machines, so every call has a time limit.
 limit() { perl -e 'alarm shift; exec @ARGV or exit 127' "$@"; }
-step() { echo "::notice::$(date +%H:%M:%S) $1"; }
+step() { now="$1";  echo "::notice::$(date +%H:%M:%S) $1"; }
 out="$1"
 mkdir -p "$out"
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -23,6 +25,7 @@ step "Building for the Simulator"
 limit 1200 xcodebuild build -project "$root/NebulaXR.xcodeproj" -scheme NebulaXR -configuration Debug \
     -destination "id=$udid" -derivedDataPath "$out/dd" CODE_SIGNING_ALLOWED=NO > "$out/sim-build.log" 2>&1 || {
     grep -E "error:" "$out/sim-build.log" | sort -u | head -30 | sed 's/^/::error::/'
+    tail -4 "$out/sim-build.log" | cut -c1-300 | sed 's/^/::error::/'
     exit 1
 }
 step "Starting the Simulator"
