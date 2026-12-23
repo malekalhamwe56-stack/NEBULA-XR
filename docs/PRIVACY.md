@@ -9,3 +9,7 @@
 - Visual memory indexes only videos you choose, and its index stays on the iPhone and can be deleted.
 - Watch together sends only play, pause, position and the video title to devices you accept, encrypted, on the local network.
 - Websites may ask for the camera or microphone; iOS asks you first.
+
+## IPTV sign-in
+
+The address, user name and password are stored only in the iPhone's Keychain, on this device, and are sent only to the provider you enter. Favourites and progress are stored without addresses. Many providers use unencrypted http; the app says so on the sign-in screen. For the same reason the app allows http connections.

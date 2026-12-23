@@ -149,8 +149,8 @@
     "status": "partial",
     "execution": "experimental",
     "note": {
-      "en": "Up to four web pages side by side on the one external screen. They are not independent XR windows.",
-      "ar": "حتى أربع صفحات ويب متجاورة على الشاشة الخارجية الواحدة، وليست نوافذ XR مستقلة."
+      "en": "Up to six web pages on the one external screen, in five layouts. They are not independent XR windows.",
+      "ar": "حتى ست صفحات ويب على الشاشة الخارجية الواحدة، بخمسة توزيعات. ليست نوافذ XR مستقلة."
     },
     "requires": "External display scene, WKWebView",
     "acceptance": "Each layout shows the chosen tabs without overlap."
@@ -447,8 +447,8 @@
     "status": "built",
     "execution": "realtime",
     "note": {
-      "en": "Browser with tabs, bookmarks, history, workspaces and a remote for the glasses. Protected services may refuse to play in it.",
-      "ar": "متصفح بتبويبات ومفضلة وسجل ومساحات عمل وجهاز تحكم للنظارة. الخدمات المحمية قد ترفض التشغيل داخله."
+      "en": "App grid and browser with tabs, bookmarks, workspaces, trackpad, keyboard and ad blocking. Videos are enlarged and corrected on the GPU unless they are protected or the site forbids reading them. The cinema plays the person's own IPTV subscription (Xtream or M3U).",
+      "ar": "شبكة تطبيقات ومتصفح بتبويبات ومفضلة ومساحات عمل ولوحة لمس ولوحة مفاتيح وحجب إعلانات. تُكبَّر الفيديوهات وتُحسَّن على المعالج الرسومي ما لم تكن محمية أو يمنع الموقع قراءتها. وتشغّل السينما اشتراك IPTV الخاص بالمستخدم (Xtream أو M3U)."
     },
     "requires": "WKWebView, external display scene",
     "acceptance": "YouTube plays on the glasses and the session is restored after a restart."

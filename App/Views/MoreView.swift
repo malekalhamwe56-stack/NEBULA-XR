@@ -8,6 +8,10 @@ struct MoreView: View {
     var body: some View {
         NavigationStack {
             List {
+                Section("Videos and pages") {
+                    NavigationLink { LibraryView() } label: { Label("My videos", systemImage: "folder") }
+                    NavigationLink { WorkspacesView() } label: { Label("Workspaces", systemImage: "rectangle.3.group") }
+                }
                 Section("Smart features") {
                     NavigationLink { DirectorView() } label: { Label("Auto director", systemImage: "wand.and.stars") }
                     NavigationLink { SubtitlesView() } label: { Label("Subtitles", systemImage: "captions.bubble") }
@@ -24,12 +28,13 @@ struct MoreView: View {
                     Toggle("Status line on the glasses", isOn: $model.hud)
                     Toggle("Remind me to rest my eyes", isOn: $model.breakReminders)
                 }
+                NavigationLink { StatusView() } label: { Label("Glasses and iPhone", systemImage: "gauge.with.dots.needle.33percent") }
                 NavigationLink { StudioView() } label: { Label("XR Studio", systemImage: "eyeglasses") }
                 NavigationLink { FeatureStatusView() } label: { Label("Feature status", systemImage: "checklist") }
                 NavigationLink { SettingsView() } label: { Label("Settings", systemImage: "gearshape") }
             }
             .nebulaList()
-            .navigationTitle("More")
+            .navigationTitle("Tools")
         }
     }
 }
@@ -197,10 +202,11 @@ struct SettingsView: View {
                             BrowserModel.shared.clearBrowsingData()
                         }
                     }
+                Button("Sign out of IPTV", role: .destructive) { IPTVStore.shared.signOut() }
             } header: {
                 Text("Privacy")
             } footer: {
-                Text("NEBULA XR has no server, account or analytics. Your videos stay on this iPhone. Websites you open have their own privacy rules.")
+                Text("NEBULA XR has no server, account or analytics. Your videos stay on this iPhone. Your IPTV sign-in is kept in the Keychain and sent only to your provider. Websites you open have their own privacy rules.")
             }
         }
         .nebulaList()

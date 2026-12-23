@@ -36,7 +36,7 @@ private struct HoldToCompareStyle: ButtonStyle {
         configuration.label
             .frame(maxWidth: .infinity)
             .padding(.vertical, 6)
-            .foregroundStyle(configuration.isPressed ? Theme.violet : Theme.cyan)
+            .foregroundStyle(configuration.isPressed ? Theme.accent : Theme.accent)
             .onChange(of: configuration.isPressed) { _, pressed in
                 AppModel.shared.holdingOriginal = pressed
             }
@@ -87,8 +87,14 @@ struct EnhanceView: View {
                 }
                 Section {
                     Toggle("Enhancement", isOn: $model.enhancementOn)
+                    SuperResolutionControls()
+                    if player.video != nil, !model.upscaled.isEmpty {
+                        LabeledContent("Resolution now") {
+                            Text(verbatim: model.upscaled).monospacedDigit().environment(\.layoutDirection, .leftToRight)
+                        }
+                    }
                 } footer: {
-                    Text("These are classic GPU filters. No AI model is included yet.")
+                    Text("Every frame is enlarged and sharpened on the GPU, in the browser and in the cinema. It makes the picture clearer but cannot bring back detail that the source never had.")
                 }
                 compareSection
                 profileSection
@@ -114,7 +120,7 @@ struct EnhanceView: View {
                 }
             }
             .nebulaList()
-            .navigationTitle("Enhance")
+            .navigationTitle("Picture")
             .alert("Name the profile", isPresented: $naming) {
                 TextField("Name", text: $name)
                 Button("Save") { model.saveProfile(named: name) }

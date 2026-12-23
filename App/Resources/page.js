@@ -1,0 +1,402 @@
+// Added to every web page and frame, in the page's own world. It restyles and enhances videos.
+// Frames are drawn from the video straight to the GPU; nothing is stored or sent anywhere.
+// Protected (encrypted) videos are left untouched.
+(() => {
+  if (window.__nx) return;
+  const none = { external: false, fill: false, css: "", look: "", upscale: false, maxEdge: 1920,
+    sharpness: 0, denoise: 0, deblock: 0, clarity: 0, vignette: 0, grain: 0, halation: 0,
+    compare: 0, divider: 0.5, original: false };
+  const nx = window.__nx = { state: Object.assign({}, none, window.__nxInitial || {}) };
+  const post = (m) => { try { webkit.messageHandlers.nebula.postMessage(m); } catch (e) {} };
+  if (window !== window.top) post({ kind: "frame" });
+
+  // On the glasses a page's own full screen would open on the iPhone instead,
+  // so it becomes our full-screen video mode there.
+  const wrap = (proto, name, message) => {
+    const original = proto && proto[name];
+    if (!original) return;
+    proto[name] = function () {
+      if (nx.state.external) { post({ kind: message }); return Promise.resolve(); }
+      return original.apply(this, arguments);
+    };
+  };
+  for (const n of ["requestFullscreen", "webkitRequestFullscreen", "webkitRequestFullScreen"]) wrap(Element.prototype, n, "fill");
+  for (const n of ["webkitEnterFullscreen", "webkitEnterFullScreen"]) wrap(HTMLVideoElement.prototype, n, "fill");
+  for (const n of ["exitFullscreen", "webkitExitFullscreen"]) wrap(Document.prototype, n, "unfill");
+
+  const supported = (proto, name) => {
+    const original = Object.getOwnPropertyDescriptor(proto, name);
+    try {
+      Object.defineProperty(proto, name, { configurable: true, get() {
+        if (nx.state.external) return true;
+        return original && original.get ? original.get.call(this) : false;
+      } });
+    } catch (e) {}
+  };
+  supported(Document.prototype, "fullscreenEnabled");
+  supported(Document.prototype, "webkitFullscreenEnabled");
+  supported(HTMLVideoElement.prototype, "webkitSupportsFullscreen");
+
+  const markProtected = (e) => { if (e.target && e.target.setAttribute) e.target.setAttribute("data-nx-drm", ""); };
+  document.addEventListener("encrypted", markProtected, true);
+  document.addEventListener("webkitneedkey", markProtected, true);
+  const isProtected = (v) => v.hasAttribute("data-nx-drm") || !!v.mediaKeys || !!v.webkitKeys;
+
+  const biggest = (selector) => [...document.querySelectorAll(selector)]
+    .sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0];
+  nx.video = () => biggest("video");
+  // A player inside a frame fills the screen by filling its frame.
+  const fillTarget = () => nx.video() || biggest("iframe");
+
+  // ---- GPU enhancement -------------------------------------------------
+
+  const vertex = `#version 300 es
+    out vec2 uv; void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+    uv = p; gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
+  const head = `#version 300 es
+    precision highp float; precision highp sampler3D; in vec2 uv; out vec4 o;
+    uniform sampler2D src; uniform vec2 size;
+    float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }`;
+
+  // Noise reduction and compression repair, at the video's own resolution.
+  const cleanSource = head + `
+    uniform float denoise, deblock;
+    vec3 at(ivec2 p) { return texelFetch(src, clamp(p, ivec2(0), ivec2(size) - 1), 0).rgb; }
+    vec3 block(vec3 c, vec3 a, vec3 b, float pos) {
+      float i = mod(pos, 8.0); if (i >= 1.0 && i < 7.0) return c;
+      float k = deblock * (1.0 - smoothstep(0.05, 0.15, abs(luma(a - b)))) * 0.75;
+      return mix(c, (a + b + 2.0 * c) * 0.25, k); }
+    void main() {
+      ivec2 p = ivec2(uv * size); vec3 c = at(p);
+      if (deblock > 0.0) {
+        c = block(c, at(p - ivec2(1, 0)), at(p + ivec2(1, 0)), float(p.x));
+        c = block(c, at(p - ivec2(0, 1)), at(p + ivec2(0, 1)), float(p.y)); }
+      if (denoise > 0.0) {
+        float s = 0.02 + 0.10 * denoise, total = 1.0; vec3 sum = c;
+        for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {
+          if (i == 0 && j == 0) continue;
+          vec3 n = at(p + ivec2(i, j)), d = n - c;
+          float w = exp(-float(i * i + j * j) / 4.0) * exp(-dot(d, d) / (2.0 * s * s));
+          sum += n * w; total += w; }
+        c = mix(c, sum / total, min(denoise * 1.5, 1.0)); }
+      o = vec4(c, 1.0); }`;
+
+  // Edge-directed enlargement: the filter is turned to run along edges and narrowed across them,
+  // so slanted lines stay smooth and crisp. Limited to the local range, so it adds no halos.
+  // The kernel polynomial is the one published with AMD FidelityFX FSR 1 (MIT licence).
+  const upscaleSource = head + `
+    vec3 at(ivec2 p) { return texelFetch(src, clamp(p, ivec2(0), ivec2(size) - 1), 0).rgb; }
+    void main() {
+      vec2 pos = uv * size - 0.5, f = fract(pos); ivec2 b = ivec2(floor(pos));
+      vec3 t[16]; float l[16];
+      for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) {
+        t[j * 4 + i] = at(b + ivec2(i - 1, j - 1)); l[j * 4 + i] = luma(t[j * 4 + i]); }
+      vec2 g = vec2(0.0);
+      for (int j = 1; j < 3; j++) for (int i = 1; i < 3; i++) {
+        float w = (i == 1 ? 1.0 - f.x : f.x) * (j == 1 ? 1.0 - f.y : f.y); int k = j * 4 + i;
+        g += w * vec2(l[k + 1] - l[k - 1], l[k + 4] - l[k - 4]); }
+      float strength = length(g), edge = smoothstep(0.02, 0.22, strength);
+      vec2 dir = strength > 1e-4 ? g / strength : vec2(1.0, 0.0);
+      vec2 stretch = vec2(1.0 + 0.25 * edge, 1.0 - 0.4 * edge);
+      vec3 sum = vec3(0.0); float total = 0.0;
+      for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) {
+        vec2 d = vec2(float(i - 1), float(j - 1)) - f;
+        vec2 r = vec2(dot(d, dir), dot(d, vec2(-dir.y, dir.x))) * stretch;
+        float x = min(dot(r, r), 4.0), a = 0.4 * x - 1.0, w = 0.25 * x - 1.0;
+        float k = (1.5625 * a * a - 0.5625) * w * w;
+        sum += t[j * 4 + i] * k; total += k; }
+      vec3 lo = min(min(t[5], t[6]), min(t[9], t[10])), hi = max(max(t[5], t[6]), max(t[9], t[10]));
+      o = vec4(clamp(sum / total, lo, hi), 1.0); }`;
+
+  const finishSource = head + `
+    uniform sampler2D plain; uniform sampler3D look; uniform bool hasLook;
+    uniform float sharpness, clarity, vignette, grain, halation, time, divider, scale; uniform int compare;
+    vec3 at(vec2 p) { return texture(src, p).rgb; }
+    vec3 ring(vec2 p, vec2 r) { vec2 d = r * 0.7071;
+      return (at(p + vec2(r.x, 0.0)) + at(p - vec2(r.x, 0.0)) + at(p + vec2(0.0, r.y)) + at(p - vec2(0.0, r.y))
+        + at(p + d) + at(p - d) + at(p + vec2(d.x, -d.y)) + at(p + vec2(-d.x, d.y))) * 0.125; }
+    void main() {
+      vec2 p = vec2(uv.x, 1.0 - uv.y), px = 1.0 / size;
+      float side = compare == 2 ? p.y : p.x, span = compare == 2 ? size.y : size.x;
+      if (compare == 3 || (compare > 0 && side < divider)) { o = vec4(texture(plain, p).rgb, 1.0); return; }
+      if (compare > 0 && abs(side - divider) * span < 1.5) { o = vec4(1.0); return; }
+      vec3 c = at(p);
+      if (sharpness > 0.0) {
+        vec3 a = at(p + vec2(px.x, 0.0)), b = at(p - vec2(px.x, 0.0)), d = at(p + vec2(0.0, px.y)), e = at(p - vec2(0.0, px.y));
+        vec3 wide = ring(p, px * max(scale, 1.0) * 1.5);
+        vec3 lo = min(c, min(min(a, b), min(d, e))), hi = max(c, max(max(a, b), max(d, e)));
+        float busy = clamp((luma(hi - lo) - 0.25) / 0.6, 0.0, 1.0);
+        vec3 fine = c - (a + b + d + e) * 0.25, medium = c - wide;
+        vec3 room = (hi - lo) * 0.35 * sharpness + 0.012 * sharpness;
+        c = clamp(c + (fine * 1.6 + medium * 0.9) * sharpness * (1.0 - 0.6 * busy), lo - room, hi + room);
+        c = clamp(c, 0.0, 1.0); }
+      vec2 far = vec2(0.012, 0.012 * size.x / size.y);
+      if (clarity != 0.0) c = clamp(c + (luma(c) - luma(ring(p, far))) * 0.8 * clarity, 0.0, 1.0);
+      if (hasLook) c = texture(look, c * (16.0 / 17.0) + 0.5 / 17.0).rgb;
+      if (halation > 0.0) c += vec3(0.9, 0.35, 0.15) * max(luma(ring(p, far)) - 0.6, 0.0) * halation;
+      if (vignette > 0.0) { vec2 v = p - 0.5; c *= 1.0 - 0.8 * vignette * smoothstep(0.15, 0.5, dot(v, v)); }
+      if (grain > 0.0) { vec2 q = floor(p * size) + floor(time * 24.0) * vec2(17.0, 29.0);
+        c += (fract(sin(dot(mod(q, 4096.0), vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.14 * grain * (1.0 - 0.6 * luma(c)); }
+      o = vec4(clamp(c, 0.0, 1.0), 1.0); }`;
+
+  class Enhancer {
+    constructor(video) {
+      this.video = video;
+      this.canvas = document.createElement("canvas");
+      this.canvas.setAttribute("data-nx-canvas", "");
+      this.canvas.setAttribute("aria-hidden", "true");
+      const gl = this.gl = this.canvas.getContext("webgl2",
+        { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "high-performance" });
+      if (!gl) throw new Error("no webgl2");
+      this.canvas.addEventListener("webglcontextlost", () => stop());
+      this.programs = [cleanSource, upscaleSource, finishSource].map((f) => this.program(f));
+      this.input = this.texture(gl.LINEAR);
+      this.targets = [0, 1].map(() => ({ texture: this.texture(gl.LINEAR), buffer: gl.createFramebuffer(), w: 0, h: 0 }));
+      this.table = gl.createTexture();
+      this.loadedLook = null;
+      gl.bindVertexArray(gl.createVertexArray());
+      gl.disable(gl.DITHER);
+      this.handle = 0;
+      this.last = "";
+    }
+    program(fragment) {
+      const gl = this.gl, p = gl.createProgram();
+      for (const [type, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, text);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || "shader");
+        gl.attachShader(p, s);
+      }
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || "link");
+      const names = {};
+      for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) {
+        const u = gl.getActiveUniform(p, i);
+        names[u.name] = gl.getUniformLocation(p, u.name);
+      }
+      return { p, names };
+    }
+    texture(filter) {
+      const gl = this.gl, t = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, filter], [gl.TEXTURE_MAG_FILTER, filter],
+        [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      return t;
+    }
+    pass(index, source, target, w, h, values) {
+      const gl = this.gl, { p, names } = this.programs[index];
+      if (target && (target.w !== w || target.h !== h)) {
+        gl.bindTexture(gl.TEXTURE_2D, target.texture);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, target.buffer);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, target.texture, 0);
+        target.w = w;
+        target.h = h;
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, target ? target.buffer : null);
+      gl.viewport(0, 0, w, h);
+      gl.useProgram(p);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, source);
+      gl.uniform1i(names.src, 0);
+      for (const [k, v] of Object.entries(values)) {
+        if (!names[k]) continue;
+        if (Array.isArray(v)) gl.uniform2f(names[k], v[0], v[1]);
+        else if (k === "compare" || k === "hasLook" || k === "plain" || k === "look") gl.uniform1i(names[k], v);
+        else gl.uniform1f(names[k], v);
+      }
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    updateLook() {
+      const s = nx.state, gl = this.gl;
+      if (this.loadedLook === s.look) return;
+      this.loadedLook = s.look;
+      const n = 17, bytes = new Uint8Array(n * n * n * 3);
+      if (s.look) { const text = atob(s.look); for (let i = 0; i < bytes.length; i++) bytes[i] = text.charCodeAt(i); }
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_3D, this.table);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGB8, n, n, n, 0, gl.RGB, gl.UNSIGNED_BYTE, bytes);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
+        [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_R, gl.CLAMP_TO_EDGE]])
+        gl.texParameteri(gl.TEXTURE_3D, k, v);
+    }
+    place() {
+      const v = this.video, c = this.canvas;
+      if (c.previousElementSibling !== v && v.parentNode) v.parentNode.insertBefore(c, v.nextSibling);
+      const style = getComputedStyle(v), box = v.getBoundingClientRect();
+      const css = c.style;
+      if (!nx.state.fill) {
+        const base = c.offsetParent || document.documentElement, from = base.getBoundingClientRect();
+        css.left = (box.left - from.left - base.clientLeft + (c.offsetParent ? base.scrollLeft : 0)) + "px";
+        css.top = (box.top - from.top - base.clientTop + (c.offsetParent ? base.scrollTop : 0)) + "px";
+        css.width = box.width + "px";
+        css.height = box.height + "px";
+        css.zIndex = style.zIndex;
+      }
+      css.objectFit = nx.state.fill ? "contain" : style.objectFit;
+      css.objectPosition = style.objectPosition;
+      css.borderRadius = style.borderRadius;
+      css.opacity = style.opacity;
+      css.transform = "none";
+      return box;
+    }
+    draw() {
+      const v = this.video, gl = this.gl, s = nx.state;
+      const w = v.videoWidth, h = v.videoHeight;
+      if (!w || !h || v.readyState < 2) return;
+      const box = this.place();
+      // Draw at the size it is shown, in real display pixels.
+      const shown = Math.min(box.width / w, box.height / h) * (window.devicePixelRatio || 1);
+      let scale = s.upscale ? Math.min(Math.max(shown, 1), 4) : 1;
+      scale = Math.max(Math.min(scale, s.maxEdge / Math.max(w, h)), Math.min(1, s.maxEdge / Math.max(w, h)));
+      const outW = Math.max(Math.round(w * scale), 2), outH = Math.max(Math.round(h * scale), 2);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.input);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v);
+      if (this.canvas.width !== outW || this.canvas.height !== outH) { this.canvas.width = outW; this.canvas.height = outH; }
+      this.updateLook();
+      let current = this.input;
+      if (s.denoise > 0 || s.deblock > 0) {
+        this.pass(0, current, this.targets[0], w, h, { size: [w, h], denoise: s.denoise, deblock: s.deblock });
+        current = this.targets[0].texture;
+      }
+      if (scale > 1.02) {
+        this.pass(1, current, this.targets[1], outW, outH, { size: [w, h] });
+        current = this.targets[1].texture;
+      }
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, this.input);
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_3D, this.table);
+      this.pass(2, current, null, outW, outH, { size: [outW, outH], plain: 1, look: 2, hasLook: s.look ? 1 : 0, scale,
+        sharpness: s.sharpness, clarity: s.clarity, vignette: s.vignette, grain: s.grain, halation: s.halation,
+        time: (performance.now() / 1000) % 600, compare: s.original ? 3 : s.compare, divider: s.divider });
+      this.canvas.style.visibility = "visible";
+      report("gpu", w + "×" + h, outW + "×" + outH);
+    }
+    step() {
+      this.handle = 0;
+      if (enhancer !== this) return;
+      try { this.draw(); } catch (e) { blocked(this.video); return; }
+      this.schedule();
+    }
+    schedule() {
+      if (this.handle) return;
+      const next = () => this.step();
+      // Runs once per new video frame, and not at all while paused.
+      this.handle = this.video.requestVideoFrameCallback ? this.video.requestVideoFrameCallback(next) : requestAnimationFrame(next);
+    }
+    end() {
+      if (this.handle && this.video.cancelVideoFrameCallback) this.video.cancelVideoFrameCallback(this.handle);
+      this.canvas.remove();
+      const lose = this.gl.getExtension("WEBGL_lose_context");
+      if (lose) lose.loseContext();
+    }
+  }
+
+  let enhancer = null, lastReport = "";
+  const refused = new WeakMap();
+  const sourceOf = (v) => v.currentSrc || v.src || "stream";
+  const report = (mode, from, to) => {
+    const text = [mode, from, to].join("|");
+    if (text === lastReport) return;
+    lastReport = text;
+    post({ kind: "video", mode, from: from || "", to: to || "" });
+  };
+  const stop = () => { const old = enhancer; enhancer = null; if (old) old.end(); };
+  // Another site's video without permission to read it, or no GPU: use the simpler CSS filter.
+  const blocked = (v) => { refused.set(v, sourceOf(v)); stop(); css(); report("css", v.videoWidth + "×" + v.videoHeight, ""); };
+
+  const wanted = () => {
+    const s = nx.state;
+    return s.upscale || s.look || s.sharpness > 0 || s.denoise > 0 || s.deblock > 0 || s.clarity !== 0 ||
+      s.vignette > 0 || s.grain > 0 || s.halation > 0;
+  };
+
+  const update = () => {
+    const v = nx.video();
+    if (!v || !v.videoWidth) { stop(); report("none"); return; }
+    if (isProtected(v)) { stop(); report("protected"); return; }
+    if (!wanted()) { stop(); report("off"); return; }
+    if (refused.get(v) === sourceOf(v)) { stop(); report("css", v.videoWidth + "×" + v.videoHeight, ""); return; }
+    if (v.clientWidth < 200) { stop(); report("none"); return; }
+    if (enhancer && enhancer.video !== v) stop();
+    if (!enhancer) {
+      try { enhancer = new Enhancer(v); } catch (e) { blocked(v); return; }
+      css();
+    }
+    // Also covers a paused picture after a setting changed.
+    try { enhancer.draw(); } catch (e) { blocked(v); return; }
+    enhancer.schedule();
+  };
+
+  // ---- Styles ----------------------------------------------------------
+
+  const sheet = (() => { try { return new CSSStyleSheet(); } catch (e) { return null; } })();
+  const style = document.createElement("style");
+  const css = () => {
+    const filter = nx.state.original ? "" : nx.state.css;
+    const plain = (v) => filter && !isProtected(v) && !(enhancer && enhancer.video === v);
+    const big = `position: fixed !important; left: 0 !important; top: 0 !important; right: auto !important; bottom: auto !important;
+      width: 100vw !important; height: 100vh !important; max-width: none !important; max-height: none !important;
+      margin: 0 !important; z-index: 2147483647 !important; object-fit: contain !important; background: #000 !important; border: 0 !important;`;
+    const text = `
+      canvas[data-nx-canvas] { position: absolute; visibility: hidden; pointer-events: none !important; margin: 0 !important;
+        max-width: none !important; max-height: none !important; min-width: 0 !important; min-height: 0 !important; }
+      html[data-nx-fill], html[data-nx-fill] body { background: #000 !important; overflow: hidden !important; }
+      html[data-nx-fill] body * { visibility: hidden !important; }
+      html[data-nx-fill] [data-nx="chain"] { visibility: visible !important; transform: none !important;
+        filter: none !important; contain: none !important; will-change: auto !important; perspective: none !important; }
+      html[data-nx-fill] [data-nx="video"], html[data-nx-fill] [data-nx="video"] + canvas[data-nx-canvas] {
+        visibility: visible !important; ${big} }`;
+    if (sheet && document.adoptedStyleSheets) {
+      sheet.replaceSync(text);
+      if (!document.adoptedStyleSheets.includes(sheet)) document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    } else {
+      style.textContent = text;
+      if (!style.isConnected) (document.head || document.documentElement).appendChild(style);
+    }
+    document.querySelectorAll("video").forEach((v) => {
+      if (plain(v)) v.style.setProperty("filter", filter, "important"); else v.style.removeProperty("filter");
+    });
+  };
+
+  const unmark = () => document.querySelectorAll("[data-nx]").forEach((e) => e.removeAttribute("data-nx"));
+  const fill = () => {
+    unmark();
+    const v = fillTarget();
+    if (!v) return;
+    v.setAttribute("data-nx", "video");
+    for (let e = v.parentElement; e && e !== document.documentElement; e = e.parentElement) e.setAttribute("data-nx", "chain");
+  };
+
+  nx.set = (state) => {
+    nx.state = Object.assign({}, none, state);
+    if (!document.documentElement || !document.body) return;
+    if (nx.state.fill) { document.documentElement.setAttribute("data-nx-fill", ""); fill(); }
+    else { document.documentElement.removeAttribute("data-nx-fill"); unmark(); }
+    css();
+    update();
+  };
+
+  // Remote control. Each returns whether this page had a video to act on.
+  const act = (f) => { const v = nx.video(); if (!v) return false; f(v); return true; };
+  nx.playPause = () => act((v) => { if (v.paused) { const p = v.play(); if (p) p.catch(() => {}); } else v.pause(); });
+  nx.skip = (n) => act((v) => { v.currentTime = Math.max(0, v.currentTime + n); });
+  nx.mute = () => act((v) => { v.muted = !v.muted; });
+  nx.speed = (r) => act((v) => { v.playbackRate = r; });
+
+  setInterval(() => {
+    if (!document.body) return;
+    if (nx.state.fill) {
+      const tagged = document.querySelector('[data-nx="video"]');
+      if (!tagged || tagged !== fillTarget()) fill();
+    }
+    css();
+    update();
+  }, 1000);
+  for (const name of ["playing", "loadeddata", "seeked", "resize"]) document.addEventListener(name, () => update(), true);
+})();

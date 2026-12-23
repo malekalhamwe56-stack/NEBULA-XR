@@ -178,6 +178,38 @@
         }
       }
     },
+    "Account": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الحساب"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account"
+          }
+        }
+      }
+    },
+    "Add to favorites": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إضافة إلى المفضلة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to favorites"
+          }
+        }
+      }
+    },
     "Adjustments": {
       "localizations": {
         "ar": {
@@ -190,6 +222,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Adjustments"
+          }
+        }
+      }
+    },
+    "All": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الكل"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All"
           }
         }
       }
@@ -338,18 +386,18 @@
         }
       }
     },
-    "Apply picture settings to web videos": {
+    "Apps": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تطبيق إعدادات الصورة على فيديوهات المواقع"
+            "value": "التطبيقات"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apply picture settings to web videos"
+            "value": "Apps"
           }
         }
       }
@@ -366,6 +414,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aqua"
+          }
+        }
+      }
+    },
+    "Arrow": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سهم"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrow"
           }
         }
       }
@@ -450,6 +514,22 @@
         }
       }
     },
+    "Back": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رجوع"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        }
+      }
+    },
     "Back 10 seconds": {
       "localizations": {
         "ar": {
@@ -510,6 +590,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Blacks"
+          }
+        }
+      }
+    },
+    "Block ads and trackers": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حجب الإعلانات والتتبع"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Block ads and trackers"
           }
         }
       }
@@ -722,18 +818,18 @@
         }
       }
     },
-    "Choose a profile": {
+    "Channels": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "اختر نمطًا"
+            "value": "القنوات"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose a profile"
+            "value": "Channels"
           }
         }
       }
@@ -770,22 +866,6 @@
         }
       }
     },
-    "Cinema workspaces": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "مساحات العمل"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cinema workspaces"
-          }
-        }
-      }
-    },
     "Clear browsing data": {
       "localizations": {
         "ar": {
@@ -818,6 +898,22 @@
         }
       }
     },
+    "Clear the text": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسح النص"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear the text"
+          }
+        }
+      }
+    },
     "Clearer dialogue": {
       "localizations": {
         "ar": {
@@ -830,22 +926,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Clearer dialogue"
-          }
-        }
-      }
-    },
-    "Close": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إغلاق"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Close"
           }
         }
       }
@@ -958,6 +1038,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Compare"
+          }
+        }
+      }
+    },
+    "Compare: original on one half": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مقارنة: الأصل على نصف الصورة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare: original on one half"
           }
         }
       }
@@ -1170,6 +1266,22 @@
         }
       }
     },
+    "Dark trackpad": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لوحة لمس بشاشة سوداء"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dark trackpad"
+          }
+        }
+      }
+    },
     "Deep space": {
       "localizations": {
         "ar": {
@@ -1282,6 +1394,22 @@
         }
       }
     },
+    "Detail strength": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قوة التفاصيل"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detail strength"
+          }
+        }
+      }
+    },
     "Dim": {
       "localizations": {
         "ar": {
@@ -1326,6 +1454,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Done"
+          }
+        }
+      }
+    },
+    "Dot": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نقطة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot"
           }
         }
       }
@@ -1410,18 +1554,34 @@
         }
       }
     },
-    "Enhance": {
+    "Ends": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "التحسين"
+            "value": "ينتهي في"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enhance"
+            "value": "Ends"
+          }
+        }
+      }
+    },
+    "Enhance web videos": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحسين فيديوهات المواقع"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enhance web videos"
           }
         }
       }
@@ -1458,6 +1618,22 @@
         }
       }
     },
+    "Enhanced on the GPU, every frame": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "محسّن على المعالج الرسومي، كل إطار"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enhanced on the GPU, every frame"
+          }
+        }
+      }
+    },
     "Enhanced video": {
       "localizations": {
         "ar": {
@@ -1490,6 +1666,22 @@
         }
       }
     },
+    "Enhancement is off": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التحسين متوقف"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enhancement is off"
+          }
+        }
+      }
+    },
     "Enter an address above to begin": {
       "localizations": {
         "ar": {
@@ -1506,6 +1698,22 @@
         }
       }
     },
+    "Episodes": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الحلقات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Episodes"
+          }
+        }
+      }
+    },
     "Estimated on the iPhone a few times a second. Needs the glasses in 3D mode.": {
       "localizations": {
         "ar": {
@@ -1518,6 +1726,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Estimated on the iPhone a few times a second. Needs the glasses in 3D mode."
+          }
+        }
+      }
+    },
+    "Every frame is enlarged and sharpened on the GPU, in the browser and in the cinema. It makes the picture clearer but cannot bring back detail that the source never had.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كل إطار يُكبَّر ويُحسَّن على المعالج الرسومي، في المتصفح وفي السينما. تصبح الصورة أوضح، لكن لا يمكن استعادة تفاصيل لم تكن في المصدر."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every frame is enlarged and sharpened on the GPU, in the browser and in the cinema. It makes the picture clearer but cannot bring back detail that the source never had."
           }
         }
       }
@@ -1682,6 +1906,22 @@
         }
       }
     },
+    "Films": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الأفلام"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Films"
+          }
+        }
+      }
+    },
     "For 360° and 180° videos that are in your library.": {
       "localizations": {
         "ar": {
@@ -1822,38 +2062,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Full"
-          }
-        }
-      }
-    },
-    "Full colour control": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تحكم كامل بالألوان"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Full colour control"
-          }
-        }
-      }
-    },
-    "Full colour control applies tone, curves, colour wheels, white balance, colour and sharpness to web videos; it uses more battery. Off, only brightness, contrast, colour, hue and warmth are applied. Protected videos such as Netflix are left untouched.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "التحكم الكامل يطبّق الإضاءة والمنحنيات وعجلات الألوان وتوازن الأبيض والألوان والحدة على فيديوهات المواقع، ويستهلك بطارية أكثر. عند إيقافه يُطبَّق السطوع والتباين والألوان ودرجة اللون والدفء فقط. الفيديوهات المحمية مثل Netflix لا تُعدَّل."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Full colour control applies tone, curves, colour wheels, white balance, colour and sharpness to web videos; it uses more battery. Off, only brightness, contrast, colour, hue and warmth are applied. Protected videos such as Netflix are left untouched."
           }
         }
       }
@@ -2018,6 +2226,22 @@
         }
       }
     },
+    "Glasses and iPhone": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "النظارة والآيفون"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glasses and iPhone"
+          }
+        }
+      }
+    },
     "Glasses are in 3D mode": {
       "localizations": {
         "ar": {
@@ -2030,6 +2254,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Glasses are in 3D mode"
+          }
+        }
+      }
+    },
+    "Glasses not connected": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "النظارة غير متصلة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glasses not connected"
           }
         }
       }
@@ -2222,22 +2462,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hold to see the original"
-          }
-        }
-      }
-    },
-    "Home": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الرئيسية"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Home"
           }
         }
       }
@@ -2530,6 +2754,22 @@
         }
       }
     },
+    "Keyboard": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لوحة المفاتيح"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keyboard"
+          }
+        }
+      }
+    },
     "LUT": {
       "localizations": {
         "ar": {
@@ -2542,22 +2782,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "LUT"
-          }
-        }
-      }
-    },
-    "LUT files and hue bands are applied only to videos in your library.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ملفات LUT ونطاقات الألوان تُطبَّق فقط على فيديوهات مكتبتك."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "LUT files and hue bands are applied only to videos in your library."
           }
         }
       }
@@ -2686,6 +2910,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Listening to the audio"
+          }
+        }
+      }
+    },
+    "Live": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مباشر"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live"
           }
         }
       }
@@ -2898,22 +3138,6 @@
         }
       }
     },
-    "More": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "المزيد"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "More"
-          }
-        }
-      }
-    },
     "Movie theatre": {
       "localizations": {
         "ar": {
@@ -2930,34 +3154,66 @@
         }
       }
     },
-    "NEBULA XR": {
+    "Mute": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "NEBULA XR"
+            "value": "كتم الصوت"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "NEBULA XR"
+            "value": "Mute"
           }
         }
       }
     },
-    "NEBULA XR has no server, account or analytics. Your videos stay on this iPhone. Websites you open have their own privacy rules.": {
+    "My videos": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "لا يملك NEBULA XR خادمًا ولا حسابات ولا تحليلات. فيديوهاتك تبقى على هذا الآيفون. للمواقع التي تفتحها قواعد خصوصية خاصة بها."
+            "value": "فيديوهاتي"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "NEBULA XR has no server, account or analytics. Your videos stay on this iPhone. Websites you open have their own privacy rules."
+            "value": "My videos"
+          }
+        }
+      }
+    },
+    "NEBULA": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NEBULA"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NEBULA"
+          }
+        }
+      }
+    },
+    "NEBULA XR has no server, account or analytics. Your videos stay on this iPhone. Your IPTV sign-in is kept in the Keychain and sent only to your provider. Websites you open have their own privacy rules.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يملك NEBULA XR خادمًا أو حسابًا أو تحليلات. تبقى فيديوهاتك على هذا الآيفون. تُحفظ بيانات دخول IPTV في سلسلة المفاتيح ولا تُرسل إلا إلى مزوّدك. للمواقع التي تفتحها قواعد خصوصية خاصة بها."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NEBULA XR has no server, account or analytics. Your videos stay on this iPhone. Your IPTV sign-in is kept in the Keychain and sent only to your provider. Websites you open have their own privacy rules."
           }
         }
       }
@@ -3074,22 +3330,6 @@
         }
       }
     },
-    "Netflix, Disney+ and Prime Video may refuse to play in an in-app browser. Use their own apps; the glasses mirror them.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "قد ترفض Netflix وDisney+ وPrime Video التشغيل داخل متصفح التطبيق. استخدم تطبيقاتها الرسمية، وستعكس النظارة الشاشة."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Netflix, Disney+ and Prime Video may refuse to play in an in-app browser. Use their own apps; the glasses mirror them."
-          }
-        }
-      }
-    },
     "Neutral": {
       "localizations": {
         "ar": {
@@ -3118,6 +3358,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "New tab"
+          }
+        }
+      }
+    },
+    "Next episode": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الحلقة التالية"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next episode"
           }
         }
       }
@@ -3182,6 +3438,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "No subtitles were found in that file"
+          }
+        }
+      }
+    },
+    "No video on this page": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد فيديو في هذه الصفحة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No video on this page"
           }
         }
       }
@@ -3266,22 +3538,6 @@
         }
       }
     },
-    "Not applied in web pages:": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لا يُطبَّق في المواقع:"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not applied in web pages:"
-          }
-        }
-      }
-    },
     "Not built yet": {
       "localizations": {
         "ar": {
@@ -3298,18 +3554,18 @@
         }
       }
     },
-    "Nothing played yet": {
+    "Nothing here": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "لم تشغّل شيئًا بعد"
+            "value": "لا يوجد شيء هنا"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing played yet"
+            "value": "Nothing here"
           }
         }
       }
@@ -3474,22 +3730,6 @@
         }
       }
     },
-    "Open tabs": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "التبويبات المفتوحة"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open tabs"
-          }
-        }
-      }
-    },
     "Open your copy of the same video in Cinema": {
       "localizations": {
         "ar": {
@@ -3522,18 +3762,34 @@
         }
       }
     },
-    "Page zoom": {
+    "Page": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تكبير الصفحة"
+            "value": "الصفحة"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Page zoom"
+            "value": "Page"
+          }
+        }
+      }
+    },
+    "Page size": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حجم الصفحة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page size"
           }
         }
       }
@@ -3550,6 +3806,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Partly built"
+          }
+        }
+      }
+    },
+    "Password": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كلمة المرور"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password"
           }
         }
       }
@@ -3634,6 +3906,22 @@
         }
       }
     },
+    "Playback speed": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سرعة التشغيل"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playback speed"
+          }
+        }
+      }
+    },
     "Playing on the glasses": {
       "localizations": {
         "ar": {
@@ -3646,6 +3934,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "Playing on the glasses"
+          }
+        }
+      }
+    },
+    "Playlist address (M3U)": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رابط القائمة (M3U)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playlist address (M3U)"
+          }
+        }
+      }
+    },
+    "Playlist link": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رابط قائمة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playlist link"
+          }
+        }
+      }
+    },
+    "Pointer": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المؤشر"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pointer"
+          }
+        }
+      }
+    },
+    "Pointer size": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حجم المؤشر"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pointer size"
+          }
+        }
+      }
+    },
+    "Pointer speed": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سرعة المؤشر"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pointer speed"
           }
         }
       }
@@ -3746,6 +4114,38 @@
         }
       }
     },
+    "Prompter": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الملقّن"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prompter"
+          }
+        }
+      }
+    },
+    "Protected video: it cannot be enhanced": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فيديو محمي: لا يمكن تحسينه"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protected video: it cannot be enhanced"
+          }
+        }
+      }
+    },
     "Protected video: played by the system player without processing.": {
       "localizations": {
         "ar": {
@@ -3838,22 +4238,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Read the translation aloud"
-          }
-        }
-      }
-    },
-    "Recently visited": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "زيارات أخيرة"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Recently visited"
           }
         }
       }
@@ -3986,6 +4370,22 @@
         }
       }
     },
+    "Refresh the list": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحديث القائمة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh the list"
+          }
+        }
+      }
+    },
     "Refuse": {
       "localizations": {
         "ar": {
@@ -3998,6 +4398,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Refuse"
+          }
+        }
+      }
+    },
+    "Reload": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعادة تحميل"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reload"
           }
         }
       }
@@ -4034,6 +4450,22 @@
         }
       }
     },
+    "Remove": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إزالة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove"
+          }
+        }
+      }
+    },
     "Remove LUT": {
       "localizations": {
         "ar": {
@@ -4046,6 +4478,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Remove LUT"
+          }
+        }
+      }
+    },
+    "Remove from favorites": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إزالة من المفضلة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove from favorites"
           }
         }
       }
@@ -4158,6 +4606,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Resolution"
+          }
+        }
+      }
+    },
+    "Resolution now": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الدقة الآن"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resolution now"
           }
         }
       }
@@ -4338,6 +4802,22 @@
         }
       }
     },
+    "Search": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بحث"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search"
+          }
+        }
+      }
+    },
     "Search for something you saw": {
       "localizations": {
         "ar": {
@@ -4370,18 +4850,66 @@
         }
       }
     },
-    "Services": {
+    "Season": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "الخدمات"
+            "value": "الموسم"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Services"
+            "value": "Season"
+          }
+        }
+      }
+    },
+    "Section": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "القسم"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Section"
+          }
+        }
+      }
+    },
+    "Series": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المسلسلات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Series"
+          }
+        }
+      }
+    },
+    "Server address": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عنوان الخادم"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server address"
           }
         }
       }
@@ -4414,6 +4942,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Shadows"
+          }
+        }
+      }
+    },
+    "Shape": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الشكل"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shape"
           }
         }
       }
@@ -4482,6 +5026,22 @@
         }
       }
     },
+    "Show the controls": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إظهار أدوات التحكم"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the controls"
+          }
+        }
+      }
+    },
     "Show the translation": {
       "localizations": {
         "ar": {
@@ -4526,6 +5086,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Side by side"
+          }
+        }
+      }
+    },
+    "Sign in": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تسجيل الدخول"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in"
+          }
+        }
+      }
+    },
+    "Sign out of IPTV": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تسجيل الخروج من IPTV"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign out of IPTV"
+          }
+        }
+      }
+    },
+    "Sign-in type": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "طريقة الدخول"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign-in type"
           }
         }
       }
@@ -4606,6 +5214,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Source"
+          }
+        }
+      }
+    },
+    "Space": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المساحة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space"
           }
         }
       }
@@ -4786,6 +5410,22 @@
         }
       }
     },
+    "Stop showing on the glasses": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إيقاف العرض على النظارة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop showing on the glasses"
+          }
+        }
+      }
+    },
     "Storage": {
       "localizations": {
         "ar": {
@@ -4798,22 +5438,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Storage"
-          }
-        }
-      }
-    },
-    "Streaming": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "البث"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Streaming"
           }
         }
       }
@@ -4914,6 +5538,22 @@
         }
       }
     },
+    "Super resolution": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رفع الدقة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Super resolution"
+          }
+        }
+      }
+    },
     "System video": {
       "localizations": {
         "ar": {
@@ -4974,6 +5614,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Text or screen"
+          }
+        }
+      }
+    },
+    "Text to show on the glasses": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نص يظهر على النظارة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text to show on the glasses"
           }
         }
       }
@@ -5058,6 +5714,22 @@
         }
       }
     },
+    "The episodes could not be loaded": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر تحميل الحلقات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The episodes could not be loaded"
+          }
+        }
+      }
+    },
     "The glasses' own head tracking is not available to iPhone apps, so the iPhone acts as the controller.": {
       "localizations": {
         "ar": {
@@ -5118,6 +5790,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "The on-device model could not answer that"
+          }
+        }
+      }
+    },
+    "The provider could not be reached. Check the address and your connection.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر الوصول إلى المزوّد. تحقق من العنوان ومن اتصالك."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The provider could not be reached. Check the address and your connection."
+          }
+        }
+      }
+    },
+    "The provider refused this sign-in, or the subscription has ended.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رفض المزوّد بيانات الدخول، أو انتهى الاشتراك."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The provider refused this sign-in, or the subscription has ended."
+          }
+        }
+      }
+    },
+    "The provider's answer could not be read.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّرت قراءة رد المزوّد."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The provider's answer could not be read."
           }
         }
       }
@@ -5186,18 +5906,18 @@
         }
       }
     },
-    "These are classic GPU filters. No AI model is included yet.": {
+    "This could not be played. iOS cannot open its format, or the provider is not sending it.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "هذه فلاتر رسومية تقليدية. لا يوجد نموذج ذكاء اصطناعي بعد."
+            "value": "تعذّر التشغيل. لا يستطيع iOS فتح هذه الصيغة، أو أن المزوّد لا يرسلها."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "These are classic GPU filters. No AI model is included yet."
+            "value": "This could not be played. iOS cannot open its format, or the provider is not sending it."
           }
         }
       }
@@ -5266,6 +5986,22 @@
         }
       }
     },
+    "This provider's address is not encrypted, so others on the same network could read the password. Use https if your provider offers it.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عنوان هذا المزوّد غير مشفّر، وقد يستطيع آخرون على الشبكة نفسها قراءة كلمة المرور. استخدم https إن كان مزوّدك يوفّره."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This provider's address is not encrypted, so others on the same network could read the password. Use https if your provider offers it."
+          }
+        }
+      }
+    },
     "This service may not play here.": {
       "localizations": {
         "ar": {
@@ -5278,6 +6014,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "This service may not play here."
+          }
+        }
+      }
+    },
+    "This site does not let its frames be read: colours only": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا الموقع لا يسمح بقراءة إطارات الفيديو: الألوان فقط"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This site does not let its frames be read: colours only"
           }
         }
       }
@@ -5330,6 +6082,22 @@
         }
       }
     },
+    "Tools": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الأدوات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tools"
+          }
+        }
+      }
+    },
     "Top and bottom": {
       "localizations": {
         "ar": {
@@ -5342,6 +6110,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Top and bottom"
+          }
+        }
+      }
+    },
+    "Touch the page on the iPhone": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لمس الصفحة على الآيفون"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch the page on the iPhone"
           }
         }
       }
@@ -5458,6 +6242,22 @@
         }
       }
     },
+    "Try again": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعادة المحاولة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        }
+      }
+    },
     "Try: play, pause, back 30 seconds, bigger screen, night mode, open YouTube. Arabic works too.": {
       "localizations": {
         "ar": {
@@ -5518,6 +6318,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Update selected profile"
+          }
+        }
+      }
+    },
+    "Use the details your provider gave you. NEBULA has no channels or films of its own.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استخدم البيانات التي أعطاك إياها مزوّدك. لا يحتوي NEBULA على قنوات أو أفلام خاصة به."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the details your provider gave you. NEBULA has no channels or films of its own."
+          }
+        }
+      }
+    },
+    "User name": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسم المستخدم"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "User name"
           }
         }
       }
@@ -5618,6 +6450,22 @@
         }
       }
     },
+    "Video quality": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جودة الفيديو"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video quality"
+          }
+        }
+      }
+    },
     "Video stabiliser": {
       "localizations": {
         "ar": {
@@ -5662,6 +6510,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Videos"
+          }
+        }
+      }
+    },
+    "Videos and pages": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الفيديوهات والصفحات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Videos and pages"
           }
         }
       }
@@ -5842,6 +6706,22 @@
         }
       }
     },
+    "Workspaces": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مساحات العمل"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workspaces"
+          }
+        }
+      }
+    },
     "XR Studio": {
       "localizations": {
         "ar": {
@@ -5886,6 +6766,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yellow"
+          }
+        }
+      }
+    },
+    "Your IPTV subscription": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اشتراك IPTV الخاص بك"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your IPTV subscription"
           }
         }
       }

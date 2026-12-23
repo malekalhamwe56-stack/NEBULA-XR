@@ -62,7 +62,8 @@ final class Assistant: ObservableObject {
         case .openService(let id):
             if let service = StreamingService.builtIn.first(where: { $0.id == id }) {
                 BrowserModel.shared.open(service.url, inNewTab: true)
-                model.tab = .streaming
+                model.tab = .home
+                if DisplayCoordinator.shared.info != nil { DisplayCoordinator.shared.showWeb = true }
             }
         case .movieMode:
             model.startMovieExperience()

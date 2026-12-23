@@ -24,31 +24,34 @@ final class WebLookTests: XCTestCase {
     }
 }
 
-final class WebSVGTests: XCTestCase {
-    func testNeutralHasNoPrimitives() {
-        XCTAssertTrue(WebLook.svg(ColorAdjustments(), grade: nil).isEmpty)
-        XCTAssertTrue(WebLook.svg(ColorAdjustments(), grade: ColorGrade()).isEmpty)
+final class WebTableTests: XCTestCase {
+    private func table(_ a: ColorAdjustments, _ grade: ColorGrade = ColorGrade()) -> Data? {
+        WebLook.table(a, grade: grade, lut: nil, lutAmount: 1)
     }
 
-    func testCoolingMakesBlueTableHigher() {
+    func testNeutralNeedsNoTable() {
+        XCTAssertNil(table(ColorAdjustments()))
+    }
+
+    func testBlackAndWhiteStayWithContrast() throws {
+        var a = ColorAdjustments()
+        a[.contrast] = 0.3
+        let data = try XCTUnwrap(table(a))
+        XCTAssertEqual(data.count, 17 * 17 * 17 * 3)
+        XCTAssertEqual(Array(data.prefix(3)), [0, 0, 0])
+        XCTAssertEqual(Array(data.suffix(3)), [255, 255, 255])
+    }
+
+    func testCoolingFavoursBlue() {
         var a = ColorAdjustments()
         a[.temperature] = -1
-        let tables = WebLook.svg(a, grade: nil)
-        XCTAssertEqual(tables.first?.tag, "feComponentTransfer")
-        let mid = WebLook.tone(0.5, a, nil)
-        XCTAssertGreaterThan(mid.z, mid.x)
+        let c = WebLook.grade(SIMD3(repeating: 0.5), a)
+        XCTAssertGreaterThan(c.z, c.x)
     }
 
-    func testSharpnessAndSaturation() {
-        var a = ColorAdjustments()
-        a[.sharpness] = 1
-        a[.saturation] = 1.5
-        XCTAssertEqual(WebLook.svg(a, grade: nil).map(\.tag), ["feColorMatrix", "feConvolveMatrix"])
-    }
-
-    func testCurvesReachTheTables() {
+    func testCurvesReachTheTable() {
         var grade = ColorGrade()
         grade.curves[0][2] = 0.7
-        XCTAssertGreaterThan(WebLook.tone(0.5, ColorAdjustments(), grade).y, 0.6)
+        XCTAssertNotNil(table(ColorAdjustments(), grade))
     }
 }

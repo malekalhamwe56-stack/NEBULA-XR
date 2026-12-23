@@ -34,7 +34,7 @@ final class Debouncer {
 }
 
 enum AppTab: Hashable {
-    case home, cinema, streaming, enhance, more
+    case home, cinema, enhance, more
 }
 
 enum CompareMode: Int, CaseIterable, Identifiable {
@@ -71,6 +71,8 @@ final class AppModel: ObservableObject {
         var hud: Bool?
         var breakReminders: Bool?
         var convert3D: Float?
+        var superResolution: Bool?
+        var detail: Float?
     }
 
     @Published var tab = AppTab.home
@@ -98,6 +100,11 @@ final class AppModel: ObservableObject {
     @Published var hud = false { didSet { scheduleSave() } }
     /// Strength of 2D-to-3D conversion for flat videos; 0 is off.
     @Published var convert3D: Float = 0 { didSet { scheduleSave() } }
+    /// Enlarges every frame to the display's own resolution on the GPU, then restores detail.
+    @Published var superResolution = true { didSet { scheduleSave() } }
+    @Published var detail: Float = 0.6 { didSet { scheduleSave() } }
+    /// What the enlargement last did, source size and new size. Empty when it was not needed.
+    @Published private(set) var upscaled = ""
     @Published var breakReminders = false {
         didSet {
             scheduleSave()
@@ -131,6 +138,15 @@ final class AppModel: ObservableObject {
 
     private init() {
         defer { restoreLUT() }
+        #if DEBUG
+        // Lets the Simulator check open each screen: -tab cinema
+        switch UserDefaults.standard.string(forKey: "tab") {
+        case "cinema": _tab = Published(initialValue: .cinema)
+        case "picture": _tab = Published(initialValue: .enhance)
+        case "tools": _tab = Published(initialValue: .more)
+        default: break
+        }
+        #endif
         guard let saved = Storage.load(Saved.self, "settings.json") else { return }
         // Assign the wrappers directly so no observers run while the singletons are being built.
         defaults = saved.defaults
@@ -147,6 +163,8 @@ final class AppModel: ObservableObject {
         _spatialAudio = Published(initialValue: saved.spatialAudio ?? true)
         _hud = Published(initialValue: saved.hud ?? false)
         _convert3D = Published(initialValue: saved.convert3D ?? 0)
+        _superResolution = Published(initialValue: saved.superResolution ?? true)
+        _detail = Published(initialValue: saved.detail ?? 0.6)
         _breakReminders = Published(initialValue: saved.breakReminders ?? false)
     }
 
@@ -235,7 +253,8 @@ final class AppModel: ObservableObject {
                            profiles: profiles, enhancementOn: enhancementOn,
                            grade: grade, lutName: lutName, lutAmount: lutAmount, space: space,
                            sound: sound, spatialAudio: spatialAudio, hud: hud,
-                           breakReminders: breakReminders, convert3D: convert3D), "settings.json")
+                           breakReminders: breakReminders, convert3D: convert3D,
+                           superResolution: superResolution, detail: detail), "settings.json")
     }
 
     // MARK: Profiles
@@ -320,9 +339,22 @@ final class AppModel: ObservableObject {
         if next != tier { tier = next }
     }
 
+    /// The chosen settings plus the detail that super resolution restores.
+    func picture(_ base: ColorAdjustments) -> ColorAdjustments {
+        guard superResolution, detail > 0 else { return base }
+        var values = base
+        values[.sharpness] = values.sharpness + detail * 0.8
+        values[.clarity] = values.clarity + detail * 0.18
+        return values
+    }
+
+    func reportUpscale(_ text: String) {
+        if text != upscaled { upscaled = text }
+    }
+
     func shaderParams() -> NXParams {
         let directed = SceneDirector.apply(SceneAnalyzer.shared.offsets, to: adjustments)
-        let values = enhancementOn ? tier.apply(to: directed) : ColorAdjustments()
+        let values = enhancementOn ? tier.apply(to: picture(directed)) : ColorAdjustments()
         var p = NXParams()
         p.exposure = values.exposure
         p.brightness = values.brightness

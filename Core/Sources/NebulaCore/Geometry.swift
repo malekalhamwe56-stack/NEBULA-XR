@@ -121,7 +121,7 @@ public enum StereoFormat: Int, CaseIterable, Codable, Identifiable, Sendable {
 
 /// Arrangements of several views on the single external-display surface.
 public enum PaneLayout: String, CaseIterable, Codable, Identifiable, Sendable {
-    case single, columns, mainAndSide, grid
+    case single, columns, mainAndSide, focus, grid, six
 
     public var id: String { rawValue }
 
@@ -130,7 +130,8 @@ public enum PaneLayout: String, CaseIterable, Codable, Identifiable, Sendable {
         case .single: return 1
         case .columns: return 2
         case .mainAndSide: return 3
-        case .grid: return 4
+        case .focus, .grid: return 4
+        case .six: return 6
         }
     }
 
@@ -146,6 +147,12 @@ public enum PaneLayout: String, CaseIterable, Codable, Identifiable, Sendable {
             return [CGRect(x: x, y: y, width: w * 2 / 3, height: h),
                     CGRect(x: x + w * 2 / 3, y: y, width: w / 3, height: h / 2),
                     CGRect(x: x + w * 2 / 3, y: y + h / 2, width: w / 3, height: h / 2)]
+        case .focus:
+            return [CGRect(x: x, y: y, width: w * 0.72, height: h)]
+                + (0..<3).map { CGRect(x: x + w * 0.72, y: y + h * CGFloat($0) / 3, width: w * 0.28, height: h / 3) }
+        case .six:
+            return (0..<6).map { CGRect(x: x + w * CGFloat($0 % 3) / 3, y: y + h * CGFloat($0 / 3) / 2,
+                                        width: w / 3, height: h / 2) }
         case .grid:
             return [CGRect(x: x, y: y, width: w / 2, height: h / 2),
                     CGRect(x: x + w / 2, y: y, width: w / 2, height: h / 2),

@@ -1,6 +1,7 @@
 import AVFoundation
 import MetalKit
 import NebulaCore
+import SwiftUI
 import UIKit
 import WebKit
 
@@ -45,6 +46,9 @@ final class DisplayCoordinator: ObservableObject {
     @Published private(set) var content = GlassesContent.mirror
     @Published var showVideo = true { didSet { refresh() } }
     @Published var showWeb = false { didSet { refresh() } }
+
+    /// Text held up on the glasses while web pages are shown.
+    @Published var note = "" { didSet { relayout() } }
 
     private weak var scene: UIWindowScene?
     private var window: UIWindow?
@@ -126,6 +130,8 @@ final class DisplayCoordinator: ObservableObject {
         controller?.view.setNeedsLayout()
     }
 
+    func pointerMoved() { controller?.placePointer() }
+
     func showSubtitle(_ text: String) {
         controller?.setSubtitle(text)
     }
@@ -151,7 +157,9 @@ final class ExternalSceneDelegate: UIResponder, UIWindowSceneDelegate {
 final class ExternalViewController: UIViewController {
     private let container = UIView()
     private let dimView = UIView()
-    private let cursorView = ArrowCursorView(frame: CGRect(x: 0, y: 0, width: 26, height: 38))
+    private let cursorView = PointerView(frame: .zero)
+    private var fade: Task<Void, Never>?
+    private let noteLabel = UILabel()
     private var content = GlassesContent.mirror
     private var renderer: VideoRenderer?
     private var metalView: MTKView?
@@ -194,6 +202,12 @@ final class ExternalViewController: UIViewController {
         view.backgroundColor = .black
         container.clipsToBounds = true
         dimView.isUserInteractionEnabled = false
+        noteLabel.numberOfLines = 0
+        noteLabel.textAlignment = .center
+        noteLabel.textColor = .white
+        noteLabel.backgroundColor = UIColor(white: 0, alpha: 0.78)
+        noteLabel.layer.cornerRadius = 16
+        noteLabel.clipsToBounds = true
     }
 
     func show(_ next: GlassesContent) {
@@ -221,6 +235,7 @@ final class ExternalViewController: UIViewController {
             case .web:
                 view.addSubview(container)
                 view.addSubview(dimView)
+                view.addSubview(noteLabel)
                 view.addSubview(cursorView)
             case .mirror:
                 break
@@ -275,36 +290,64 @@ final class ExternalViewController: UIViewController {
         // In full-screen video only the active tab is shown, across the whole screen.
         let panes = browser.videoFill ? [browser.state.selected] : browser.state.paneTabs()
         let frames = browser.videoFill ? [container.bounds] : browser.state.layout.frames(in: container.bounds)
-        cursorView.isHidden = browser.videoFill
         let wanted: [WKWebView] = panes.map { browser.view(for: $0.id) }
 
         for old in container.subviews where !wanted.contains(where: { $0 === old }) {
             old.removeFromSuperview()
         }
-        let gap: CGFloat = wanted.count > 1 ? 2 : 0
+        let gap: CGFloat = wanted.count > 1 ? 4 : 0
+        // At zoom 1 the whole screen is 1720 page points wide, like a normal computer screen.
+        let base = Double(surface.width) / 1720
         for (index, web) in wanted.enumerated() where index < frames.count {
             if web.superview !== container { container.addSubview(web) }
             web.autoresizingMask = []
             web.frame = frames[index].insetBy(dx: gap, dy: gap)
-            web.pageZoom = browser.zoom
+            web.pageZoom = max(browser.zoom * base, 0.2)
+            web.layer.cornerRadius = wanted.count > 1 ? 10 : 0
+            web.clipsToBounds = true
+            let active = wanted.count > 1 && panes[index].id == browser.state.selectedID
+            web.layer.borderWidth = active ? 2 : 0
+            web.layer.borderColor = UIColor(Theme.accent).cgColor
         }
 
         dimView.frame = view.bounds
         dimView.backgroundColor = UIColor.black.withAlphaComponent(browser.dim)
-        if let index = panes.firstIndex(where: { $0.id == browser.state.selectedID }), index < frames.count {
-            let pane = frames[index].offsetBy(dx: screen.minX, dy: screen.minY)
-            // The arrow's tip is the point that gets clicked.
-            let scale = max(surface.height / 1080, 0.8)
-            cursorView.frame = CGRect(x: pane.minX + browser.cursor.x * pane.width - 2 * scale,
-                                      y: pane.minY + browser.cursor.y * pane.height - 2 * scale,
-                                      width: 26 * scale, height: 38 * scale)
-            view.bringSubviewToFront(cursorView)
+        noteLabel.text = DisplayCoordinator.shared.note
+        noteLabel.isHidden = DisplayCoordinator.shared.note.isEmpty
+        noteLabel.font = .systemFont(ofSize: surface.height * 0.035, weight: .medium)
+        let fit = noteLabel.sizeThatFits(CGSize(width: surface.width * 0.6, height: .greatestFiniteMagnitude))
+        let noteHeight = min(fit.height + surface.height * 0.03, surface.height * 0.4)
+        noteLabel.frame = CGRect(x: surface.width * 0.18, y: surface.height * 0.96 - noteHeight,
+                                 width: surface.width * 0.64, height: noteHeight)
+        view.bringSubviewToFront(noteLabel)
+        placePointer()
+    }
+
+    /// Moves only the pointer, without laying out the pages again. It fades when left alone.
+    func placePointer() {
+        guard content == .web else { return }
+        let browser = BrowserModel.shared
+        let height = max(view.bounds.height / 1080, 0.5) * 24 * browser.pointerSize
+        cursorView.show(style: browser.pointerStyle, kind: browser.pointerKind)
+        let point = CGPoint(x: container.frame.minX + browser.cursor.x * container.frame.width,
+                            y: container.frame.minY + browser.cursor.y * container.frame.height)
+        cursorView.frame = cursorView.frame(at: point, height: height)
+        view.bringSubviewToFront(cursorView)
+        cursorView.alpha = 1
+        fade?.cancel()
+        fade = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled else { return }
+            UIView.animate(withDuration: 0.3) { self?.cursorView.alpha = 0 }
         }
     }
 }
 
-/// A desktop-style arrow pointer: white with a black outline, tip at the top left.
-final class ArrowCursorView: UIView {
+/// The pointer on the glasses. It turns to the accent colour over links and to a text bar over text boxes.
+final class PointerView: UIView {
+    private var style = BrowserModel.PointerStyle.arrow
+    private var kind = BrowserModel.PointerKind.arrow
+
     override init(frame: CGRect) {
         super.init(frame: frame)
         isOpaque = false
@@ -312,28 +355,73 @@ final class ArrowCursorView: UIView {
         isUserInteractionEnabled = false
         contentMode = .redraw
         layer.shadowColor = UIColor.black.cgColor
-        layer.shadowOpacity = 0.4
-        layer.shadowRadius = 2
-        layer.shadowOffset = CGSize(width: 1, height: 2)
+        layer.shadowOpacity = 0.45
+        layer.shadowRadius = 2.5
+        layer.shadowOffset = CGSize(width: 0, height: 1)
     }
 
     required init?(coder: NSCoder) { nil }
 
-    override func draw(_ rect: CGRect) {
-        // Drawn on a 13 × 19 grid, like the classic arrow.
-        let sx = bounds.width / 13, sy = bounds.height / 19
-        let points: [(CGFloat, CGFloat)] = [(1, 1), (1, 16), (4.6, 12.6), (7, 18), (9.4, 17), (7.1, 11.7), (12, 11.7)]
-        let path = UIBezierPath()
-        for (index, point) in points.enumerated() {
-            let p = CGPoint(x: point.0 * sx, y: point.1 * sy)
-            index == 0 ? path.move(to: p) : path.addLine(to: p)
+    func show(style: BrowserModel.PointerStyle, kind: BrowserModel.PointerKind) {
+        guard style != self.style || kind != self.kind else { return }
+        self.style = style
+        self.kind = kind
+        setNeedsDisplay()
+    }
+
+    /// The arrow's tip, or the middle of the other shapes, is the point that gets clicked.
+    func frame(at point: CGPoint, height: CGFloat) -> CGRect {
+        if kind == .text {
+            return CGRect(x: point.x - height * 0.25, y: point.y - height / 2, width: height * 0.5, height: height)
         }
+        if style == .dot {
+            let side = height * (kind == .link ? 1.1 : 0.75)
+            return CGRect(x: point.x - side / 2, y: point.y - side / 2, width: side, height: side)
+        }
+        return CGRect(x: point.x - height * 0.06, y: point.y - height * 0.06, width: height * 0.8, height: height)
+    }
+
+    override func draw(_ rect: CGRect) {
+        let accent = UIColor(Theme.accent)
+        let w = bounds.width, h = bounds.height
+        if kind == .text {
+            let path = UIBezierPath()
+            path.move(to: CGPoint(x: w * 0.15, y: h * 0.06))
+            path.addLine(to: CGPoint(x: w * 0.85, y: h * 0.06))
+            path.move(to: CGPoint(x: w * 0.5, y: h * 0.06))
+            path.addLine(to: CGPoint(x: w * 0.5, y: h * 0.94))
+            path.move(to: CGPoint(x: w * 0.15, y: h * 0.94))
+            path.addLine(to: CGPoint(x: w * 0.85, y: h * 0.94))
+            path.lineCapStyle = .round
+            path.lineWidth = max(h * 0.13, 2.5)
+            UIColor.black.setStroke()
+            path.stroke()
+            path.lineWidth = max(h * 0.06, 1.2)
+            UIColor.white.setStroke()
+            path.stroke()
+            return
+        }
+        if style == .dot {
+            let line = max(h * 0.1, 1.5)
+            let circle = UIBezierPath(ovalIn: bounds.insetBy(dx: line, dy: line))
+            (kind == .link ? accent.withAlphaComponent(0.35) : UIColor(white: 1, alpha: 0.85)).setFill()
+            circle.fill()
+            (kind == .link ? accent : UIColor(white: 0, alpha: 0.6)).setStroke()
+            circle.lineWidth = line
+            circle.stroke()
+            return
+        }
+        // A slim arrowhead with soft corners.
+        let points = [(0.08, 0.06), (0.90, 0.56), (0.50, 0.63), (0.27, 0.94)].map { CGPoint(x: $0.0 * w, y: $0.1 * h) }
+        let path = UIBezierPath()
+        path.move(to: points[0])
+        points.dropFirst().forEach { path.addLine(to: $0) }
         path.close()
         path.lineJoinStyle = .round
-        path.lineWidth = max(sx * 1.1, 1.5)
-        UIColor.white.setFill()
-        path.fill()
+        path.lineWidth = max(h * 0.11, 2)
         UIColor.black.setStroke()
         path.stroke()
+        (kind == .link ? accent : .white).setFill()
+        path.fill()
     }
 }

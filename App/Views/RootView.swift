@@ -4,12 +4,13 @@ import SwiftUI
 import UIKit
 import os
 
+/// Graphite surfaces with one warm accent. Black stays black: it is transparent on the glasses.
 enum Theme {
-    static let background = Color(red: 0.03, green: 0.035, blue: 0.055)
-    static let card = Color(red: 0.09, green: 0.10, blue: 0.14)
-    static let blue = Color(red: 0.31, green: 0.55, blue: 1.0)
-    static let violet = Color(red: 0.55, green: 0.40, blue: 1.0)
-    static let cyan = Color(red: 0.35, green: 0.85, blue: 0.95)
+    static let background = Color(red: 0.035, green: 0.037, blue: 0.043)
+    static let card = Color(red: 0.078, green: 0.082, blue: 0.094)
+    static let raised = Color(red: 0.125, green: 0.130, blue: 0.148)
+    static let line = Color.white.opacity(0.07)
+    static let accent = Color(red: 0.98, green: 0.74, blue: 0.36)
 }
 
 /// Looks up a string that is held in a variable in Localizable.xcstrings.
@@ -29,22 +30,19 @@ struct RootView: View {
     var body: some View {
         TabView(selection: $model.tab) {
             HomeView()
-                .tabItem { Label("Home", systemImage: "house") }
+                .tabItem { Label("Space", systemImage: "square.grid.2x2.fill") }
                 .tag(AppTab.home)
             CinemaView()
-                .tabItem { Label("Cinema", systemImage: "film") }
+                .tabItem { Label("Cinema", systemImage: "play.tv.fill") }
                 .tag(AppTab.cinema)
-            StreamingView()
-                .tabItem { Label("Streaming", systemImage: "play.tv") }
-                .tag(AppTab.streaming)
             EnhanceView()
-                .tabItem { Label("Enhance", systemImage: "slider.horizontal.3") }
+                .tabItem { Label("Picture", systemImage: "slider.horizontal.3") }
                 .tag(AppTab.enhance)
             MoreView()
-                .tabItem { Label("More", systemImage: "ellipsis") }
+                .tabItem { Label("Tools", systemImage: "wrench.and.screwdriver.fill") }
                 .tag(AppTab.more)
         }
-        .tint(Theme.cyan)
+        .tint(Theme.accent)
         .preferredColorScheme(.dark)
         .onAppear { HeadsUp.shared.start() }
         .overlay(alignment: .top) {
@@ -66,65 +64,36 @@ struct RootView: View {
     }
 }
 
-struct HomeView: View {
-    @ObservedObject private var model = AppModel.shared
+struct StatusView: View {
     @ObservedObject private var display = DisplayCoordinator.shared
-    @ObservedObject private var library = LibraryStore.shared
 
     var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    if let info = display.info {
-                        LabeledContent("Resolution") { Text(verbatim: "\(info.width) × \(info.height)") }
-                        LabeledContent("Maximum refresh") { Text(verbatim: "\(info.maximumFPS) Hz") }
-                        if display.measuredFPS > 0 {
-                            LabeledContent("Measured") { Text(verbatim: "\(display.measuredFPS) fps") }
-                        }
-                        LabeledContent("Showing") { Text(L(display.content.title)) }
-                    } else {
-                        Label("Connect the glasses with a USB-C cable", systemImage: "cable.connector")
+        List {
+            Section {
+                if let info = display.info {
+                    LabeledContent("Resolution") { Text(verbatim: "\(info.width) × \(info.height)") }
+                    LabeledContent("Maximum refresh") { Text(verbatim: "\(info.maximumFPS) Hz") }
+                    if display.measuredFPS > 0 {
+                        LabeledContent("Measured") { Text(verbatim: "\(display.measuredFPS) fps") }
                     }
-                    LabeledContent("Audio output") {
-                        Text(verbatim: AVAudioSession.sharedInstance().currentRoute.outputs.first?.portName ?? "—")
-                    }
-                } header: {
-                    Text("Glasses")
-                } footer: {
-                    Text("iOS reports a connected display but not its brand.")
+                    LabeledContent("Showing") { Text(L(display.content.title)) }
+                } else {
+                    Label("Connect the glasses with a USB-C cable", systemImage: "cable.connector")
                 }
-
-                Section("Continue watching") {
-                    if let video = library.index.lastPlayed {
-                        Button {
-                            model.tab = .cinema
-                            Task { await PlayerEngine.shared.open(video) }
-                        } label: {
-                            Label(video.title, systemImage: "play.circle.fill")
-                        }
-                    } else {
-                        Text("Nothing played yet").foregroundStyle(.secondary)
-                    }
+                LabeledContent("Audio output") {
+                    Text(verbatim: AVAudioSession.sharedInstance().currentRoute.outputs.first?.portName ?? "—")
                 }
-
-                Section("Picture") {
-                    Toggle("Enhancement", isOn: $model.enhancementOn)
-                    Menu {
-                        ForEach(model.profiles.all) { profile in
-                            Button { model.apply(profile) } label: { ProfileName(profile: profile) }
-                        }
-                    } label: {
-                        Label("Choose a profile", systemImage: "camera.filters")
-                    }
-                }
-
-                Section("This iPhone") {
-                    TimelineView(.periodic(from: .now, by: 2)) { context in DeviceRows(now: context.date) }
-                }
+            } header: {
+                Text("Glasses")
+            } footer: {
+                Text("iOS reports a connected display but not its brand.")
             }
-            .nebulaList()
-            .navigationTitle("NEBULA XR")
+            Section("This iPhone") {
+                TimelineView(.periodic(from: .now, by: 2)) { context in DeviceRows(now: context.date) }
+            }
         }
+        .nebulaList()
+        .navigationTitle("Glasses and iPhone")
     }
 }
 

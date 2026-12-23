@@ -6,7 +6,9 @@ It has not yet been tested on a physical iPhone or on the glasses. See [the feat
 
 ## What is in this build
 
-- Video library and playback on the iPhone or on the glasses (external display), Streaming Hub browser with tabs, workspaces and a trackpad remote
+- App grid and multi-window browser on the glasses, with the iPhone as trackpad and keyboard, ad blocking and workspaces
+- Cinema for your own IPTV subscription (Xtream account or M3U link): channels, films, series, favourites and progress. Your own video files are under Tools
+- Super resolution: every frame is enlarged to the display's resolution on the GPU (WebGL 2 in web pages, MetalFX in the cinema) and sharpened; the app shows the measured sizes
 - Picture: colour and tone sliders, RGB curves, hue bands, colour wheels, .cube LUTs, clarity, deblocking, face detail, film grain, halation, vignette, profiles, A/B comparison
 - Screen: size, position, aspect and custom ratios, curve, ambient glow; theatre rooms (cinema, stars, sunset, deep space, sea); 3D side-by-side and top-and-bottom; 360° and 180° video; 2D-to-3D with an on-device depth model
 - Enhanced copy with Apple's VideoToolbox: temporal noise reduction, doubled frame rate, 2× super resolution

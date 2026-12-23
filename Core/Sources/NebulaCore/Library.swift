@@ -12,6 +12,11 @@ public struct LibraryVideo: Codable, Identifiable, Equatable, Sendable {
     public var adjustments: ColorAdjustments?
     /// Set for 360 and 180 degree videos.
     public var projection: ViewMode?
+
+    /// A stand-in for something that is streamed and not stored in the library.
+    public static func streamed(title: String) -> LibraryVideo {
+        LibraryVideo(id: UUID(), fileName: "", title: title, added: Date())
+    }
 }
 
 public struct LibraryIndex: Codable, Equatable, Sendable {

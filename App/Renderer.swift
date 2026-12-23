@@ -2,6 +2,9 @@ import AVFoundation
 import MetalKit
 import NebulaCore
 import SwiftUI
+#if canImport(MetalFX) && !targetEnvironment(simulator)
+import MetalFX
+#endif
 
 @MainActor
 final class MetalContext {
@@ -74,6 +77,54 @@ final class FrameCounter: @unchecked Sendable {
     }
 }
 
+/// Apple's MetalFX spatial upscaler. It runs on every frame before the picture settings.
+@MainActor
+final class Upscaler {
+    private var output: MTLTexture?
+    #if canImport(MetalFX) && !targetEnvironment(simulator)
+    private var scaler: MTLFXSpatialScaler?
+    #endif
+
+    /// Nil when the video already has at least the display's resolution, or the GPU cannot do it.
+    func enlarge(_ source: MTLTexture, to target: CGSize, device: MTLDevice, command: MTLCommandBuffer) -> MTLTexture? {
+        let wanted = min(target.width / CGFloat(source.width), 4, 3840 / CGFloat(max(source.width, source.height)))
+        guard wanted > 1.05 else { return nil }
+        #if canImport(MetalFX) && !targetEnvironment(simulator)
+        let width = Int((CGFloat(source.width) * wanted).rounded()), height = Int((CGFloat(source.height) * wanted).rounded())
+        if scaler == nil || scaler?.inputWidth != source.width || scaler?.inputHeight != source.height
+            || scaler?.outputWidth != width || scaler?.outputHeight != height {
+            scaler = nil
+            output = nil
+            guard MTLFXSpatialScalerDescriptor.supportsDevice(device) else { return nil }
+            let descriptor = MTLFXSpatialScalerDescriptor()
+            descriptor.inputWidth = source.width
+            descriptor.inputHeight = source.height
+            descriptor.outputWidth = width
+            descriptor.outputHeight = height
+            descriptor.colorTextureFormat = source.pixelFormat
+            descriptor.outputTextureFormat = .bgra8Unorm
+            descriptor.colorProcessingMode = .perceptual
+            guard let made = descriptor.makeSpatialScaler(device: device) else { return nil }
+            let texture = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: width,
+                                                                   height: height, mipmapped: false)
+            texture.storageMode = .private
+            texture.usage = made.outputTextureUsage.union(.shaderRead)
+            output = device.makeTexture(descriptor: texture)
+            scaler = made
+        }
+        guard let scaler, let output else { return nil }
+        scaler.inputContentWidth = source.width
+        scaler.inputContentHeight = source.height
+        scaler.colorTexture = source
+        scaler.outputTexture = output
+        scaler.encode(commandBuffer: command)
+        return output
+        #else
+        return nil
+        #endif
+    }
+}
+
 enum RenderRole {
     case phone, glasses
 }
@@ -82,6 +133,7 @@ enum RenderRole {
 final class VideoRenderer: NSObject, MTKViewDelegate {
     private let role: RenderRole
     private let counter = FrameCounter()
+    private let upscaler = Upscaler()
 
     init(role: RenderRole) {
         self.role = role
@@ -106,16 +158,22 @@ final class VideoRenderer: NSObject, MTKViewDelegate {
               let metal = MetalContext.shared,
               let pass = view.currentRenderPassDescriptor,
               let drawable = view.currentDrawable,
-              let command = metal.queue.makeCommandBuffer(),
-              let encoder = command.makeRenderCommandEncoder(descriptor: pass) else { return }
+              let command = metal.queue.makeCommandBuffer() else { return }
+
+        let surface = view.drawableSize
+        let showsPattern = role == .glasses && AppModel.shared.testPattern != 0
+        let frame = showsPattern ? nil : PlayerEngine.shared.currentFrame()
+        let pair = frame.flatMap { metal.texture(from: $0) }
+        // The upscaler has its own pass, so it comes before the drawing pass opens.
+        let texture = pair.map { enlarged($0.1, surface: surface, device: metal.device, command: command) ?? $0.1 }
+        guard let encoder = command.makeRenderCommandEncoder(descriptor: pass) else { return }
 
         encoder.setRenderPipelineState(metal.pipeline)
         encoder.setFragmentTexture(AppModel.shared.table.texture ?? metal.blankTable, index: 1)
         var retained: CVMetalTexture?
-        let surface = view.drawableSize
-        if role == .glasses && AppModel.shared.testPattern != 0 {
+        if showsPattern {
             drawPattern(encoder, blank: metal.blank, surface: surface)
-        } else if let buffer = PlayerEngine.shared.currentFrame(), let pair = metal.texture(from: buffer) {
+        } else if let buffer = frame, let pair, let texture {
             retained = pair.0
             // One view drives the analysis, so it is not done twice per frame.
             if role == .glasses || DisplayCoordinator.shared.content != .enhanced {
@@ -127,7 +185,7 @@ final class VideoRenderer: NSObject, MTKViewDelegate {
             if AppModel.shared.shaderParams().faceDetail > 0 {
                 FaceFinder.shared.offer(buffer, rotation: PlayerEngine.shared.rotation, time: CACurrentMediaTime())
             }
-            drawVideo(encoder, texture: pair.1, surface: surface)
+            drawVideo(encoder, texture: texture, surface: surface)
         }
         encoder.endEncoding()
 
@@ -156,6 +214,34 @@ final class VideoRenderer: NSObject, MTKViewDelegate {
             }
         }
         command.commit()
+    }
+
+    private func enlarged(_ source: MTLTexture, surface: CGSize, device: MTLDevice,
+                          command: MTLCommandBuffer) -> MTLTexture? {
+        let model = AppModel.shared
+        let reports = role == .glasses || DisplayCoordinator.shared.content != .enhanced
+        guard model.enhancementOn, model.superResolution, model.tier != .minimal, model.viewMode == .flat else {
+            if reports { Task { @MainActor in AppModel.shared.reportUpscale("") } }
+            return nil
+        }
+        let stereo = PlayerEngine.shared.video?.stereo ?? .mono
+        let turned = PlayerEngine.shared.rotation % 2 != 0
+        let upright = turned ? CGSize(width: source.height, height: source.width)
+                             : CGSize(width: source.width, height: source.height)
+        let content = stereo.eyeSize(frame: upright)
+        let layout = ScreenGeometry.layout(content: content,
+                                           surface: CGSize(width: surface.width / CGFloat(eyeCount), height: surface.height),
+                                           settings: role == .glasses ? model.screen : ScreenSettings())
+        guard content.width > 0 else { return nil }
+        let scale = layout.picture.width / content.width
+        let target = CGSize(width: CGFloat(source.width) * scale, height: CGFloat(source.height) * scale)
+        let result = upscaler.enlarge(source, to: target, device: device, command: command)
+        if reports {
+            let text = result.map { "\(source.width)×\(source.height) → \($0.width)×\($0.height)" }
+                ?? "\(source.width)×\(source.height)"
+            Task { @MainActor in AppModel.shared.reportUpscale(text) }
+        }
+        return result
     }
 
     /// 2D-to-3D applies to flat videos shown on glasses that are in 3D mode.

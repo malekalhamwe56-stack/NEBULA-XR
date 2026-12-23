@@ -107,7 +107,7 @@ final class SubtitleEngine: NSObject, ObservableObject {
 
     /// Writes subtitles from the video's own audio. Runs on the iPhone.
     func transcribe(language: String) async {
-        guard let video = PlayerEngine.shared.video, !PlayerEngine.shared.isProtected, !working else { return }
+        guard let video = PlayerEngine.shared.video, PlayerEngine.shared.stream == nil, !PlayerEngine.shared.isProtected, !working else { return }
         working = true
         status = "Listening to the audio"
         defer { working = false }

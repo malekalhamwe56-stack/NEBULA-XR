@@ -24,16 +24,18 @@ xcodebuild build -project "$root/NebulaXR.xcodeproj" -scheme NebulaXR -configura
 }
 xcrun simctl install "$udid" "$out/dd/Build/Products/Debug-iphonesimulator/NebulaXR.app"
 
-for lang in en ar; do
+for shot in en:home ar:home ar:cinema ar:picture ar:tools; do
+    lang="${shot%%:*}"
+    tab="${shot##*:}"
     pid="$(xcrun simctl launch --terminate-running-process "$udid" "$bundle" \
-        -AppleLanguages "($lang)" -AppleLocale "$lang" | awk '{print $NF}')"
+        -AppleLanguages "($lang)" -AppleLocale "$lang" -tab "$tab" | awk '{print $NF}')"
     sleep 10
     if ! kill -0 "$pid" 2>/dev/null; then
-        echo "::error::The app stopped after launch ($lang)"
+        echo "::error::The app stopped after launch ($tab, $lang)"
         xcrun simctl spawn "$udid" log show --last 1m --predicate 'process == "NebulaXR"' | tail -40
         exit 1
     fi
-    xcrun simctl io "$udid" screenshot "$out/home-$lang.png" >/dev/null
-    echo "::notice::Launched and still running after 10 s ($lang)"
+    xcrun simctl io "$udid" screenshot "$out/$tab-$lang.png" >/dev/null
+    echo "::notice::Launched and still running after 10 s ($tab, $lang)"
 done
 rm -rf "$out/dd"

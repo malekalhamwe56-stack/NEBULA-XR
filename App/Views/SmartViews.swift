@@ -181,7 +181,7 @@ struct AssistantView: View {
                             if line.localised { Text(L(line.text)) } else { Text(verbatim: line.text) }
                         }
                         .padding(10)
-                        .background(line.fromUser ? Theme.violet.opacity(0.4) : Theme.card,
+                        .background(line.fromUser ? Theme.accent.opacity(0.4) : Theme.card,
                                     in: RoundedRectangle(cornerRadius: 12))
                         if !line.fromUser { Spacer() }
                     }

@@ -5,7 +5,7 @@ name: Build, test and send to TestFlight
 
 on:
   push:
-    branches: [main, dev]
+    branches: [main, dev, redesign]
     paths-ignore: ['**.md']
   workflow_dispatch:
 

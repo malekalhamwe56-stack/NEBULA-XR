@@ -84,6 +84,17 @@ final class PlayerEngine: ObservableObject {
     /// Clockwise quarter turns needed to show the decoded frame upright.
     private(set) var rotation = 0
 
+    /// Set while something from the IPTV account plays.
+    @Published private(set) var stream: Stream?
+    @Published private(set) var isBuffering = false
+
+    struct Stream: Equatable {
+        var item: MediaItem
+        var episode: MediaEpisode?
+        var isLive: Bool { item.kind == .live }
+    }
+
+    private var itemObservation: NSKeyValueObservation?
     private var output: AVPlayerItemVideoOutput?
     private var lastFrame: CVPixelBuffer?
     private var statusObservation: NSKeyValueObservation?
@@ -96,7 +107,9 @@ final class PlayerEngine: ObservableObject {
         player.usesExternalPlaybackWhileExternalScreenIsActive = false
         statusObservation = player.observe(\.timeControlStatus) { [weak self] player, _ in
             let playing = player.timeControlStatus != .paused
+            let waiting = player.timeControlStatus == .waitingToPlayAtSpecifiedRate
             Task { @MainActor in
+                self?.isBuffering = waiting
                 self?.isPlaying = playing
                 UIApplication.shared.isIdleTimerDisabled = playing
             }
@@ -105,6 +118,74 @@ final class PlayerEngine: ObservableObject {
         timeToken = player.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] now in
             Task { @MainActor in self?.tick(now.seconds) }
         }
+        NotificationCenter.default.addObserver(forName: AVPlayerItem.didPlayToEndTimeNotification,
+                                               object: nil, queue: .main) { _ in
+            Task { @MainActor in IPTVStore.shared.playNext() }
+        }
+    }
+
+    /// Plays from the person's IPTV account, trying each address until one works.
+    func open(_ requested: Stream, title: String, addresses: [URL], from position: Double) {
+        savePosition()
+        player.pause()
+        let id = UUID()
+        loadID = id
+        output = nil
+        lastFrame = nil
+        rotation = 0
+        isProtected = false
+        isHDR = false
+        failed = false
+        duration = 0
+        time = position
+        lastSave = Date()
+        stream = requested
+        let shown = LibraryVideo.streamed(title: title)
+        video = shown
+        AppModel.shared.videoOpened(shown)
+        SubtitleEngine.shared.videoChanged(shown.id)
+        SceneAnalyzer.shared.resetStabiliser()
+        DepthEstimator.shared.reset()
+        attempt(addresses[...], from: position, load: id)
+    }
+
+    private func attempt(_ addresses: ArraySlice<URL>, from position: Double, load id: UUID) {
+        guard loadID == id else { return }
+        guard let address = addresses.first else {
+            failed = true
+            isBuffering = false
+            player.replaceCurrentItem(with: nil)
+            return
+        }
+        let item = AVPlayerItem(url: address)
+        item.preferredForwardBufferDuration = stream?.isLive == true ? 6 : 0
+        output = nil
+        sizeObservation = item.observe(\.presentationSize) { _, _ in
+            Task { @MainActor in DisplayCoordinator.shared.relayout() }
+        }
+        itemObservation = item.observe(\.status) { [weak self] item, _ in
+            let status = item.status
+            Task { @MainActor in
+                guard let self, self.loadID == id, self.player.currentItem === item else { return }
+                if status == .failed {
+                    self.attempt(addresses.dropFirst(), from: position, load: id)
+                } else if status == .readyToPlay {
+                    self.started(item, from: position)
+                }
+            }
+        }
+        player.replaceCurrentItem(with: item)
+        player.play()
+    }
+
+    private func started(_ item: AVPlayerItem, from position: Double) {
+        let length = item.duration.seconds
+        duration = length.isFinite && stream?.isLive != true ? length : 0
+        AppModel.shared.updateViewMode()   // attaches the enhancer's frame output
+        applySound()
+        if position > 5, duration > 0 { seek(to: position) }
+        player.play()
+        DisplayCoordinator.shared.refresh()
     }
 
     func open(_ requested: LibraryVideo) async {
@@ -123,6 +204,8 @@ final class PlayerEngine: ObservableObject {
             transform = value
         }
         guard loadID == id else { return }
+        stream = nil
+        itemObservation = nil
         guard !tracks.isEmpty else {
             failed = true
             return
@@ -164,6 +247,9 @@ final class PlayerEngine: ObservableObject {
         output = nil
         lastFrame = nil
         video = nil
+        stream = nil
+        itemObservation = nil
+        failed = false
         time = 0
         duration = 0
         SubtitleEngine.shared.videoChanged(nil)
@@ -234,6 +320,7 @@ final class PlayerEngine: ObservableObject {
     }
 
     func seek(to seconds: Double) {
+        guard stream == nil || duration > 0 else { return }   // live channels have no timeline
         let target = max(0, duration > 0 ? min(seconds, duration) : seconds)
         time = target
         player.seek(to: CMTime(seconds: target, preferredTimescale: 600),
@@ -242,6 +329,11 @@ final class PlayerEngine: ObservableObject {
 
     /// Changes settings stored with the open video, without overwriting its saved position.
     func changeVideo(_ change: (inout LibraryVideo) -> Void) {
+        if stream != nil, var shown = video {
+            change(&shown)
+            video = shown
+            return
+        }
         guard let id = video?.id, var current = LibraryStore.shared.index.video(id) else { return }
         change(&current)
         LibraryStore.shared.update(current)
@@ -251,6 +343,12 @@ final class PlayerEngine: ObservableObject {
     func savePosition() {
         guard let video else { return }
         lastSave = Date()
+        if let stream {
+            if time > 5 || stream.isLive {
+                IPTVStore.shared.record(stream, position: stream.isLive ? 0 : time, duration: duration)
+            }
+            return
+        }
         LibraryStore.shared.savePosition(video.id, position: time, duration: duration)
     }
 
