@@ -22,6 +22,11 @@ extension View {
     }
 }
 
+#if DEBUG
+/// Lets the Simulator check draw the glasses' home screen: -tab space
+let showsGlassesHome = UserDefaults.standard.string(forKey: "tab") == "space"
+#endif
+
 struct RootView: View {
     @ObservedObject private var model = AppModel.shared
     @ObservedObject private var headsUp = HeadsUp.shared
@@ -45,6 +50,9 @@ struct RootView: View {
         .tint(Theme.accent)
         .preferredColorScheme(.dark)
         .onAppear { HeadsUp.shared.start() }
+        #if DEBUG
+        .overlay { if showsGlassesHome { GlassesHomeView().ignoresSafeArea() } }
+        #endif
         .overlay(alignment: .top) {
             if !headsUp.notice.isEmpty {
                 Text(verbatim: headsUp.notice)

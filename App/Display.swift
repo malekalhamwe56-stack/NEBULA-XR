@@ -23,7 +23,7 @@ struct DisplayInfo: Equatable {
 }
 
 enum GlassesContent: Equatable {
-    case mirror, enhanced, system, web, pattern
+    case mirror, enhanced, system, web, pattern, home
 
     var title: String {
         switch self {
@@ -32,6 +32,7 @@ enum GlassesContent: Equatable {
         case .system: return "System video"
         case .web: return "Web pages"
         case .pattern: return "Test pattern"
+        case .home: return "Home screen"
         }
     }
 }
@@ -45,7 +46,26 @@ final class DisplayCoordinator: ObservableObject {
     @Published private(set) var measuredFPS = 0
     @Published private(set) var content = GlassesContent.mirror
     @Published var showVideo = true { didSet { refresh() } }
-    @Published var showWeb = false { didSet { refresh() } }
+    @Published var showWeb = false {
+        didSet {
+            if showWeb { leaveHome() }
+            refresh()
+        }
+    }
+    /// Our own home screen in front of the open page or video. It also shows when nothing is open.
+    @Published var showHome = false {
+        didSet {
+            if showHome { mirrorPhone = false }
+            refresh()
+        }
+    }
+    /// The iPhone's own screen in place of the home screen.
+    @Published var mirrorPhone = false { didSet { refresh() } }
+
+    func leaveHome() {
+        if showHome { showHome = false }
+        if mirrorPhone { mirrorPhone = false }
+    }
 
     /// Text held up on the glasses while web pages are shown.
     @Published var note = "" { didSet { relayout() } }
@@ -77,6 +97,7 @@ final class DisplayCoordinator: ObservableObject {
         self.scene = nil
         info = nil
         showWeb = false
+        leaveHome()
         refresh()
     }
 
@@ -97,10 +118,16 @@ final class DisplayCoordinator: ObservableObject {
             let player = PlayerEngine.shared
             if model.testPattern != 0 {
                 wanted = .pattern
+            } else if mirrorPhone {
+                wanted = .mirror
+            } else if showHome {
+                wanted = .home
             } else if showWeb {
                 wanted = .web
             } else if showVideo, player.video != nil {
                 wanted = model.needsRenderer && !player.isProtected ? .enhanced : .system
+            } else {
+                wanted = .home
             }
         }
         if wanted != content {
@@ -129,6 +156,8 @@ final class DisplayCoordinator: ObservableObject {
     func relayout() {
         controller?.view.setNeedsLayout()
     }
+
+    func freeze(_ web: UIView) { controller?.freeze(web) }
 
     func pointerMoved() { controller?.placePointer() }
 
@@ -165,6 +194,7 @@ final class ExternalViewController: UIViewController {
     private var renderer: VideoRenderer?
     private var metalView: MTKView?
     private var layerView: PlayerLayerUIView?
+    private var homeHost: UIHostingController<GlassesHomeView>?
     private let subtitleLabel: UILabel = {
         let label = UILabel()
         label.numberOfLines = 3
@@ -220,7 +250,20 @@ final class ExternalViewController: UIViewController {
             metalView = nil
             renderer = nil
             layerView = nil
+            homeHost?.willMove(toParent: nil)
+            homeHost?.removeFromParent()
+            homeHost = nil
             switch next {
+            case .home:
+                let host = UIHostingController(rootView: GlassesHomeView())
+                host.safeAreaRegions = []
+                host.view.backgroundColor = .black
+                addChild(host)
+                container.addSubview(host.view)
+                host.didMove(toParent: self)
+                homeHost = host
+                view.addSubview(container)
+                view.addSubview(cursorView)
             case .enhanced, .pattern:
                 let renderer = VideoRenderer(role: .glasses)
                 let metal = VideoRenderer.makeView(delegate: renderer)
@@ -275,7 +318,13 @@ final class ExternalViewController: UIViewController {
         statusLabel.frame = CGRect(x: 0, y: surface.height * 0.02, width: surface.width, height: surface.height * 0.04)
         if content == .system { layoutSystemVideo(surface) }
         if content == .web { layoutWeb(surface) }
-        rim.frame = view.bounds
+        if content == .home {
+            container.frame = screenArea
+            homeHost?.view.frame = container.bounds
+            placePointer()
+        }
+        // The fade follows the picture's own border, also when the screen is made smaller.
+        rim.frame = content == .web || content == .home || content == .system ? container.frame : screenArea
         rim.width = CGFloat(AppModel.shared.lens.fade)
         view.bringSubviewToFront(rim)
     }
@@ -288,8 +337,16 @@ final class ExternalViewController: UIViewController {
         layerView?.frame = layout.picture.offsetBy(dx: -layout.screen.minX, dy: -layout.screen.minY)
     }
 
+    /// Leaves a still picture of the page where it was.
+    func freeze(_ web: UIView) {
+        guard web.superview === container, let still = web.snapshotView(afterScreenUpdates: false) else { return }
+        still.frame = web.frame
+        container.addSubview(still)
+    }
+
     private func layoutWeb(_ surface: CGSize) {
         let browser = BrowserModel.shared
+        guard browser.touch == nil else { return }   // the page is on the iPhone for a moment
         let screen = ScreenGeometry.layout(content: surface, surface: surface, settings: AppModel.shared.screen).screen
         container.frame = screen
         // In full-screen video only the active tab is shown, across the whole screen.
@@ -333,7 +390,7 @@ final class ExternalViewController: UIViewController {
 
     /// Moves only the pointer, without laying out the pages again. It fades when left alone.
     func placePointer() {
-        guard content == .web else { return }
+        guard content == .web || content == .home else { return }
         let browser = BrowserModel.shared
         let height = max(view.bounds.height / 1080, 0.5) * 24 * browser.pointerSize
         cursorView.show(style: browser.pointerStyle, kind: browser.pointerKind)

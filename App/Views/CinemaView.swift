@@ -23,6 +23,7 @@ extension MediaKind {
 struct CinemaView: View {
     @ObservedObject private var store = IPTVStore.shared
     @ObservedObject private var player = PlayerEngine.shared
+    @ObservedObject private var display = DisplayCoordinator.shared
     @State private var showingPlayer = false
 
     var body: some View {
@@ -50,6 +51,13 @@ struct CinemaView: View {
                     Spacer(minLength: 0)
                 }
                 .contentShape(Rectangle())
+            }
+            if display.info != nil {
+                Button {
+                    display.showHome = true
+                    AppModel.shared.tab = .home
+                } label: { Image(systemName: "house.fill") }
+                    .accessibilityLabel(Text("Home screen on the glasses"))
             }
             Button { player.togglePlay() } label: { Image(systemName: player.isPlaying ? "pause.fill" : "play.fill") }
                 .accessibilityLabel(Text("Play or pause"))

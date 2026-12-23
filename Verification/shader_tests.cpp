@@ -395,6 +395,12 @@ int main() {
         Image bent = render(pic, p, 128, 72);
         expect(near(bent.at(64, 36).r, pic.at(64, 36).r) && near(bent.at(90, 36).r, pic.at(90, 36).r), "middle is untouched");
         expect(bent.at(118, 36).r > pic.at(118, 36).r + 0.005f && bent.at(9, 36).r < pic.at(9, 36).r - 0.005f, "sides are pulled in");
+        Image white(128, 72);
+        for (auto &pixel : white.px) pixel = (float4){1, 1, 1, 1};
+        p.lensEdge = 0;
+        p.blueRadial = -3;
+        Image less = render(white, p, 128, 72);
+        expect(less.at(127, 36).b == 0 && less.at(127, 36).g > 0.9f && less.at(64, 36).b > 0.9f, "blue ends inside the border");
         expect(bent.at(127, 0).r == 0, "corners outside the picture are black");
     }
     std::printf("%d of %d shader checks passed\n", checks - failures, checks);

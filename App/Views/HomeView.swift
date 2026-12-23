@@ -14,15 +14,18 @@ struct HomeView: View {
     @State private var showingBrowser = false
     @State private var showingApps = false
 
-    private var onGlasses: Bool { display.content == .web }
+    private var onGlasses: Bool { display.content == .web || display.content == .home }
 
     var body: some View {
         VStack(spacing: 14) {
             header
             if onGlasses {
-                AddressBar { browser.load($0) }.padding(.horizontal, 16)
-                WindowStrip()
-                RemotePanel()
+                AddressBar { text in
+                    if display.content == .web { browser.load(text) } else if let url = AddressResolver.resolve(text) { visit(url) }
+                }
+                .padding(.horizontal, 16)
+                if display.content == .web { WindowStrip() }
+                RemotePanel(controlsPages: display.content == .web)
             } else {
                 AppGrid(open: visit)
             }
@@ -30,6 +33,7 @@ struct HomeView: View {
         .padding(.top, 6)
         .padding(.bottom, onGlasses ? 10 : 0)
         .background(Theme.background)
+        .overlay { if let touch = browser.touch { RealTouchView(touch: touch) } }
         .fullScreenCover(isPresented: $showingBrowser) { BrowserView() }
         .sheet(isPresented: $showingApps) {
             AppGrid { url in
@@ -67,13 +71,18 @@ struct HomeView: View {
             Spacer()
             if onGlasses {
                 round("square.grid.2x2.fill", "Apps") { showingApps = true }
+            }
+            if display.content == .web {
                 // Pages move to the iPhone for signing in; the glasses mirror it meanwhile.
                 round("hand.tap.fill", "Touch the page on the iPhone") {
                     display.showWeb = false
+                    display.mirrorPhone = true
                     showingBrowser = true
                 }
                 round("slider.horizontal.3", "Settings") { browser.showingSettings = true }
-                round("xmark", "Stop showing on the glasses") { display.showWeb = false }
+            }
+            if display.info != nil, display.content != .home {
+                round("house.fill", "Home screen on the glasses") { display.showHome = true }
             }
         }
         .padding(.horizontal, 20)

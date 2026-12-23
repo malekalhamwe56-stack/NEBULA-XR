@@ -251,6 +251,7 @@ final class AppModel: ObservableObject {
 
     func videoOpened(_ video: LibraryVideo) {
         adjustments = video.adjustments ?? defaults
+        DisplayCoordinator.shared.leaveHome()
     }
 
     private func scheduleSave() {
@@ -355,6 +356,13 @@ final class AppModel: ObservableObject {
         values[.sharpness] = values.sharpness + detail * 0.8
         values[.clarity] = values.clarity + detail * 0.18
         return values
+    }
+
+    /// The lens throws blue further out than the other colours, which leaves a blue line around bright
+    /// pictures. Drawing blue a little further in brings it back, and a thin fade hides what is left.
+    func removeBlueEdge(_ level: Float) {
+        correction.blueRadial = level
+        if level != 0, lens.fade == 0 { lens.fade = 0.012 }
     }
 
     func reportUpscale(_ text: String) {

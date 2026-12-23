@@ -114,6 +114,7 @@
     uniform float sharpness, clarity, vignette, grain, halation, time, divider, scale; uniform int compare;
     uniform float lensEdge, lensStart, lensRed, lensBlue, lensWidth; uniform vec2 lensCentre, lensBox;
     vec3 at(vec2 p) { return texture(src, p).rgb; }
+    bool outside(vec2 p) { return p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0; }
     vec3 ring(vec2 p, vec2 r) { vec2 d = r * 0.7071;
       return (at(p + vec2(r.x, 0.0)) + at(p - vec2(r.x, 0.0)) + at(p + vec2(0.0, r.y)) + at(p - vec2(0.0, r.y))
         + at(p + d) + at(p - d) + at(p + vec2(d.x, -d.y)) + at(p + vec2(-d.x, d.y))) * 0.125; }
@@ -145,6 +146,9 @@
         c.r = clamp(c.r + at(p - shift * lensRed).r - here.r, 0.0, 1.0);
         c.b = clamp(c.b + at(p - shift * lensBlue).b - here.b, 0.0, 1.0); }
       if (hasLook) c = texture(look, c * (16.0 / 17.0) + 0.5 / 17.0).rgb;
+      // Past the picture's border there is no light of that colour.
+      if (lensRed != 0.0 && outside(p - q * 2.0 * lensRed / (lensWidth * lensBox))) c.r = 0.0;
+      if (lensBlue != 0.0 && outside(p - q * 2.0 * lensBlue / (lensWidth * lensBox))) c.b = 0.0;
       if (halation > 0.0) c += vec3(0.9, 0.35, 0.15) * max(luma(ring(p, far)) - 0.6, 0.0) * halation;
       if (vignette > 0.0) { vec2 v = p - 0.5; c *= 1.0 - 0.8 * vignette * smoothstep(0.15, 0.5, dot(v, v)); }
       if (grain > 0.0) { vec2 q = floor(p * size) + floor(time * 24.0) * vec2(17.0, 29.0);

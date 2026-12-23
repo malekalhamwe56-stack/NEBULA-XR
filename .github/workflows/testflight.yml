@@ -1,11 +1,12 @@
 name: Build, test and send to TestFlight
 
-# Every push builds and tests. Only `main` is uploaded to TestFlight, and only
+# Every push builds and tests. `main` is uploaded to TestFlight as NEBULA XR, and
+# `standalone` as NEBULA OS, a separate app that installs beside it. Both only
 # when ASC_KEY_P8, ASC_ISSUER_ID and APPLE_TEAM_ID are set.
 
 on:
   push:
-    branches: [main, dev, redesign]
+    branches: [main, dev, redesign, standalone]
     paths-ignore: ['**.md']
   workflow_dispatch:
 
@@ -21,9 +22,10 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 120
     env:
-      BUNDLE: com.malekalhamwe.nebulaxr
+      BUNDLE: ${{ github.ref == 'refs/heads/standalone' && 'com.malekalhamwe.nebulaos' || 'com.malekalhamwe.nebulaxr' }}
+      ICON: ${{ github.ref == 'refs/heads/standalone' && 'AppIconOS' || 'AppIcon' }}
       KEY_ID: ${{ secrets.ASC_KEY_ID || 'QU7F5384FV' }}
-      HAS_SIGNING: ${{ github.ref == 'refs/heads/main' && secrets.ASC_KEY_P8 != '' && secrets.APPLE_TEAM_ID != '' && secrets.ASC_ISSUER_ID != '' }}
+      HAS_SIGNING: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/standalone') && secrets.ASC_KEY_P8 != '' && secrets.APPLE_TEAM_ID != '' && secrets.ASC_ISSUER_ID != '' }}
 
     steps:
       - uses: actions/checkout@v4
@@ -91,6 +93,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/keys"
           printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey.p8"
 
+      - name: Name of the stand-alone edition
+        if: github.ref == 'refs/heads/standalone'
+        run: /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName NEBULA OS" Support/Info.plist
+
       - name: Archive (signed)
         if: env.HAS_SIGNING == 'true'
         timeout-minutes: 30
@@ -110,6 +116,7 @@ jobs:
             -authenticationKeyIssuerID "$ISSUER" \
             DEVELOPMENT_TEAM="$TEAM" \
             PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE" \
+            ASSETCATALOG_COMPILER_APPICON_NAME="$ICON" \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" > "$RUNNER_TEMP/archive.log" 2>&1; do
             if grep -qE "error: (.*No profiles|.*Signing|.*provisioning)" "$RUNNER_TEMP/archive.log" && ! grep -q "network connection was lost" "$RUNNER_TEMP/archive.log"; then
               grep -E "error:" "$RUNNER_TEMP/archive.log" | sort -u | head -30 | sed 's/^/::error::/'
@@ -149,7 +156,7 @@ jobs:
 
       - name: Not uploaded
         if: env.HAS_SIGNING != 'true'
-        run: echo "::notice::Not sent to TestFlight (not the main branch, or signing secrets are missing)."
+        run: echo "::notice::Not sent to TestFlight (not an upload branch, or signing secrets are missing)."
 
       - name: Remove key
         if: always()
@@ -157,7 +164,7 @@ jobs:
 
   # Apart from the build, so a stuck Simulator never holds up or fails a TestFlight upload.
   screens:
-    if: github.ref != 'refs/heads/main'
+    if: github.ref != 'refs/heads/main' && github.ref != 'refs/heads/standalone'
     runs-on: xcode-27
     timeout-minutes: 50
     steps:

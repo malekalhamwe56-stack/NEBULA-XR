@@ -190,16 +190,33 @@ struct BrowserView: View {
 struct RemotePanel: View {
     @ObservedObject private var browser = BrowserModel.shared
     @State private var dark = false
+    /// The home screen needs only the trackpad and the keyboard.
+    var controlsPages = true
 
     var body: some View {
         VStack(spacing: 12) {
             trackpad
+            if controlsPages { pageControls } else {
+                HStack(spacing: 8) {
+                    key("keyboard", "Keyboard") { browser.typing.toggle() }
+                    key("moon.fill", "Dark trackpad") { dark = true }
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .environment(\.layoutDirection, .leftToRight)
+        .fullScreenCover(isPresented: $dark) { DarkTrackpad() }
+    }
+
+    private var pageControls: some View {
+        VStack(spacing: 12) {
             HStack(spacing: 8) {
                 key("chevron.backward", "Back") { browser.goBack() }.disabled(!browser.canGoBack)
                 key("arrow.clockwise", "Reload") { browser.reload() }
                 key("keyboard", "Keyboard") { browser.typing.toggle() }
                 key("minus.magnifyingglass", "Zoom out") { browser.zoomBy(-0.1) }
                 key("plus.magnifyingglass", "Zoom in") { browser.zoomBy(0.1) }
+                key("hand.tap.fill", "Real touch") { browser.beginTouch() }
                 key("moon.fill", "Dark trackpad") { dark = true }
             }
             HStack(spacing: 8) {
@@ -227,9 +244,6 @@ struct RemotePanel: View {
             }
             .pickerStyle(.segmented)
         }
-        .padding(.horizontal, 16)
-        .environment(\.layoutDirection, .leftToRight)
-        .fullScreenCover(isPresented: $dark) { DarkTrackpad() }
     }
 
     private func key(_ symbol: String, _ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
@@ -271,6 +285,7 @@ private struct KeyFace: View {
 /// A black iPhone screen that still works as a trackpad.
 struct DarkTrackpad: View {
     @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var browser = BrowserModel.shared
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -283,6 +298,82 @@ struct DarkTrackpad: View {
         }
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
+        .onChange(of: browser.touch) { _, touch in if touch != nil { dismiss() } }
+    }
+}
+
+/// The page itself, magnified around the pointer, for one real touch.
+struct RealTouchView: View {
+    @ObservedObject private var browser = BrowserModel.shared
+    let touch: BrowserModel.Touch
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Text("Tap the button with your finger").font(.headline)
+            TouchHost(touch: touch)
+                .clipShape(RoundedRectangle(cornerRadius: 26))
+                .overlay(RoundedRectangle(cornerRadius: 26).strokeBorder(Theme.accent, lineWidth: 2))
+            Button("Cancel") { browser.endTouch() }.padding(.bottom, 8)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.background)
+    }
+}
+
+private struct TouchHost: UIViewRepresentable {
+    let touch: BrowserModel.Touch
+
+    func makeUIView(context: Context) -> TouchHostView { TouchHostView(touch: touch) }
+    func updateUIView(_ view: TouchHostView, context: Context) {}
+}
+
+private final class TouchHostView: UIView, UIGestureRecognizerDelegate {
+    private static let magnification: CGFloat = 0.8
+    private let touch: BrowserModel.Touch
+    private let web = BrowserModel.shared.current
+
+    init(touch: BrowserModel.Touch) {
+        self.touch = touch
+        super.init(frame: .zero)
+        clipsToBounds = true
+        backgroundColor = .black
+        addSubview(web)
+        // Only notices the tap; the page gets it as usual.
+        let tap = UITapGestureRecognizer(target: self, action: #selector(touched))
+        tap.cancelsTouchesInView = false
+        tap.delegate = self
+        addGestureRecognizer(tap)
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard web.superview === self else { return }
+        let scale = Self.magnification
+        web.transform = .identity
+        web.bounds = CGRect(origin: .zero, size: touch.size)
+        web.transform = CGAffineTransform(scaleX: scale, y: scale)
+        // The pointer's place comes to the middle, as far as the page reaches.
+        func centre(_ point: CGFloat, _ length: CGFloat, _ room: CGFloat) -> CGFloat {
+            let page = length * scale
+            guard page > room else { return room / 2 }
+            return min(max(room / 2 - point * scale, room - page), 0) + page / 2
+        }
+        web.center = CGPoint(x: centre(touch.point.x, touch.size.width, bounds.width),
+                             y: centre(touch.point.y, touch.size.height, bounds.height))
+    }
+
+    func gestureRecognizer(_ first: UIGestureRecognizer,
+                           shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+
+    @objc private func touched() {
+        // Gives the page a moment to react before it goes back.
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(600))
+            BrowserModel.shared.endTouch()
+        }
     }
 }
 
@@ -485,6 +576,7 @@ private struct BrowserQuickSettings: View {
             }
             Section {
                 LensPresetPicker()
+                BlueEdgePicker()
                 NavigationLink { LensFitView() } label: { Label("Adjust the lens edges", systemImage: "eyeglasses") }
             } header: {
                 Text("Lens edges")

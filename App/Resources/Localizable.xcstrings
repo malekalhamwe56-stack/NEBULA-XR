@@ -850,6 +850,22 @@
         }
       }
     },
+    "Choose an app on the right": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختر تطبيقًا من اليمين"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose an app on the right"
+          }
+        }
+      }
+    },
     "Cinema": {
       "localizations": {
         "ar": {
@@ -2546,6 +2562,54 @@
         }
       }
     },
+    "Home": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الرئيسية"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home"
+          }
+        }
+      }
+    },
+    "Home screen": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الشاشة الرئيسية"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home screen"
+          }
+        }
+      }
+    },
+    "Home screen on the glasses": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الشاشة الرئيسية على النظارة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home screen on the glasses"
+          }
+        }
+      }
+    },
     "Horizontal": {
       "localizations": {
         "ar": {
@@ -2686,6 +2750,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "IMAX-inspired"
+          }
+        }
+      }
+    },
+    "If the blue line gets wider, move the blue slider the other way. Web pages get only the thin soft edge.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إذا زاد عرض الخط الأزرق فحرّك شريط الأزرق بالاتجاه الآخر. صفحات الويب تحصل على الحافة الناعمة الرفيعة فقط."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If the blue line gets wider, move the blue slider the other way. Web pages get only the thin soft edge."
           }
         }
       }
@@ -3874,6 +3954,22 @@
         }
       }
     },
+    "Open pages": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الصفحات المفتوحة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open pages"
+          }
+        }
+      }
+    },
     "Open your copy of the same video in Cinema": {
       "localizations": {
         "ar": {
@@ -4386,6 +4482,22 @@
         }
       }
     },
+    "Real touch": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لمسة حقيقية"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Real touch"
+          }
+        }
+      }
+    },
     "Recentre": {
       "localizations": {
         "ar": {
@@ -4638,6 +4750,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Remove from favorites"
+          }
+        }
+      }
+    },
+    "Remove the blue edge": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إزالة الإطار الأزرق"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove the blue edge"
           }
         }
       }
@@ -5282,6 +5410,22 @@
         }
       }
     },
+    "Sign in to your IPTV on the iPhone": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سجّل الدخول إلى IPTV من الآيفون"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to your IPTV on the iPhone"
+          }
+        }
+      }
+    },
     "Sign out of IPTV": {
       "localizations": {
         "ar": {
@@ -5618,22 +5762,6 @@
         }
       }
     },
-    "Stop showing on the glasses": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إيقاف العرض على النظارة"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stop showing on the glasses"
-          }
-        }
-      }
-    },
     "Storage": {
       "localizations": {
         "ar": {
@@ -5806,6 +5934,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "System video"
+          }
+        }
+      }
+    },
+    "Tap the button with your finger": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المس الزر بإصبعك"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the button with your finger"
           }
         }
       }

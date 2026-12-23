@@ -88,7 +88,7 @@
       return p.el.closest('a[href],button,select,label,summary,[role=button],[role=link],[role=tab],[onclick]') ? 'link' : 'arrow';
     },
 
-    // Returns 'text' when a text box got the focus.
+    // Returns 'text' when a text box got the focus, and 'touch' when a real touch is needed.
     click: function (fx, fy) {
       const p = locate(fx, fy);
       if (!p.el) return 'none';
@@ -103,6 +103,8 @@
       fire(p.el, 'pointerup', p.x, p.y, 0);
       fire(p.el, 'mouseup', p.x, p.y, 0);
       fire(p.el, 'click', p.x, p.y, 0);
+      // Some buttons, such as YouTube's "skip", only accept a real finger.
+      if (p.el.closest('[class*="ytp-skip-ad"], [class*="ytp-ad-skip-button"]')) return 'touch';
       return editable(deepActive()) ? 'text' : 'ok';
     },
 

@@ -34,7 +34,7 @@ limit 420 xcrun simctl bootstatus "$udid" -b >/dev/null
 step "Installing"
 limit 240 xcrun simctl install "$udid" "$out/dd/Build/Products/Debug-iphonesimulator/NebulaXR.app"
 
-for shot in en:home ar:home ar:cinema ar:picture ar:tools; do
+for shot in en:home ar:home ar:cinema ar:picture ar:tools en:space ar:space; do
     lang="${shot%%:*}"
     tab="${shot##*:}"
     pid="$(limit 120 xcrun simctl launch --terminate-running-process "$udid" "$bundle" \

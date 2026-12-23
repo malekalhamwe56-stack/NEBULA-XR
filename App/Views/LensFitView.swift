@@ -1,15 +1,38 @@
 import NebulaCore
 import SwiftUI
 
+/// Ready-made strengths, shared by the iPhone's settings and the home screen on the glasses.
+struct EdgeLevel: Hashable {
+    let title: String
+    let value: Float
+
+    static let straighten = [EdgeLevel(title: "Off", value: 0), EdgeLevel(title: "Light", value: 0.04),
+                             EdgeLevel(title: "Medium", value: 0.08), EdgeLevel(title: "Strong", value: 0.13)]
+    static let blue = [EdgeLevel(title: "Off", value: 0), EdgeLevel(title: "Light", value: -2),
+                       EdgeLevel(title: "Medium", value: -4), EdgeLevel(title: "Strong", value: -7)]
+}
+
+struct BlueEdgePicker: View {
+    @ObservedObject private var model = AppModel.shared
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            Text("Remove the blue edge")
+            Picker("Remove the blue edge", selection: Binding(get: { model.correction.blueRadial },
+                                                              set: { model.removeBlueEdge($0) })) {
+                ForEach(EdgeLevel.blue, id: \.self) { Text(L($0.title)).tag($0.value) }
+            }
+            .pickerStyle(.segmented)
+        }
+    }
+}
+
 struct LensPresetPicker: View {
     @ObservedObject private var model = AppModel.shared
 
     var body: some View {
         Picker("Straighten the edges", selection: $model.lens.edge) {
-            Text("Off").tag(Float(0))
-            Text("Light").tag(Float(0.04))
-            Text("Medium").tag(Float(0.08))
-            Text("Strong").tag(Float(0.13))
+            ForEach(EdgeLevel.straighten, id: \.self) { Text(L($0.title)).tag($0.value) }
         }
         .pickerStyle(.segmented)
     }
@@ -53,12 +76,15 @@ struct LensFitView: View {
                 Text("The middle stays as it is. This works in the cinema and for web videos in full screen (F). iOS does not let apps bend whole web pages or protected videos.")
             }
             Section {
+                BlueEdgePicker()
                 slider("Red at edges", $model.correction.redRadial, ChannelCorrection.range,
                        String(format: "%.1f px", model.correction.redRadial))
                 slider("Blue at edges", $model.correction.blueRadial, ChannelCorrection.range,
                        String(format: "%.1f px", model.correction.blueRadial))
             } header: {
                 Text("Colour fringes at the edges")
+            } footer: {
+                Text("If the blue line gets wider, move the blue slider the other way. Web pages get only the thin soft edge.")
             }
             Section {
                 slider("Soft edges", $model.lens.fade, 0...0.2, percent(model.lens.fade))

@@ -11,6 +11,16 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "App/Resources/Localizable.xcstrings"
 
 AR = {
+    "Real touch": "لمسة حقيقية",
+    "Tap the button with your finger": "المس الزر بإصبعك",
+    "Home screen": "الشاشة الرئيسية",
+    "Home screen on the glasses": "الشاشة الرئيسية على النظارة",
+    "Open pages": "الصفحات المفتوحة",
+    "Home": "الرئيسية",
+    "Remove the blue edge": "إزالة الإطار الأزرق",
+    "Choose an app on the right": "اختر تطبيقًا من اليمين",
+    "Sign in to your IPTV on the iPhone": "سجّل الدخول إلى IPTV من الآيفون",
+    "If the blue line gets wider, move the blue slider the other way. Web pages get only the thin soft edge.": "إذا زاد عرض الخط الأزرق فحرّك شريط الأزرق بالاتجاه الآخر. صفحات الويب تحصل على الحافة الناعمة الرفيعة فقط.",
     "Straighten the edges": "تقويم الأطراف",
     "Light": "خفيف",
     "Medium": "متوسط",
@@ -85,7 +95,6 @@ AR = {
     "Sign out of IPTV": "تسجيل الخروج من IPTV",
     "Sign-in type": "طريقة الدخول",
     "Space": "المساحة",
-    "Stop showing on the glasses": "إيقاف العرض على النظارة",
     "Super resolution": "رفع الدقة",
     "Text to show on the glasses": "نص يظهر على النظارة",
     "The episodes could not be loaded": "تعذّر تحميل الحلقات",
@@ -458,7 +467,7 @@ sources = list((ROOT / "App").rglob("*.swift")) + [ROOT / "Core/Sources/NebulaCo
 found = set()
 # Shown as they are (language names) or sent to the language model, never translated.
 # The browser identification is technical.
-IGNORE = {"0", "F", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15", "1", "DepthAnythingV2SmallF16", "Deutsch", "English", "Español", "Français", "Italiano", "Nederlands", "Türkçe",
+IGNORE = {"0", "Claude", "F", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15", "1", "DepthAnythingV2SmallF16", "Deutsch", "English", "Español", "Français", "Italiano", "Nederlands", "Türkçe",
           "If you do not know something about the video, say so; never invent plot details.",
           "You are the assistant inside a video viewing app. Answer briefly. "}
 for path in sources:

@@ -305,6 +305,7 @@ final class BrowserModel: NSObject, ObservableObject {
     func setOnGlasses(_ value: Bool) {
         guard value != onGlasses else { return }
         onGlasses = value
+        if !value { endTouch() }
         if !value { videoFill = false }
         pushState()
     }
@@ -484,6 +485,9 @@ final class BrowserModel: NSObject, ObservableObject {
 
     // MARK: Pointer and keyboard
 
+    /// The home screen on the glasses, while it has the pointer and the keyboard.
+    private var home: GlassesHome? { DisplayCoordinator.shared.content == .home ? GlassesHome.shared : nil }
+
     /// The page under the pointer, and the pointer's place inside it.
     private func target() -> (id: UUID, point: CGPoint)? {
         if videoFill { return (state.selectedID, cursor) }
@@ -538,7 +542,9 @@ final class BrowserModel: NSObject, ObservableObject {
         let distance = hypot(dx, dy)
         let gain = CGFloat(pointerSpeed) * (0.8 + min(distance / 14, 1.6)) / 1000
         cursor = CGPoint(x: min(max(cursor.x + dx * gain, 0), 0.999), y: min(max(cursor.y + dy * gain * 1.6, 0), 0.999))
+        if let home { pointerKind = home.move(to: cursor) ? .link : .arrow }
         DisplayCoordinator.shared.pointerMoved()
+        guard home == nil else { return }
         guard Date().timeIntervalSince(lastHover) > 0.05, let target = target(), let web = views[target.id] else { return }
         lastHover = Date()
         point("move", target.point, in: web) { [weak self] answer in
@@ -552,16 +558,56 @@ final class BrowserModel: NSObject, ObservableObject {
     }
 
     func click() {
+        if let home {
+            _ = home.move(to: cursor)
+            home.click()
+            return
+        }
         guard let target = target() else { return }
         if target.id != state.selectedID { select(target.id) }
         DisplayCoordinator.shared.pointerMoved()
         point("click", target.point, in: view(for: target.id)) { [weak self] answer in
             if answer == "text" { self?.typing = true }
+            if answer == "touch" { self?.beginTouch() }
         }
+    }
+
+    // MARK: Real touch
+
+    /// While set, the page is on the iPhone at its glasses size, magnified around the pointer.
+    struct Touch: Equatable {
+        var size: CGSize
+        var point: CGPoint
+    }
+    @Published private(set) var touch: Touch?
+
+    /// Some buttons refuse the glasses' pointer because it is not a finger. This lends the page to the
+    /// iPhone for one touch, without changing its layout; the glasses hold the last picture meanwhile.
+    func beginTouch() {
+        guard touch == nil, DisplayCoordinator.shared.content == .web, let target = target() else { return }
+        if target.id != state.selectedID { select(target.id) }
+        let web = view(for: target.id)
+        let size = web.bounds.size
+        guard size.width > 0, size.height > 0 else { return }
+        typing = false
+        DisplayCoordinator.shared.freeze(web)
+        AppModel.shared.tab = .home
+        touch = Touch(size: size, point: CGPoint(x: target.point.x * size.width, y: target.point.y * size.height))
+    }
+
+    func endTouch() {
+        guard touch != nil else { return }
+        touch = nil
+        current.transform = .identity
+        DisplayCoordinator.shared.relayout()
     }
 
     /// Scrolls whatever is under the pointer, by points.
     func scroll(dx: CGFloat, dy: CGFloat) {
+        if let home {
+            home.scroll(dy)
+            return
+        }
         guard let target = target(), let web = views[target.id] else { return }
         point("scroll", target.point, extra: [Double(dx), Double(dy)], in: web) { _ in }
     }
@@ -575,6 +621,10 @@ final class BrowserModel: NSObject, ObservableObject {
     /// Types into the focused text box. With none focused the key is a shortcut:
     /// F (also the same key on an Arabic keyboard) is full-screen video, the rest go to the page.
     func type(_ text: String) {
+        if let home {
+            home.type(text)
+            return
+        }
         let web = current
         let isF = ["f", "F", "ب"].contains(text)
         input("type", [text, !isF], in: web) { [weak self] answer in
@@ -597,8 +647,13 @@ final class BrowserModel: NSObject, ObservableObject {
             }
         }
     }
-    func backspace() { toFocusedFrame("backspace") }
-    func enter() { toFocusedFrame("enter") }
+    func backspace() {
+        if let home { home.backspace() } else { toFocusedFrame("backspace") }
+    }
+
+    func enter() {
+        if let home { home.enter() } else { toFocusedFrame("enter") }
+    }
 
     func zoomBy(_ step: Double) {
         zoom = min(max(((zoom + step) * 20).rounded() / 20, 0.4), 3)

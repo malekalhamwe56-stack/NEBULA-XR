@@ -159,8 +159,13 @@ fragment float4 nx_fragment(NXVertexOut in [[stage_in]],
             red = nx_lookup(table, red, p.lutSize);
             blue = nx_lookup(table, blue, p.lutSize);
         }
-        c.r = red.r;
-        c.b = blue.b;
+        // Past the picture's border there is no light of that colour.
+        float2 redAt = uv - redShift * perPixel;
+        float2 blueAt = uv - blueShift * perPixel;
+        bool redOff = redAt.x < 0.0f || redAt.x > 1.0f || redAt.y < 0.0f || redAt.y > 1.0f;
+        bool blueOff = blueAt.x < 0.0f || blueAt.x > 1.0f || blueAt.y < 0.0f || blueAt.y > 1.0f;
+        c.r = redOff ? 0.0f : red.r;
+        c.b = blueOff ? 0.0f : blue.b;
     }
     if (p.halation > 0.0f) {
         float3 around = nx_ring(source, base, wide, tall);

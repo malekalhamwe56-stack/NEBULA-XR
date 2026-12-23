@@ -176,7 +176,7 @@ public struct LensFit: Codable, Equatable, Sendable {
 }
 
 public struct ChannelCorrection: Codable, Equatable, Sendable {
-    public static let range: ClosedRange<Float> = -6...6
+    public static let range: ClosedRange<Float> = -10...10
 
     public var redX: Float = 0
     public var redY: Float = 0
