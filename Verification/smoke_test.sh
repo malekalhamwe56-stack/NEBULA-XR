@@ -42,6 +42,8 @@ for shot in en:home ar:home ar:cinema ar:picture ar:tools; do
     sleep 10
     if ! kill -0 "$pid" 2>/dev/null; then
         echo "::error::The app stopped after launch ($tab, $lang)"
+        sleep 15   # the crash report is written a little later
+        python3 "$root/Verification/crash_summary.py" || true
         limit 60 xcrun simctl spawn "$udid" log show --last 1m --predicate 'process == "NebulaXR"' | tail -40
         exit 1
     fi
