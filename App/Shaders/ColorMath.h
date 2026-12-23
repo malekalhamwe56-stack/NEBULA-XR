@@ -148,6 +148,13 @@ static inline float2 nx_source_uv(float2 uv, NXParams p) {
     return s;
 }
 
+// How much further from the centre to read the picture, so a lens that bends its rim shows
+// straight lines. radius is in half screen widths; the middle, up to start, is untouched.
+static inline float nx_lens_scale(float radius, float edge, float start) {
+    float t = max(radius - start, 0.0f) / (1.147f - start);
+    return 1.0f + edge * t * t;
+}
+
 // Calibration patterns, drawn in exact display pixels around the lens centre.
 static inline float3 nx_pattern(float2 pixel, NXParams p) {
     float u = clamp((pixel.x - p.lensCenterX) / (p.lensHalfWidth * 2.0f) + 0.5f, 0.0f, 0.999f);
@@ -164,7 +171,8 @@ static inline float3 nx_pattern(float2 pixel, NXParams p) {
     }
     float dx = abs(floor(pixel.x) - floor(p.lensCenterX));
     float dy = abs(floor(pixel.y) - floor(p.lensCenterY));
-    bool onLine = dx - floor(dx / 80.0f) * 80.0f < 1.0f || dy - floor(dy / 80.0f) * 80.0f < 1.0f;
+    float thick = p.lensEdge != 0.0f ? 2.0f : 1.0f;   // bent one-pixel lines would break up
+    bool onLine = dx - floor(dx / 80.0f) * 80.0f < thick || dy - floor(dy / 80.0f) * 80.0f < thick;
     float value = onLine ? 1.0f : 0.0f;
     return NX_F3(value, value, value);
 }

@@ -379,6 +379,24 @@ int main() {
         expect(left.at(32, 4).r > pic.at(32, 4).r + 0.01f && right.at(32, 4).r < pic.at(32, 4).r - 0.01f, "near shifts per eye");
         expect(near(flat.at(32, 4).r, pic.at(32, 4).r), "far does not shift");
     }
+    {   // Rim correction: the middle is untouched, the sides move inwards by the same amount.
+        Image pic(128, 72);
+        for (int y = 0; y < 72; ++y)
+            for (int x = 0; x < 128; ++x) {
+                float v = x / 127.0f;
+                pic.at(x, y) = (float4){v, v, v, 1};
+            }
+        NXParams p = neutral(128, 72);
+        p.lensCenterX = 64;
+        p.lensCenterY = 36;
+        p.lensHalfWidth = 64;
+        p.lensStart = 0.55f;
+        p.lensEdge = 0.13f;
+        Image bent = render(pic, p, 128, 72);
+        expect(near(bent.at(64, 36).r, pic.at(64, 36).r) && near(bent.at(90, 36).r, pic.at(90, 36).r), "middle is untouched");
+        expect(bent.at(118, 36).r > pic.at(118, 36).r + 0.005f && bent.at(9, 36).r < pic.at(9, 36).r - 0.005f, "sides are pulled in");
+        expect(bent.at(127, 0).r == 0, "corners outside the picture are black");
+    }
     std::printf("%d of %d shader checks passed\n", checks - failures, checks);
     return failures == 0 ? 0 : 1;
 }

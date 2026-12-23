@@ -11,6 +11,22 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "App/Resources/Localizable.xcstrings"
 
 AR = {
+    "Straighten the edges": "تقويم الأطراف",
+    "Light": "خفيف",
+    "Medium": "متوسط",
+    "Strong": "قوي",
+    "Show a grid on the glasses": "إظهار شبكة على النظارة",
+    "First move the glasses on your nose until the edges are as sharp as they get. Then change the settings until the grid lines look straight.": "حرّك النظارة أولًا على أنفك حتى تصبح الأطراف أوضح ما يمكن، ثم غيّر الإعدادات حتى تبدو خطوط الشبكة مستقيمة.",
+    "Correction strength": "قوة التصحيح",
+    "Starts at": "يبدأ عند",
+    "The middle stays as it is. This works in the cinema and for web videos in full screen (F). iOS does not let apps bend whole web pages or protected videos.": "يبقى الوسط كما هو. يعمل هذا في السينما وفي فيديوهات المواقع بملء الشاشة (F). لا يسمح iOS للتطبيقات بتقويم صفحات الويب كاملة أو الفيديوهات المحمية.",
+    "Colour fringes at the edges": "هالات الألوان عند الأطراف",
+    "Soft edges": "أطراف ناعمة",
+    "Keep everything in the sharp middle": "إبقاء كل شيء في الوسط الواضح",
+    "For everything, web pages too": "لكل شيء، وصفحات الويب أيضًا",
+    "Reset the lens edges": "إعادة ضبط أطراف العدسة",
+    "Lens edges": "أطراف العدسة",
+    "Adjust the lens edges": "ضبط أطراف العدسة",
     "Account": "الحساب",
     "Add to favorites": "إضافة إلى المفضلة",
     "All": "الكل",
@@ -442,7 +458,7 @@ sources = list((ROOT / "App").rglob("*.swift")) + [ROOT / "Core/Sources/NebulaCo
 found = set()
 # Shown as they are (language names) or sent to the language model, never translated.
 # The browser identification is technical.
-IGNORE = {"0", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15", "1", "DepthAnythingV2SmallF16", "Deutsch", "English", "Español", "Français", "Italiano", "Nederlands", "Türkçe",
+IGNORE = {"0", "F", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15", "1", "DepthAnythingV2SmallF16", "Deutsch", "English", "Español", "Français", "Italiano", "Nederlands", "Türkçe",
           "If you do not know something about the video, say so; never invent plot details.",
           "You are the assistant inside a video viewing app. Answer briefly. "}
 for path in sources:

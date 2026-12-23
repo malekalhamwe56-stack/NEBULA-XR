@@ -73,6 +73,7 @@ final class AppModel: ObservableObject {
         var convert3D: Float?
         var superResolution: Bool?
         var detail: Float?
+        var lens: LensFit?
     }
 
     @Published var tab = AppTab.home
@@ -118,6 +119,13 @@ final class AppModel: ObservableObject {
         }
     }
     @Published var correction = ChannelCorrection() { didSet { scheduleSave() } }
+    /// Straightens and softens what the lenses do near their rim.
+    @Published var lens = LensFit() {
+        didSet {
+            scheduleSave()
+            DisplayCoordinator.shared.relayout()
+        }
+    }
     @Published var grade = ColorGrade() { didSet { gradeChanged() } }
     @Published var lutAmount: Float = 1 { didSet { gradeChanged() } }
     @Published private(set) var lutName: String?
@@ -165,6 +173,7 @@ final class AppModel: ObservableObject {
         _convert3D = Published(initialValue: saved.convert3D ?? 0)
         _superResolution = Published(initialValue: saved.superResolution ?? true)
         _detail = Published(initialValue: saved.detail ?? 0.6)
+        _lens = Published(initialValue: (saved.lens ?? LensFit()).repaired)
         _breakReminders = Published(initialValue: saved.breakReminders ?? false)
     }
 
@@ -254,7 +263,7 @@ final class AppModel: ObservableObject {
                            grade: grade, lutName: lutName, lutAmount: lutAmount, space: space,
                            sound: sound, spatialAudio: spatialAudio, hud: hud,
                            breakReminders: breakReminders, convert3D: convert3D,
-                           superResolution: superResolution, detail: detail), "settings.json")
+                           superResolution: superResolution, detail: detail, lens: lens), "settings.json")
     }
 
     // MARK: Profiles
@@ -388,6 +397,8 @@ final class AppModel: ObservableObject {
         }
         p.curvature = Float(screen.curvature)
         p.ambient = Float(screen.ambient)
+        p.lensEdge = lens.edge
+        p.lensStart = lens.start
         p.redX = correction.redX
         p.redY = correction.redY
         p.blueX = correction.blueX

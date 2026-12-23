@@ -160,6 +160,7 @@ final class ExternalViewController: UIViewController {
     private let cursorView = PointerView(frame: .zero)
     private var fade: Task<Void, Never>?
     private let noteLabel = UILabel()
+    private let rim = RimFadeView()
     private var content = GlassesContent.mirror
     private var renderer: VideoRenderer?
     private var metalView: MTKView?
@@ -244,6 +245,7 @@ final class ExternalViewController: UIViewController {
                 view.addSubview(subtitleLabel)
             }
         }
+        view.addSubview(rim)
         view.setNeedsLayout()
     }
 
@@ -273,6 +275,9 @@ final class ExternalViewController: UIViewController {
         statusLabel.frame = CGRect(x: 0, y: surface.height * 0.02, width: surface.width, height: surface.height * 0.04)
         if content == .system { layoutSystemVideo(surface) }
         if content == .web { layoutWeb(surface) }
+        rim.frame = view.bounds
+        rim.width = CGFloat(AppModel.shared.lens.fade)
+        view.bringSubviewToFront(rim)
     }
 
     private func layoutSystemVideo(_ surface: CGSize) {
@@ -296,8 +301,8 @@ final class ExternalViewController: UIViewController {
             old.removeFromSuperview()
         }
         let gap: CGFloat = wanted.count > 1 ? 4 : 0
-        // At zoom 1 the whole screen is 1720 page points wide, like a normal computer screen.
-        let base = Double(surface.width) / 1720
+        // At zoom 1 the whole screen is 1920 page points wide, like a normal computer screen.
+        let base = Double(surface.width) / 1920
         for (index, web) in wanted.enumerated() where index < frames.count {
             if web.superview !== container { container.addSubview(web) }
             web.autoresizingMask = []
@@ -309,6 +314,9 @@ final class ExternalViewController: UIViewController {
             web.layer.borderWidth = active ? 2 : 0
             web.layer.borderColor = UIColor(Theme.accent).cgColor
         }
+
+        browser.placed(in: CGRect(x: screen.minX / surface.width, y: (screen.midY - surface.height / 2) / (surface.width / 2),
+                                  width: screen.width / surface.width, height: 0))
 
         dimView.frame = view.bounds
         dimView.backgroundColor = UIColor.black.withAlphaComponent(browser.dim)
@@ -340,6 +348,41 @@ final class ExternalViewController: UIViewController {
             guard !Task.isCancelled else { return }
             UIView.animate(withDuration: 0.3) { self?.cursorView.alpha = 0 }
         }
+    }
+}
+
+/// Fades the outer edges to black, where the lenses blur and smear the most.
+final class RimFadeView: UIView {
+    /// Fraction of the screen's width that fades at each side.
+    var width: CGFloat = 0 { didSet { setNeedsLayout() } }
+    private let sides = (0..<4).map { _ in CAGradientLayer() }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        let ends = [(CGPoint(x: 0, y: 0.5), CGPoint(x: 1, y: 0.5)), (CGPoint(x: 1, y: 0.5), CGPoint(x: 0, y: 0.5)),
+                    (CGPoint(x: 0.5, y: 0), CGPoint(x: 0.5, y: 1)), (CGPoint(x: 0.5, y: 1), CGPoint(x: 0.5, y: 0))]
+        for (side, end) in zip(sides, ends) {
+            side.colors = [UIColor.black.cgColor, UIColor.clear.cgColor]
+            side.startPoint = end.0
+            side.endPoint = end.1
+            layer.addSublayer(side)
+        }
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        isHidden = width <= 0
+        let w = bounds.width * width, h = w / 2
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        sides[0].frame = CGRect(x: 0, y: 0, width: w, height: bounds.height)
+        sides[1].frame = CGRect(x: bounds.width - w, y: 0, width: w, height: bounds.height)
+        sides[2].frame = CGRect(x: 0, y: 0, width: bounds.width, height: h)
+        sides[3].frame = CGRect(x: 0, y: bounds.height - h, width: bounds.width, height: h)
+        CATransaction.commit()
     }
 }
 

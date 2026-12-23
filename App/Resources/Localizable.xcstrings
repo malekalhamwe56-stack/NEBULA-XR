@@ -210,6 +210,22 @@
         }
       }
     },
+    "Adjust the lens edges": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ضبط أطراف العدسة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjust the lens edges"
+          }
+        }
+      }
+    },
     "Adjustments": {
       "localizations": {
         "ar": {
@@ -1010,6 +1026,22 @@
         }
       }
     },
+    "Colour fringes at the edges": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هالات الألوان عند الأطراف"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colour fringes at the edges"
+          }
+        }
+      }
+    },
     "Colour grading": {
       "localizations": {
         "ar": {
@@ -1150,6 +1182,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Contrast"
+          }
+        }
+      }
+    },
+    "Correction strength": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قوة التصحيح"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Correction strength"
           }
         }
       }
@@ -1922,6 +1970,22 @@
         }
       }
     },
+    "First move the glasses on your nose until the edges are as sharp as they get. Then change the settings until the grid lines look straight.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حرّك النظارة أولًا على أنفك حتى تصبح الأطراف أوضح ما يمكن، ثم غيّر الإعدادات حتى تبدو خطوط الشبكة مستقيمة."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First move the glasses on your nose until the edges are as sharp as they get. Then change the settings until the grid lines look straight."
+          }
+        }
+      }
+    },
     "For 360° and 180° videos that are in your library.": {
       "localizations": {
         "ar": {
@@ -1934,6 +1998,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "For 360° and 180° videos that are in your library."
+          }
+        }
+      }
+    },
+    "For everything, web pages too": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لكل شيء، وصفحات الويب أيضًا"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For everything, web pages too"
           }
         }
       }
@@ -2754,6 +2834,22 @@
         }
       }
     },
+    "Keep everything in the sharp middle": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إبقاء كل شيء في الوسط الواضح"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep everything in the sharp middle"
+          }
+        }
+      }
+    },
     "Keyboard": {
       "localizations": {
         "ar": {
@@ -2834,6 +2930,22 @@
         }
       }
     },
+    "Lens edges": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أطراف العدسة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lens edges"
+          }
+        }
+      }
+    },
     "Library": {
       "localizations": {
         "ar": {
@@ -2862,6 +2974,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lift (shadows)"
+          }
+        }
+      }
+    },
+    "Light": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خفيف"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light"
           }
         }
       }
@@ -3102,6 +3230,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Measures each scene and nudges your settings gradually. It never changes protected video."
+          }
+        }
+      }
+    },
+    "Medium": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متوسط"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medium"
           }
         }
       }
@@ -4578,6 +4722,22 @@
         }
       }
     },
+    "Reset the lens edges": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعادة ضبط أطراف العدسة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset the lens edges"
+          }
+        }
+      }
+    },
     "Reset this curve": {
       "localizations": {
         "ar": {
@@ -5010,6 +5170,22 @@
         }
       }
     },
+    "Show a grid on the glasses": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إظهار شبكة على النظارة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show a grid on the glasses"
+          }
+        }
+      }
+    },
     "Show on glasses": {
       "localizations": {
         "ar": {
@@ -5150,6 +5326,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Smart features"
+          }
+        }
+      }
+    },
+    "Soft edges": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أطراف ناعمة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soft edges"
           }
         }
       }
@@ -5346,6 +5538,22 @@
         }
       }
     },
+    "Starts at": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يبدأ عند"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starts at"
+          }
+        }
+      }
+    },
     "Status line on the glasses": {
       "localizations": {
         "ar": {
@@ -5442,6 +5650,22 @@
         }
       }
     },
+    "Straighten the edges": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تقويم الأطراف"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Straighten the edges"
+          }
+        }
+      }
+    },
     "Strength": {
       "localizations": {
         "ar": {
@@ -5454,6 +5678,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Strength"
+          }
+        }
+      }
+    },
+    "Strong": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قوي"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strong"
           }
         }
       }
@@ -5774,6 +6014,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "The microphone is on only between Listen and Stop. Speech may be processed by Apple's servers for some languages."
+          }
+        }
+      }
+    },
+    "The middle stays as it is. This works in the cinema and for web videos in full screen (F). iOS does not let apps bend whole web pages or protected videos.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يبقى الوسط كما هو. يعمل هذا في السينما وفي فيديوهات المواقع بملء الشاشة (F). لا يسمح iOS للتطبيقات بتقويم صفحات الويب كاملة أو الفيديوهات المحمية."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The middle stays as it is. This works in the cinema and for web videos in full screen (F). iOS does not let apps bend whole web pages or protected videos."
           }
         }
       }

@@ -21,6 +21,14 @@ enum WebScript {
         var compare = 0
         var divider = 0.5
         var original = false
+        /// Rim correction for full-screen videos; see LensFit. Positions are in half screen widths.
+        var lensEdge: Float = 0
+        var lensStart: Float = 0.55
+        var lensRed: Float = 0
+        var lensBlue: Float = 0
+        var lensSpan = 1.0
+        var lensX = 0.0
+        var lensY = 0.0
     }
 
     static let page = load("page")

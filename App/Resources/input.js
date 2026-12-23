@@ -61,8 +61,9 @@
   }
 
   function key(el, type, k, code) {
+    const name = /^[a-z]$/i.test(k) ? 'Key' + k.toUpperCase() : /^[0-9]$/.test(k) ? 'Digit' + k : k === ' ' ? 'Space' : k;
     return el.dispatchEvent(new KeyboardEvent(type, {
-      key: k, code: k, keyCode: code, which: code, bubbles: true, cancelable: true, composed: true
+      key: k, code: name, keyCode: code, which: code, bubbles: true, cancelable: true, composed: true
     }));
   }
 
@@ -125,19 +126,28 @@
       return 'ok';
     },
 
-    type: function (text) {
+    // 'typed' into a text box, 'frame' when another site's frame has the focus, else 'free'.
+    // A free key is offered to the page as a shortcut when asked.
+    type: function (text, shortcut) {
       const el = deepActive();
-      if (!editable(el)) return false;
-      if (el.ownerDocument.execCommand('insertText', false, text)) return true;
+      if (el && el.tagName === 'IFRAME') return 'frame';
+      if (!editable(el)) {
+        if (shortcut && text.length === 1) {
+          const to = el || document.body, code = text.toUpperCase().charCodeAt(0);
+          key(to, 'keydown', text, code);
+          key(to, 'keyup', text, code);
+        }
+        return 'free';
+      }
+      if (el.ownerDocument.execCommand('insertText', false, text)) return 'typed';
       if ('value' in el) {
         const s = el.selectionStart == null ? el.value.length : el.selectionStart;
         const e = el.selectionEnd == null ? s : el.selectionEnd;
         el.value = el.value.slice(0, s) + text + el.value.slice(e);
         try { el.setSelectionRange(s + text.length, s + text.length); } catch (err) {}
         el.dispatchEvent(new InputEvent('input', { bubbles: true, data: text, inputType: 'insertText' }));
-        return true;
       }
-      return false;
+      return 'typed';
     },
 
     backspace: function () {

@@ -291,6 +291,7 @@ final class VideoRenderer: NSObject, MTKViewDelegate {
         let layout = ScreenGeometry.layout(content: content, surface: eyeSurface, settings: settings)
 
         var params = model.shaderParams()
+        if role == .phone { params.lensEdge = 0 }   // the iPhone's own screen has no lens
         params.stereo = Float(stereo.rawValue)
         params.rotation = Float(rotation)
         params.texelWidth = 1 / Float(texture.width)
@@ -382,6 +383,9 @@ final class VideoRenderer: NSObject, MTKViewDelegate {
             var eyeParams = params
             eyeParams.eye = Float(eye)
             let rect = CGRect(x: CGFloat(eye) * width, y: 0, width: width, height: surface.height)
+            eyeParams.lensCenterX = Float(rect.midX)
+            eyeParams.lensCenterY = Float(rect.midY)
+            eyeParams.lensHalfWidth = Float(width / 2)
             draw(encoder, rect: rect, clip: rect, surface: surface, params: eyeParams)
         }
     }

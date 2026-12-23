@@ -144,6 +144,37 @@ public struct ColorAdjustments: Codable, Equatable, Sendable {
 }
 
 /// Manual red/blue channel alignment, in display pixels (software compensation only).
+/// Correction for lenses that bend the picture near their rim. The middle is left untouched.
+public struct LensFit: Codable, Equatable, Sendable {
+    public static let edgeRange: ClosedRange<Float> = -0.06...0.2
+    public static let startRange: ClosedRange<Float> = 0.2...0.8
+    /// The distance from the centre to a 16:9 corner, in half screen widths.
+    static let corner: Float = 1.147
+
+    /// Above 0 pulls the rim inwards, for lenses that stretch it outwards.
+    public var edge: Float = 0
+    /// Where the correction begins: 0 is the centre and 1 the left and right edges.
+    public var start: Float = 0.55
+    /// Width of the fade to black at each side, as a fraction of the screen.
+    public var fade: Float = 0
+
+    public init() {}
+
+    public var repaired: LensFit {
+        var fit = self
+        fit.edge = edge.isFinite ? min(max(edge, Self.edgeRange.lowerBound), Self.edgeRange.upperBound) : 0
+        fit.start = start.isFinite ? min(max(start, Self.startRange.lowerBound), Self.startRange.upperBound) : 0.55
+        fit.fade = fade.isFinite ? min(max(fade, 0), 0.2) : 0
+        return fit
+    }
+
+    /// Same formula as nx_lens_scale in ColorMath.h and in page.js.
+    public func scale(at radius: Float) -> Float {
+        let t = max(radius - start, 0) / (Self.corner - start)
+        return 1 + edge * t * t
+    }
+}
+
 public struct ChannelCorrection: Codable, Equatable, Sendable {
     public static let range: ClosedRange<Float> = -6...6
 

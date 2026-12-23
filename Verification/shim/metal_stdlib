@@ -41,6 +41,9 @@ inline float3 max(float3 a, float3 b) { return (float3){max(a.x, b.x), max(a.y, 
 inline float3 clamp(float3 v, float3 lo, float3 hi) { return min(max(v, lo), hi); }
 inline float3 mix(float3 a, float3 b, float3 t) { return a + (b - a) * t; }
 
+inline float length(float2 v) { return sqrt(v.x * v.x + v.y * v.y); }
+inline void discard_fragment() {}   // the shader returns black right after it
+
 namespace filter { enum kind { linear, nearest }; }
 namespace address { enum kind { clamp_to_edge }; }
 struct sampler {

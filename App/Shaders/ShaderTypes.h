@@ -35,6 +35,7 @@ typedef struct NXParams {
     float ambient;         // glow strength for the surround pass
     float screenX, screenY, screenW, screenH;  // picture rectangle, in pixels of one eye's surface
     float depth3D;         // 0 off; otherwise strength of the 2D-to-3D shift, texture 2 holds depth
+    float lensEdge, lensStart;   // rim correction; lensEdge 0 is off
 } NXParams;
 
 // The room or sphere around the viewer.

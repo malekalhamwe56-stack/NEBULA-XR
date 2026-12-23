@@ -55,3 +55,30 @@ final class WebTableTests: XCTestCase {
         XCTAssertNotNil(table(ColorAdjustments(), grade))
     }
 }
+
+final class LensFitTests: XCTestCase {
+    func testMiddleIsUntouchedAndPictureNeverFolds() {
+        for edge in [LensFit.edgeRange.lowerBound, LensFit.edgeRange.upperBound] {
+            for start in [LensFit.startRange.lowerBound, 0.55, LensFit.startRange.upperBound] {
+                var fit = LensFit()
+                fit.edge = edge
+                fit.start = start
+                XCTAssertEqual(fit.scale(at: start * 0.99), 1)
+                var last: Float = 0
+                for step in 1...115 {
+                    let radius = Float(step) / 100
+                    XCTAssertGreaterThan(radius * fit.scale(at: radius), last)
+                    last = radius * fit.scale(at: radius)
+                }
+            }
+        }
+    }
+
+    func testBadValuesAreRepaired() {
+        var fit = LensFit()
+        fit.edge = 9
+        fit.start = .nan
+        XCTAssertEqual(fit.repaired.edge, LensFit.edgeRange.upperBound)
+        XCTAssertEqual(fit.repaired.start, 0.55)
+    }
+}

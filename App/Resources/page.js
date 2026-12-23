@@ -5,7 +5,8 @@
   if (window.__nx) return;
   const none = { external: false, fill: false, css: "", look: "", upscale: false, maxEdge: 1920,
     sharpness: 0, denoise: 0, deblock: 0, clarity: 0, vignette: 0, grain: 0, halation: 0,
-    compare: 0, divider: 0.5, original: false };
+    compare: 0, divider: 0.5, original: false,
+    lensEdge: 0, lensStart: 0.55, lensRed: 0, lensBlue: 0, lensSpan: 1, lensX: 0, lensY: 0 };
   const nx = window.__nx = { state: Object.assign({}, none, window.__nxInitial || {}) };
   const post = (m) => { try { webkit.messageHandlers.nebula.postMessage(m); } catch (e) {} };
   if (window !== window.top) post({ kind: "frame" });
@@ -111,12 +112,19 @@
   const finishSource = head + `
     uniform sampler2D plain; uniform sampler3D look; uniform bool hasLook;
     uniform float sharpness, clarity, vignette, grain, halation, time, divider, scale; uniform int compare;
+    uniform float lensEdge, lensStart, lensRed, lensBlue, lensWidth; uniform vec2 lensCentre, lensBox;
     vec3 at(vec2 p) { return texture(src, p).rgb; }
     vec3 ring(vec2 p, vec2 r) { vec2 d = r * 0.7071;
       return (at(p + vec2(r.x, 0.0)) + at(p - vec2(r.x, 0.0)) + at(p + vec2(0.0, r.y)) + at(p - vec2(0.0, r.y))
         + at(p + d) + at(p - d) + at(p + vec2(d.x, -d.y)) + at(p + vec2(-d.x, d.y))) * 0.125; }
     void main() {
       vec2 p = vec2(uv.x, 1.0 - uv.y), px = 1.0 / size;
+      // Rim correction, the same as in the cinema: q is the place on the glasses in half screen widths.
+      vec2 q = (p - 0.5) * lensBox + lensCentre;
+      if (lensEdge != 0.0) {
+        float t = max(length(q) - lensStart, 0.0) / (1.147 - lensStart);
+        q *= 1.0 + lensEdge * t * t; p = (q - lensCentre) / lensBox + 0.5;
+        if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) { o = vec4(0.0, 0.0, 0.0, 1.0); return; } }
       float side = compare == 2 ? p.y : p.x, span = compare == 2 ? size.y : size.x;
       if (compare == 3 || (compare > 0 && side < divider)) { o = vec4(texture(plain, p).rgb, 1.0); return; }
       if (compare > 0 && abs(side - divider) * span < 1.5) { o = vec4(1.0); return; }
@@ -132,6 +140,10 @@
         c = clamp(c, 0.0, 1.0); }
       vec2 far = vec2(0.012, 0.012 * size.x / size.y);
       if (clarity != 0.0) c = clamp(c + (luma(c) - luma(ring(p, far))) * 0.8 * clarity, 0.0, 1.0);
+      if (lensRed != 0.0 || lensBlue != 0.0) {
+        vec2 shift = q * 2.0 / (lensWidth * lensBox); vec3 here = at(p);
+        c.r = clamp(c.r + at(p - shift * lensRed).r - here.r, 0.0, 1.0);
+        c.b = clamp(c.b + at(p - shift * lensBlue).b - here.b, 0.0, 1.0); }
       if (hasLook) c = texture(look, c * (16.0 / 17.0) + 0.5 / 17.0).rgb;
       if (halation > 0.0) c += vec3(0.9, 0.35, 0.15) * max(luma(ring(p, far)) - 0.6, 0.0) * halation;
       if (vignette > 0.0) { vec2 v = p - 0.5; c *= 1.0 - 0.8 * vignette * smoothstep(0.15, 0.5, dot(v, v)); }
@@ -271,7 +283,13 @@
       gl.bindTexture(gl.TEXTURE_2D, this.input);
       gl.activeTexture(gl.TEXTURE2);
       gl.bindTexture(gl.TEXTURE_3D, this.table);
-      this.pass(2, current, null, outW, outH, { size: [outW, outH], plain: 1, look: 2, hasLook: s.look ? 1 : 0, scale,
+      // The picture's size on the glasses, in half screen widths, and the glasses' width in pixels.
+      const contain = Math.min(box.width / w, box.height / h), unit = 2 * s.lensSpan / Math.max(window.innerWidth, 1);
+      const lens = s.fill && s.external;
+      this.pass(2, current, null, outW, outH, {
+        lensBox: [w * contain * unit, h * contain * unit], lensCentre: [s.lensX, s.lensY],
+        lensWidth: window.innerWidth * (window.devicePixelRatio || 1) / Math.max(s.lensSpan, 0.1), lensStart: s.lensStart,
+        lensEdge: lens ? s.lensEdge : 0, lensRed: lens ? s.lensRed : 0, lensBlue: lens ? s.lensBlue : 0, size: [outW, outH], plain: 1, look: 2, hasLook: s.look ? 1 : 0, scale,
         sharpness: s.sharpness, clarity: s.clarity, vignette: s.vignette, grain: s.grain, halation: s.halation,
         time: (performance.now() / 1000) % 600, compare: s.original ? 3 : s.compare, divider: s.divider });
       this.canvas.style.visibility = "visible";
@@ -313,7 +331,8 @@
   const wanted = () => {
     const s = nx.state;
     return s.upscale || s.look || s.sharpness > 0 || s.denoise > 0 || s.deblock > 0 || s.clarity !== 0 ||
-      s.vignette > 0 || s.grain > 0 || s.halation > 0;
+      s.vignette > 0 || s.grain > 0 || s.halation > 0 ||
+      (s.fill && s.external && (s.lensEdge !== 0 || s.lensRed !== 0 || s.lensBlue !== 0));
   };
 
   const update = () => {

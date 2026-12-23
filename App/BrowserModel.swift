@@ -210,6 +210,15 @@ final class BrowserModel: NSObject, ObservableObject {
     private var pageState: WebScript.State {
         let model = AppModel.shared
         var state = WebScript.State(external: onGlasses, fill: videoFill)
+        if onGlasses && videoFill {
+            state.lensEdge = model.lens.edge
+            state.lensStart = model.lens.start
+            state.lensRed = model.correction.redRadial
+            state.lensBlue = model.correction.blueRadial
+            state.lensSpan = Double(webArea.width)
+            state.lensX = Double(webArea.midX * 2 - 1)
+            state.lensY = Double(webArea.midY)
+        }
         guard lookOnWeb && model.enhancementOn else { return state }
         let heat = ProcessInfo.processInfo.thermalState
         let values = model.picture(model.adjustments)
@@ -228,6 +237,37 @@ final class BrowserModel: NSObject, ObservableObject {
         state.divider = (model.divider * 1000).rounded() / 1000
         state.original = model.holdingOriginal
         return state
+    }
+
+    /// Where the pages are on the glasses, in screen widths; y is measured from the middle, in half widths.
+    private var webArea = CGRect(x: 0, y: 0, width: 1, height: 0)
+
+    func placed(in area: CGRect) {
+        guard area != webArea else { return }
+        webArea = area
+        pushState()
+    }
+
+    /// A page that ends up wider than its window would be cut off at one side, so it is scaled to fit.
+    /// Not when the person enlarged it on purpose.
+    func fit(_ web: WKWebView) {
+        let scroll = web.scrollView
+        guard onGlasses, zoom <= 1, scroll.bounds.width > 0,
+              scroll.contentSize.width > scroll.bounds.width * 1.01 else { return }
+        let wanted = max(scroll.zoomScale * scroll.bounds.width / scroll.contentSize.width, scroll.minimumZoomScale)
+        guard wanted < scroll.zoomScale * 0.995 else { return }
+        scroll.setZoomScale(wanted, animated: false)
+        scroll.contentOffset.x = 0
+    }
+
+    private func fitSoon(_ web: WKWebView) {
+        Task { @MainActor [weak self, weak web] in
+            for delay in [0.3, 1.5] {
+                try? await Task.sleep(for: .seconds(delay))
+                guard let self, let web else { return }
+                self.fit(web)
+            }
+        }
     }
 
     private var lastState: WebScript.State?
@@ -312,6 +352,7 @@ final class BrowserModel: NSObject, ObservableObject {
         guard let web = views[id] else { return }
         state.update(tab: id, url: web.url, title: web.title)
         if id == state.selectedID { refreshNavigation() }
+        if !web.isLoading { fitSoon(web) }
         if !web.isLoading, let url = web.url, let title = web.title, !title.isEmpty {
             state.recordVisit(url: url, title: title)
         }
@@ -460,7 +501,10 @@ final class BrowserModel: NSObject, ObservableObject {
         // Always gives back text; WebKit does not accept "undefined" here.
         let script = "(() => { const r = window.__nxInput ? window.__nxInput.\(function)(...\(list)) : ''; return typeof r === 'string' ? r : ''; })()"
         web.evaluateJavaScript(script, in: frame, in: .defaultClient) { result in
-            if case .success(let value) = result { reply?(value as? String ?? "") }
+            switch result {
+            case .success(let value): reply?(value as? String ?? "")
+            case .failure: reply?("")
+            }
         }
     }
 
@@ -528,7 +572,31 @@ final class BrowserModel: NSObject, ObservableObject {
         for frame in frames[ObjectIdentifier(current)] ?? [] { input(function, arguments, in: current, frame: frame) }
     }
 
-    func type(_ text: String) { toFocusedFrame("type", [text]) }
+    /// Types into the focused text box. With none focused the key is a shortcut:
+    /// F (also the same key on an Arabic keyboard) is full-screen video, the rest go to the page.
+    func type(_ text: String) {
+        let web = current
+        let isF = ["f", "F", "ب"].contains(text)
+        input("type", [text, !isF], in: web) { [weak self] answer in
+            guard let self else { return }
+            if answer == "free" {
+                if isF { self.videoFill.toggle() }
+                return
+            }
+            guard answer == "frame" else { return }
+            // The focus is inside another site's frame; only that frame answers "typed".
+            let inner = self.frames[ObjectIdentifier(web)] ?? []
+            var waiting = inner.count
+            var typed = false
+            for frame in inner {
+                self.input("type", [text, false], in: web, frame: frame) { answer in
+                    typed = typed || answer == "typed"
+                    waiting -= 1
+                    if waiting == 0, !typed, isF { self.videoFill.toggle() }
+                }
+            }
+        }
+    }
     func backspace() { toFocusedFrame("backspace") }
     func enter() { toFocusedFrame("enter") }
 

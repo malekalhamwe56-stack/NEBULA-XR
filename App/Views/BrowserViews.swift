@@ -215,7 +215,7 @@ struct RemotePanel: View {
                     KeyFace(symbol: "gauge.with.needle")
                 }
                 .accessibilityLabel(Text("Playback speed"))
-                key(browser.videoFill ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
+                key(browser.videoFill ? "arrow.down.right.and.arrow.up.left" : "f.square.fill",
                     "Full-screen video") { browser.videoFill.toggle() }
             }
             Picker("Layout", selection: Binding(get: { browser.state.layout }, set: { browser.setLayout($0) })) {
@@ -482,6 +482,12 @@ private struct BrowserQuickSettings: View {
                 slider("Dim", $browser.dim, 0...0.8)
                 Toggle("Desktop site", isOn: $browser.desktopSite)
                 Toggle("Block ads and trackers", isOn: $browser.blockAds)
+            }
+            Section {
+                LensPresetPicker()
+                NavigationLink { LensFitView() } label: { Label("Adjust the lens edges", systemImage: "eyeglasses") }
+            } header: {
+                Text("Lens edges")
             }
             Section("Pointer") {
                 Picker("Shape", selection: $browser.pointerStyle) {

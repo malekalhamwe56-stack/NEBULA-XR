@@ -29,6 +29,7 @@ struct MoreView: View {
                     Toggle("Remind me to rest my eyes", isOn: $model.breakReminders)
                 }
                 NavigationLink { StatusView() } label: { Label("Glasses and iPhone", systemImage: "gauge.with.dots.needle.33percent") }
+                NavigationLink { LensFitView() } label: { Label("Lens edges", systemImage: "eyeglasses") }
                 NavigationLink { StudioView() } label: { Label("XR Studio", systemImage: "eyeglasses") }
                 NavigationLink { FeatureStatusView() } label: { Label("Feature status", systemImage: "checklist") }
                 NavigationLink { SettingsView() } label: { Label("Settings", systemImage: "gearshape") }

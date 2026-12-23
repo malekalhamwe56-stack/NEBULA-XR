@@ -49,6 +49,13 @@ static float3 nx_lookup(texture3d<float> table, float3 c, float size) {
     return table.sample(linearSampler, at).rgb;
 }
 
+// How far, in display pixels, the rim correction moves the point that is read.
+static float2 nx_lens_move(float2 pixel, NXParams p) {
+    if (p.lensEdge == 0.0f) { return NX_F2(0.0f, 0.0f); }
+    float2 away = NX_F2(pixel.x - p.lensCenterX, pixel.y - p.lensCenterY);
+    return away * (nx_lens_scale(length(away) / p.lensHalfWidth, p.lensEdge, p.lensStart) - 1.0f);
+}
+
 fragment float4 nx_fragment(NXVertexOut in [[stage_in]],
                             texture2d<float> source [[texture(0)]],
                             texture3d<float> table [[texture(1)]],
@@ -57,6 +64,15 @@ fragment float4 nx_fragment(NXVertexOut in [[stage_in]],
     NXParams p = u;
     float2 uv = in.uv;
     float2 pixel = in.position.xy;
+    if (p.lensEdge != 0.0f) {
+        float2 moved = nx_lens_move(pixel, p);
+        pixel += moved;
+        uv += NX_F2(moved.x / p.viewportWidth, moved.y / p.viewportHeight);
+        if (p.pattern < 0.5f && (uv.x < 0.0f || uv.x > 1.0f || uv.y < 0.0f || uv.y > 1.0f)) {
+            discard_fragment();   // keeps the glow, or black, behind the picture
+            return NX_F4(0.0f, 0.0f, 0.0f, 1.0f);
+        }
+    }
 
     int mode = int(p.compareMode);
     if (mode == 1 && abs((uv.x - p.divider) * p.viewportWidth) < 1.0f) {
@@ -213,7 +229,8 @@ fragment float4 nx_theatre(NXVertexOut in [[stage_in]],
                            constant NXSpace &v [[buffer(1)]]) {
     NXParams p = u;
     NXSpace s = v;
-    float3 ray = nx_ray(in.uv, s);
+    float2 moved = nx_lens_move(in.position.xy, p);
+    float3 ray = nx_ray(in.uv + NX_F2(moved.x / p.viewportWidth, moved.y / p.viewportHeight), s);
 
     if (s.mode > 1.5f) {
         float2 uv = nx_sphere_uv(ray, s.mode > 2.5f ? 1.0f : 0.0f);
