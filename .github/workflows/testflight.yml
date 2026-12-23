@@ -75,19 +75,12 @@ jobs:
             echo "::warning::${line#$GITHUB_WORKSPACE/}"
           done
 
-      - name: Launch in the Simulator (English and Arabic)
-        if: github.ref != 'refs/heads/main'
-        timeout-minutes: 30
-        run: sh Verification/smoke_test.sh "$RUNNER_TEMP/shots"
-
       - name: Keep screenshots and logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: build-evidence
-          path: |
-            ${{ runner.temp }}/shots
-            ${{ runner.temp }}/build.log
+          path: ${{ runner.temp }}/build.log
           if-no-files-found: ignore
 
       - name: App Store Connect key
@@ -161,3 +154,23 @@ jobs:
       - name: Remove key
         if: always()
         run: rm -rf "$RUNNER_TEMP/keys"
+
+  # Apart from the build, so a stuck Simulator never holds up or fails a TestFlight upload.
+  screens:
+    if: github.ref != 'refs/heads/main'
+    runs-on: xcode-27
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Launch in the Simulator (English and Arabic)
+        timeout-minutes: 45
+        run: sh Verification/smoke_test.sh "$RUNNER_TEMP/shots"
+      - name: Keep screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: |
+            ${{ runner.temp }}/shots/*.png
+            ${{ runner.temp }}/shots/*.log
+          if-no-files-found: ignore
