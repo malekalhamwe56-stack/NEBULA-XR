@@ -32,6 +32,44 @@ final class DepthEstimator: @unchecked Sendable {
         }
     }
 
+    /// Depth for one small JPEG from a web page, at half the model's size. Nil when busy or not possible.
+    func estimate(jpeg: Data) async -> (values: Data, width: Int, height: Int)? {
+        guard let model, claim() else { return nil }
+        return await withCheckedContinuation { done in
+            queue.async {
+                defer { self.release() }
+                let request = VNCoreMLRequest(model: model)
+                request.imageCropAndScaleOption = .scaleFill
+                try? VNImageRequestHandler(data: jpeg).perform([request])
+                guard let result = (request.results?.first as? VNPixelBufferObservation)?.pixelBuffer,
+                      let map = Self.normalised(result) else {
+                    done.resume(returning: nil)
+                    return
+                }
+                let width = map.width / 2, height = map.height / 2
+                var small = Data(count: width * height)
+                for y in 0..<height {
+                    for x in 0..<width { small[y * width + x] = map.values[y * 2 * map.width + x * 2] }
+                }
+                done.resume(returning: (small, width, height))
+            }
+        }
+    }
+
+    private func claim() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        if busy { return false }
+        busy = true
+        return true
+    }
+
+    private func release() {
+        lock.lock()
+        busy = false
+        lock.unlock()
+    }
+
     func offer(_ buffer: CVPixelBuffer, time: Double) {
         guard let model else { return }
         lock.lock()

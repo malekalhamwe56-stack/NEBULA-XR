@@ -6,7 +6,10 @@
   const none = { external: false, fill: false, css: "", look: "", upscale: false, maxEdge: 1920,
     sharpness: 0, denoise: 0, deblock: 0, clarity: 0, vignette: 0, grain: 0, halation: 0,
     compare: 0, divider: 0.5, original: false,
-    lensEdge: 0, lensStart: 0.55, lensRed: 0, lensBlue: 0, lensSpan: 1, lensX: 0, lensY: 0 };
+    lensEdge: 0, lensStart: 0.55, lensRed: 0, lensBlue: 0, lensSpan: 1, lensX: 0, lensY: 0,
+    stereo: 0, stereoSize: 1, screenW: 1920, screenH: 1200 };
+  // Two pictures side by side, one per eye, for glasses in 3D mode.
+  const in3D = () => nx.state.stereo > 0 && nx.state.fill && nx.state.external;
   const nx = window.__nx = { state: Object.assign({}, none, window.__nxInitial || {}) };
   const post = (m) => { try { webkit.messageHandlers.nebula.postMessage(m); } catch (e) {} };
   if (window !== window.top) post({ kind: "frame" });
@@ -213,6 +216,35 @@
         c += (fract(sin(dot(mod(q, 4096.0), vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.14 * grain * (1.0 - 0.6 * luma(c)); }
       o = vec4(clamp(c, 0.0, 1.0), 1.0); }`;
 
+  // One picture per eye. Near things move apart one way and far things the other, by the estimated depth.
+  // A screen narrower than two eyes side by side is stretched by the glasses, so there it is drawn squeezed.
+  const stereoSource = head + `
+    uniform sampler2D depth; uniform bool hasDepth;
+    uniform float stereo, eyeAspect, content, room, lensEdge, lensStart, lensRed, lensBlue, lensWidth;
+    float near(vec2 p) { return texture(depth, clamp(p, 0.0, 1.0)).r - 0.35; }
+    vec2 place(vec2 q, vec2 box) { return q / box * 0.5 + 0.5; }
+    vec3 at(vec2 p) { return p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 ? vec3(0.0)
+      : texture(src, vec2(p.x, 1.0 - p.y)).rgb; }
+    void main() {
+      float eye = uv.x < 0.5 ? -1.0 : 1.0;
+      vec2 q = vec2(fract(uv.x * 2.0) * 2.0 - 1.0, (1.0 - 2.0 * uv.y) / eyeAspect);
+      float t = max(length(q) - lensStart, 0.0) / (1.147 - lensStart);
+      q *= 1.0 + lensEdge * t * t;
+      float wide = min(1.0, content / eyeAspect) * room;
+      vec2 box = vec2(wide, wide / content), p = place(q, box);
+      if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) { o = vec4(0.0, 0.0, 0.0, 1.0); return; }
+      vec2 move = vec2(0.0);
+      if (hasDepth) {
+        // Looks for the point that ends up here once it has moved.
+        float k = eye * stereo * 0.025;
+        move.x = near(p) * k; move.x = near(p + move) * k; move.x = near(p + move) * k; }
+      p.x = clamp(p.x + move.x, 0.0, 1.0);
+      vec3 c = at(p);
+      if (lensRed != 0.0 || lensBlue != 0.0) {
+        vec2 shift = q / box / lensWidth;
+        c.r = at(p - shift * lensRed).r; c.b = at(p - shift * lensBlue).b; }
+      o = vec4(c, 1.0); }`;
+
   class Enhancer {
     constructor(video) {
       this.video = video;
@@ -223,9 +255,12 @@
         { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "high-performance" });
       if (!gl) throw new Error("no webgl2");
       this.canvas.addEventListener("webglcontextlost", () => stop());
-      this.programs = [cleanSource, upscaleSource, finishSource].map((f) => this.program(f));
+      this.programs = [cleanSource, upscaleSource, finishSource, stereoSource].map((f) => this.program(f));
       this.input = this.texture(gl.LINEAR);
-      this.targets = [0, 1].map(() => ({ texture: this.texture(gl.LINEAR), buffer: gl.createFramebuffer(), w: 0, h: 0 }));
+      this.targets = [0, 1, 2].map(() => ({ texture: this.texture(gl.LINEAR), buffer: gl.createFramebuffer(), w: 0, h: 0 }));
+      this.depth = this.texture(gl.LINEAR);
+      this.hasDepth = false;
+      this.asked = 0;
       this.table = gl.createTexture();
       this.loadedLook = null;
       gl.bindVertexArray(gl.createVertexArray());
@@ -277,10 +312,32 @@
       for (const [k, v] of Object.entries(values)) {
         if (!names[k]) continue;
         if (Array.isArray(v)) gl.uniform2f(names[k], v[0], v[1]);
-        else if (k === "compare" || k === "hasLook" || k === "plain" || k === "look") gl.uniform1i(names[k], v);
+        else if (k === "compare" || k === "hasLook" || k === "plain" || k === "look" || k === "depth" || k === "hasDepth") gl.uniform1i(names[k], v);
         else gl.uniform1f(names[k], v);
       }
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    // A small copy goes to the app a few times a second; the iPhone estimates how near everything is.
+    askDepth() {
+      const now = performance.now(), v = this.video;
+      if (now - this.asked < (this.waiting ? 2000 : 120)) return;
+      if (!this.small) { this.small = document.createElement("canvas"); this.small.width = 384; this.small.height = 288; }
+      this.small.getContext("2d").drawImage(v, 0, 0, 384, 288);
+      this.asked = now;
+      this.waiting = true;
+      post({ kind: "depth", picture: this.small.toDataURL("image/jpeg", 0.7).slice(23) });
+    }
+    setDepth(text, w, h) {
+      const gl = this.gl, raw = atob(text), next = new Uint8Array(w * h);
+      if (raw.length !== next.length) return;
+      for (let i = 0; i < next.length; i++) next[i] = raw.charCodeAt(i);
+      this.waiting = false;
+      this.hasDepth = true;
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, this.depth);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, w, h, 0, gl.RED, gl.UNSIGNED_BYTE, next);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     }
     updateLook() {
       const s = nx.state, gl = this.gl;
@@ -323,14 +380,17 @@
       if (!w || !h || v.readyState < 2) return;
       const box = this.place();
       // Draw at the size it is shown, in real display pixels.
-      const shown = Math.min(box.width / w, box.height / h) * (window.devicePixelRatio || 1);
+      const two = in3D(), full = s.screenW / s.screenH > 2.4, eyeW = full ? s.screenW / 2 : s.screenW;
+      const shown = two ? Math.min(eyeW / w, s.screenH / h) * s.stereoSize
+        : Math.min(box.width / w, box.height / h) * (window.devicePixelRatio || 1);
       let scale = s.upscale ? Math.min(Math.max(shown, 1), 4) : 1;
       scale = Math.max(Math.min(scale, s.maxEdge / Math.max(w, h)), Math.min(1, s.maxEdge / Math.max(w, h)));
       const outW = Math.max(Math.round(w * scale), 2), outH = Math.max(Math.round(h * scale), 2);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, this.input);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v);
-      if (this.canvas.width !== outW || this.canvas.height !== outH) { this.canvas.width = outW; this.canvas.height = outH; }
+      const canW = two ? Math.min(s.screenW, 3840) : outW, canH = two ? Math.round(canW * s.screenH / s.screenW) : outH;
+      if (this.canvas.width !== canW || this.canvas.height !== canH) { this.canvas.width = canW; this.canvas.height = canH; }
       this.updateLook();
       let current = this.input;
       if (s.denoise > 0 || s.deblock > 0) {
@@ -347,13 +407,21 @@
       gl.bindTexture(gl.TEXTURE_3D, this.table);
       // The picture's size on the glasses, in half screen widths, and the glasses' width in pixels.
       const contain = Math.min(box.width / w, box.height / h), unit = 2 * s.lensSpan / Math.max(window.innerWidth, 1);
-      const lens = s.fill && s.external;
-      this.pass(2, current, null, outW, outH, {
+      const lens = s.fill && s.external && !two;
+      this.pass(2, current, two ? this.targets[2] : null, outW, outH, {
         lensBox: [w * contain * unit, h * contain * unit], lensCentre: [s.lensX, s.lensY],
         lensWidth: window.innerWidth * (window.devicePixelRatio || 1) / Math.max(s.lensSpan, 0.1), lensStart: s.lensStart,
         lensEdge: lens ? s.lensEdge : 0, lensRed: lens ? s.lensRed : 0, lensBlue: lens ? s.lensBlue : 0, size: [outW, outH], plain: 1, look: 2, hasLook: s.look ? 1 : 0, scale,
         sharpness: s.sharpness, clarity: s.clarity, vignette: s.vignette, grain: s.grain, halation: s.halation,
         time: (performance.now() / 1000) % 600, compare: s.original ? 3 : s.compare, divider: s.divider });
+      if (two) {
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, this.depth);
+        this.pass(3, this.targets[2].texture, null, canW, canH, { depth: 1, hasDepth: this.hasDepth ? 1 : 0,
+          stereo: s.stereo, eyeAspect: eyeW / s.screenH, content: w / h, room: s.stereoSize,
+          lensEdge: s.lensEdge, lensStart: s.lensStart, lensRed: s.lensRed, lensBlue: s.lensBlue, lensWidth: eyeW });
+        this.askDepth();
+      }
       this.canvas.style.visibility = "visible";
       report("gpu", w + "×" + h, outW + "×" + outH);
     }
@@ -393,7 +461,7 @@
   const wanted = () => {
     const s = nx.state;
     return s.upscale || s.look || s.sharpness > 0 || s.denoise > 0 || s.deblock > 0 || s.clarity !== 0 ||
-      s.vignette > 0 || s.grain > 0 || s.halation > 0 ||
+      s.vignette > 0 || s.grain > 0 || s.halation > 0 || in3D() ||
       (s.fill && s.external && (s.lensEdge !== 0 || s.lensRed !== 0 || s.lensBlue !== 0));
   };
 
@@ -498,10 +566,11 @@
   const fill = () => {
     const v = fillTarget();
     if (!v) { unmark(); return; }
-    if (!filled || filled.video !== v || !v.isConnected || !v.hasAttribute("data-nx")) {
-      const player = v.tagName === "VIDEO" ? playerOf(v) : null;
+    if (!filled || filled.video !== v || !v.isConnected || !v.hasAttribute("data-nx") || filled.two !== in3D()) {
+      // The site's own buttons cannot be drawn once per eye.
+      const player = v.tagName === "VIDEO" && !in3D() ? playerOf(v) : null;
       unmark();
-      filled = { video: v, player };
+      filled = { video: v, player, two: in3D() };
       v.setAttribute("data-nx", player ? "main" : "video");
       let inside = !!player;
       for (let e = parentOf(v); e && e !== document.documentElement; e = parentOf(e)) {
@@ -514,6 +583,8 @@
     const c = enhancer && enhancer.video === v ? enhancer.canvas : null;
     if (c) for (const name of ["--nx-x", "--nx-y"]) c.style.setProperty(name, v.style.getPropertyValue(name));
   };
+
+  nx.depth = (text, w, h) => { if (enhancer) enhancer.setDepth(text, w, h); };
 
   nx.set = (state) => {
     const was = nx.state.fill && !!filled;

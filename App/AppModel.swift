@@ -137,7 +137,24 @@ final class AppModel: ObservableObject {
     @Published var compare = CompareMode.off
     @Published var divider = 0.5
     @Published var holdingOriginal = false
-    @Published var glassesStereoOutput = false
+    /// The glasses are in 3D mode, so a picture is drawn for each eye.
+    @Published var glassesStereoOutput = false { didSet { DisplayCoordinator.shared.relayout() } }
+
+    /// The 3D button: fills the glasses with the video and draws it once per eye.
+    func toggle3D() {
+        let on = !glassesStereoOutput
+        if on {
+            if convert3D == 0 { convert3D = 0.6 }
+            if DisplayCoordinator.shared.content == .web {
+                BrowserModel.shared.videoFill = true
+            } else {
+                enhancementOn = true
+                if viewMode != .flat { setProjection(.flat) }
+            }
+        }
+        glassesStereoOutput = on
+        GlassesBar.shared.say(on ? .turnOn3D : .turnOff3D)
+    }
     @Published var testPattern = 0 { didSet { DisplayCoordinator.shared.refresh() } }
     @Published private(set) var profiles = ProfileLibrary()
     @Published private(set) var activeProfileID: String?

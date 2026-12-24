@@ -113,7 +113,7 @@ fragment float4 nx_fragment(NXVertexOut in [[stage_in]],
         // Near things (high values) shift towards the nose, far things away, a little per eye.
         float closeness = depth.sample(nx_depth_sampler(), nx_source_uv(uv, p)).r;
         float shift = (closeness - 0.35f) * p.depth3D * 0.025f;
-        uv.x += p.eye < 0.5f ? shift : -shift;
+        uv.x += p.eye < 0.5f ? -shift : shift;
     }
     float2 base = nx_source_uv(uv, p);
     base.x += p.shiftX;

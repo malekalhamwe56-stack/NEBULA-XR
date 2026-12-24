@@ -5,6 +5,10 @@ import SwiftUI
 struct GlassesBarView: View {
     @ObservedObject private var bar = GlassesBar.shared
     @ObservedObject private var display = DisplayCoordinator.shared
+    @ObservedObject private var browser = BrowserModel.shared
+    /// The copy for the other eye is only looked at.
+    var copy = false
+    private static let unused = SpotMap()
 
     var body: some View {
         GeometryReader { space in
@@ -12,12 +16,18 @@ struct GlassesBarView: View {
             ZStack(alignment: .top) {
                 Color.clear
                 if bar.visible {
+                    VStack(spacing: 10 * u) {
                     Group {
                         if display.content == .web { PageBar(u: u) } else { FilmBar(u: u) }
                     }
                     .padding(12 * u)
                     .background(Theme.card.opacity(0.95), in: Capsule())
                     .overlay(Capsule().strokeBorder(Color.white.opacity(0.16), lineWidth: 1.5))
+                        if display.content == .web, !browser.videoFill { PageRow(u: u) }
+                    }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+                        if !copy, space.size.width > 0 { bar.width = width / space.size.width }
+                    }
                     .padding(.top, 22 * u)
                     .transition(.move(edge: .top).combined(with: .opacity))
                 }
@@ -29,12 +39,29 @@ struct GlassesBarView: View {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
+            .overlay {
+                if let message = bar.message {
+                    Group {
+                        switch message {
+                        case .turnOn3D: Text("Now press the R1 button on the glasses twice for 3D mode")
+                        case .turnOff3D: Text("Press the R1 button on the glasses twice to go back to 2D")
+                        }
+                    }
+                    .font(.system(size: 34 * u, weight: .semibold))
+                    .padding(.horizontal, 36 * u)
+                    .padding(.vertical, 24 * u)
+                    .background(Theme.card.opacity(0.95), in: Capsule())
+                    .transition(.opacity)
+                }
+            }
             .animation(.easeOut(duration: 0.18), value: bar.visible)
             .animation(.easeOut(duration: 0.18), value: bar.dockVisible)
             .coordinateSpace(.named("screen"))
-            .onChange(of: space.size, initial: true) { _, size in bar.map.size = size }
+            .onChange(of: space.size, initial: true) { _, size in
+                if !copy { bar.map.size = size }
+            }
         }
-        .environment(\.spotMap, GlassesBar.shared.map)
+        .environment(\.spotMap, copy ? Self.unused : GlassesBar.shared.map)
         .environment(\.layoutDirection, .leftToRight)
         .environment(\.colorScheme, .dark)
         .foregroundStyle(.white)
@@ -55,6 +82,79 @@ private struct BarKey: View {
             .frame(width: 70 * u, height: 70 * u)
             .background(active ? Theme.accent : Theme.raised, in: Circle())
             .clickable(fixed: true, radius: 35 * u, action)
+            .accessibilityLabel(Text(title))
+    }
+}
+
+/// Three-D on and off, as letters.
+private struct ThreeDKey: View {
+    @ObservedObject private var model = AppModel.shared
+    let u: CGFloat
+
+    var body: some View {
+        Text(verbatim: "3D")
+            .font(.system(size: 25 * u, weight: .heavy))
+            .foregroundStyle(model.glassesStereoOutput ? Color.black : .white)
+            .frame(width: 70 * u, height: 70 * u)
+            .background(model.glassesStereoOutput ? Theme.accent : Theme.raised, in: Circle())
+            .clickable(fixed: true, radius: 35 * u) { model.toggle3D() }
+            .accessibilityLabel(Text("Turn the video into 3D"))
+    }
+}
+
+/// The open pages: go to one, close one, or open a new one.
+private struct PageRow: View {
+    @ObservedObject private var browser = BrowserModel.shared
+    let u: CGFloat
+    private static let most = 5
+
+    /// The pages around the one on screen, when there are too many for the row.
+    private var shown: [BrowserTab] {
+        let tabs = browser.state.tabs
+        guard tabs.count > Self.most else { return tabs }
+        let index = tabs.firstIndex { $0.id == browser.state.selectedID } ?? 0
+        let first = min(max(index - Self.most / 2, 0), tabs.count - Self.most)
+        return Array(tabs[first..<first + Self.most])
+    }
+
+    var body: some View {
+        HStack(spacing: 10 * u) {
+            if browser.state.tabs.count > 1 {
+                key("chevron.left", "Previous page") { browser.turnPage(-1) }
+            }
+            ForEach(shown) { tab in
+                let active = tab.id == browser.state.selectedID
+                HStack(spacing: 4 * u) {
+                    TabTitle(tab: tab)
+                        .font(.system(size: 21 * u, weight: active ? .bold : .medium))
+                        .frame(width: 170 * u, height: 58 * u)
+                        .padding(.leading, 14 * u)
+                        .clickable(fixed: true, grows: false, radius: 29 * u) { browser.select(tab.id) }
+                    Image(systemName: "xmark")
+                        .font(.system(size: 19 * u, weight: .bold))
+                        .frame(width: 54 * u, height: 58 * u)
+                        .clickable(fixed: true, grows: false, radius: 27 * u) { browser.closePage(tab.id) }
+                        .accessibilityLabel(Text("Close tab"))
+                }
+                .foregroundStyle(active ? Color.black : .white)
+                .background(active ? Theme.accent : Theme.raised, in: Capsule())
+            }
+            if browser.state.tabs.count > 1 {
+                key("chevron.right", "Next page") { browser.turnPage(1) }
+            }
+            key("plus", "New tab") { GlassesHome.shared.show(.start) }
+        }
+        .padding(10 * u)
+        .background(Theme.card.opacity(0.95), in: Capsule())
+        .overlay(Capsule().strokeBorder(Color.white.opacity(0.16), lineWidth: 1.5))
+    }
+
+    private func key(_ symbol: String, _ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 22 * u, weight: .semibold))
+            .frame(width: 58 * u, height: 58 * u)
+            .background(Theme.raised, in: Circle())
+            .clickable(fixed: true, radius: 29 * u, action)
             .accessibilityLabel(Text(title))
     }
 }
@@ -105,6 +205,7 @@ private struct PageBar: View {
             .background(Theme.raised, in: Capsule())
             .clickable(fixed: true, radius: 35 * u) { bar.nextSpeed() }
             .accessibilityLabel(Text("Playback speed"))
+        ThreeDKey(u: u)
         BarKey(symbol: "pip.enter", title: "Small floating window", u: u) { browser.floatVideo() }
         BarKey(symbol: browser.videoFill ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
                title: "Full-screen video", u: u, active: browser.videoFill) { browser.videoFill.toggle() }
@@ -152,6 +253,7 @@ private struct FilmBar: View {
             }
             Gap(u: u)
             BarKey(symbol: "wand.and.stars", title: "Enhancement", u: u, active: model.enhancementOn) { model.enhancementOn.toggle() }
+            ThreeDKey(u: u)
             BarKey(symbol: "rectangle.portrait.and.arrow.right", title: "Get ready to leave the app", u: u) { AwayMode.shared.begin() }
             BarKey(symbol: "xmark", title: "Close video", u: u) { player.close() }
         }

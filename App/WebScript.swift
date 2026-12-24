@@ -29,6 +29,11 @@ enum WebScript {
         var lensSpan = 1.0
         var lensX = 0.0
         var lensY = 0.0
+        /// Depth strength while the glasses are in 3D mode; 0 draws one ordinary picture.
+        var stereo: Float = 0
+        var stereoSize = 1.0
+        var screenW = 1920
+        var screenH = 1200
     }
 
     static let page = load("page")

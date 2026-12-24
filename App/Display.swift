@@ -70,6 +70,9 @@ final class DisplayCoordinator: ObservableObject {
     /// Text held up on the glasses while web pages are shown.
     @Published var note = "" { didSet { relayout() } }
 
+    /// Changing the glasses between 2D and 3D can look like unplugging them. The page comes back after it.
+    private var before: (time: Date, fill: Bool, stereo: Bool)?
+
     private weak var scene: UIWindowScene?
     private var window: UIWindow?
     private var controller: ExternalViewController?
@@ -89,7 +92,14 @@ final class DisplayCoordinator: ObservableObject {
         // Compensation would rescale the picture and blur 1:1 pixels.
         scene.screen.overscanCompensation = UIScreen.OverscanCompensation.none
         updateInfo()
+        let kept = before
+        before = nil
         refresh()
+        if let kept, Date().timeIntervalSince(kept.time) < 20 {
+            showWeb = true
+            if kept.fill { BrowserModel.shared.videoFill = true }
+            if kept.stereo { AppModel.shared.glassesStereoOutput = true }
+        }
     }
 
     func detach(_ scene: UIWindowScene) {
@@ -102,6 +112,8 @@ final class DisplayCoordinator: ObservableObject {
             controller = nil
             return
         }
+        before = content == .web
+            ? (time: Date(), fill: BrowserModel.shared.videoFill, stereo: AppModel.shared.glassesStereoOutput) : nil
         info = nil
         showWeb = false
         leaveHome()
@@ -218,6 +230,75 @@ final class ExternalViewController: UIViewController {
     private var metalView: MTKView?
     private var layerView: PlayerLayerUIView?
     private var barHost: UIHostingController<GlassesBarView>?
+    // The same things again for the right eye, while the glasses are in 3D mode.
+    private var secondBar: UIHostingController<GlassesBarView>?
+    private let secondCursor = PointerView(frame: .zero)
+    private let secondSubtitle = UILabel()
+
+    private var isStereo: Bool {
+        AppModel.shared.glassesStereoOutput
+            && (content == .enhanced || (content == .web && BrowserModel.shared.videoFill))
+    }
+
+    /// The screen as one eye sees it. Without a double-wide picture the glasses stretch each half.
+    private var eyeSize: CGSize {
+        let size = view.bounds.size
+        return size.width > size.height * 2.4 ? CGSize(width: size.width / 2, height: size.height) : size
+    }
+
+    /// Puts something where one eye sees it at the given place.
+    private func place(_ item: UIView, at frame: CGRect, eye: Int) {
+        let half = view.bounds.width / 2, squeeze = half / max(eyeSize.width, 1)
+        item.transform = .identity
+        item.frame = frame
+        item.center = CGPoint(x: CGFloat(eye) * half + frame.midX * squeeze, y: frame.midY)
+        item.transform = CGAffineTransform(scaleX: squeeze, y: 1)
+    }
+
+    /// Lays out what lies over a 3D picture, once per eye.
+    private func layoutStereo() {
+        let on = isStereo
+        [secondCursor, secondSubtitle].forEach { $0.isHidden = !on }
+        guard on, let first = barHost?.view else {
+            secondBar?.willMove(toParent: nil)
+            secondBar?.view.removeFromSuperview()
+            secondBar?.removeFromParent()
+            secondBar = nil
+            subtitleLabel.transform = .identity
+            barHost?.view.transform = .identity
+            cursorView.transform = .identity
+            return
+        }
+        if secondBar == nil {
+            let host = UIHostingController(rootView: GlassesBarView(copy: true))
+            host.safeAreaRegions = []
+            host.view.backgroundColor = .clear
+            host.view.isUserInteractionEnabled = false
+            addChild(host)
+            view.addSubview(host.view)
+            host.didMove(toParent: self)
+            secondBar = host
+        }
+        let size = eyeSize
+        for (eye, bar) in [first, secondBar?.view].enumerated() {
+            guard let bar else { continue }
+            place(bar, at: CGRect(origin: .zero, size: size), eye: eye)
+            view.bringSubviewToFront(bar)
+        }
+        if content == .enhanced {
+            secondSubtitle.numberOfLines = 3
+            secondSubtitle.textAlignment = .center
+            secondSubtitle.textColor = .white
+            secondSubtitle.text = subtitleLabel.text
+            for (eye, label) in [subtitleLabel, secondSubtitle].enumerated() {
+                if label.superview !== view { view.addSubview(label) }
+                label.font = .systemFont(ofSize: size.height * 0.05, weight: .semibold)
+                place(label, at: CGRect(x: size.width * 0.08, y: size.height * 0.8,
+                                        width: size.width * 0.84, height: size.height * 0.18), eye: eye)
+            }
+        }
+        placePointer()
+    }
     private var homeHost: UIHostingController<GlassesHomeView>?
     private let subtitleLabel: UILabel = {
         let label = UILabel()
@@ -250,6 +331,7 @@ final class ExternalViewController: UIViewController {
 
     func setSubtitle(_ text: String) {
         subtitleLabel.text = content == .enhanced || content == .system ? text : ""
+        secondSubtitle.text = subtitleLabel.text
     }
 
     override func viewDidLoad() {
@@ -280,6 +362,9 @@ final class ExternalViewController: UIViewController {
             barHost?.willMove(toParent: nil)
             barHost?.removeFromParent()
             barHost = nil
+            secondBar?.willMove(toParent: nil)
+            secondBar?.removeFromParent()
+            secondBar = nil
             GlassesBar.shared.hide()
             switch next {
             case .home:
@@ -337,6 +422,8 @@ final class ExternalViewController: UIViewController {
         DisplayCoordinator.shared.updateInfo()
         let surface = view.bounds.size
         guard surface.width > 0, surface.height > 0 else { return }
+        [subtitleLabel, cursorView].forEach { $0.transform = .identity }
+        barHost?.view.transform = .identity
 
         if let metalView, let screen = view.window?.windowScene?.screen {
             metalView.frame = view.bounds
@@ -373,6 +460,8 @@ final class ExternalViewController: UIViewController {
         rim.frame = content == .web || content == .home || content == .system ? container.frame : screenArea
         rim.width = CGFloat(AppModel.shared.lens.fade)
         view.bringSubviewToFront(rim)
+        rim.alpha = isStereo ? 0 : 1
+        layoutStereo()
     }
 
     private func layoutSystemVideo(_ surface: CGSize) {
@@ -393,7 +482,7 @@ final class ExternalViewController: UIViewController {
     private func layoutWeb(_ surface: CGSize) {
         let browser = BrowserModel.shared
         guard browser.touch == nil else { return }   // the page is on the iPhone for a moment
-        let screen = ScreenGeometry.layout(content: surface, surface: surface, settings: AppModel.shared.screen).screen
+        let screen = ScreenGeometry.layout(content: surface, surface: surface, settings: isStereo ? ScreenSettings() : AppModel.shared.screen).screen
         container.frame = screen
         // In full-screen video only the active tab is shown, across the whole screen.
         let panes = browser.videoFill ? [browser.state.selected] : browser.state.paneTabs()
@@ -440,16 +529,37 @@ final class ExternalViewController: UIViewController {
         let browser = BrowserModel.shared
         let height = max(view.bounds.height / 1080, 0.5) * 24 * browser.pointerSize
         cursorView.show(style: browser.pointerStyle, kind: browser.pointerKind)
+        if isStereo {
+            let size = eyeSize
+            let point = CGPoint(x: browser.cursor.x * size.width, y: browser.cursor.y * size.height)
+            secondCursor.show(style: browser.pointerStyle, kind: browser.pointerKind)
+            for (eye, cursor) in [cursorView, secondCursor].enumerated() {
+                if cursor.superview !== view { view.addSubview(cursor) }
+                place(cursor, at: cursor.frame(at: point, height: height), eye: eye)
+                view.bringSubviewToFront(cursor)
+            }
+            secondCursor.alpha = 1
+            fadePointer()
+            return
+        }
+        cursorView.transform = .identity
         let point = CGPoint(x: container.frame.minX + browser.cursor.x * container.frame.width,
                             y: container.frame.minY + browser.cursor.y * container.frame.height)
         cursorView.frame = cursorView.frame(at: point, height: height)
         view.bringSubviewToFront(cursorView)
+        fadePointer()
+    }
+
+    private func fadePointer() {
         cursorView.alpha = 1
         fade?.cancel()
         fade = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(4))
             guard !Task.isCancelled else { return }
-            UIView.animate(withDuration: 0.3) { self?.cursorView.alpha = 0 }
+            UIView.animate(withDuration: 0.3) {
+                self?.cursorView.alpha = 0
+                self?.secondCursor.alpha = 0
+            }
         }
     }
 }

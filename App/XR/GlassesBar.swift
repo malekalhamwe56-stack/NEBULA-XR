@@ -71,7 +71,23 @@ final class GlassesBar: ObservableObject {
 
     enum Video: String { case none, playing, paused }
 
+    /// Short words in the middle of the glasses.
+    enum Message { case turnOn3D, turnOff3D }
+    @Published private(set) var message: Message?
+    private var telling: Task<Void, Never>?
+
+    func say(_ next: Message) {
+        message = next
+        telling?.cancel()
+        telling = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(8))
+            if !Task.isCancelled { self?.message = nil }
+        }
+    }
+
     let map = SpotMap()
+    /// The bar's own width as part of the screen's, measured when it was last drawn.
+    var width: CGFloat = 0.5
     @Published private(set) var visible = false
     @Published private(set) var dockVisible = false
     /// The page's main video, asked from the page while the bar is up. Small adverts do not count.
@@ -79,7 +95,13 @@ final class GlassesBar: ObservableObject {
     @Published private(set) var speed = 1.0
 
     /// The bar's part of the screen's height, counted from the top.
-    private static let reach: CGFloat = 0.15
+    private var reach: CGFloat {
+        DisplayCoordinator.shared.content == .web && !BrowserModel.shared.videoFill ? 0.24 : 0.15
+    }
+
+    private func overControls(_ point: CGPoint, slack: CGFloat) -> Bool {
+        abs(point.x - 0.5) < width / 2 + slack
+    }
     private var hiding: Task<Void, Never>?
     private var dockHiding: Task<Void, Never>?
     private var asking: Task<Void, Never>?
@@ -90,12 +112,12 @@ final class GlassesBar: ObservableObject {
         return abs(point.x - 0.5) < width / 2
     }
 
-    private func onTop(_ point: CGPoint) -> Bool { visible && point.y < Self.reach }
+    private func onTop(_ point: CGPoint) -> Bool { visible && point.y < reach && overControls(point, slack: 0.02) }
     private func onDock(_ point: CGPoint) -> Bool { dockVisible && point.y > 0.86 && overDock(point, slack: 0.02) }
 
     /// Returns true while the pointer is on a bar, so that the page underneath gets nothing.
     func move(to point: CGPoint) -> Bool {
-        if !visible, point.y < 0.012 { show() }
+        if !visible, point.y < 0.012, overControls(point, slack: 0) { show() }
         if !dockVisible, point.y > 0.985, overDock(point, slack: 0) { dockVisible = true }
         guard visible || dockVisible else { return false }
         let top = onTop(point), bottom = onDock(point)

@@ -376,7 +376,8 @@ int main() {
         currentDepth = {64, 8, far.data()};
         Image flat = render(pic, p, 64, 8);
         currentDepth = {0, 0, nullptr};
-        expect(left.at(32, 4).r > pic.at(32, 4).r + 0.01f && right.at(32, 4).r < pic.at(32, 4).r - 0.01f, "near shifts per eye");
+        // The ramp gets brighter to the right. Near things lie further right for the left eye, so it sees a darker value here.
+        expect(left.at(32, 4).r < pic.at(32, 4).r - 0.01f && right.at(32, 4).r > pic.at(32, 4).r + 0.01f, "near shifts per eye");
         expect(near(flat.at(32, 4).r, pic.at(32, 4).r), "far does not shift");
     }
     {   // Rim correction: the middle is untouched, the sides move inwards by the same amount.

@@ -223,12 +223,16 @@ struct RemotePanel: View {
         ZStack {
             RoundedRectangle(cornerRadius: 26).fill(Theme.card)
                 .overlay(RoundedRectangle(cornerRadius: 26).strokeBorder(Theme.line))
-            Text("One finger moves and taps, two fingers scroll. Push the pointer to the top for the controls.")
+            Text("One finger moves and taps. Slide on the strip at the right to scroll, or tap its arrows for a whole screen.")
                 .font(.footnote)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.tertiary)
-                .padding()
-            Trackpad()
+                .padding(.leading, 20)
+                .padding(.trailing, 92)
+            HStack(spacing: 0) {
+                Trackpad()
+                ScrollStrip().frame(width: 72)
+            }
             KeyCatcher(isActive: $browser.typing).frame(width: 1, height: 1)
         }
         .frame(maxHeight: .infinity)
@@ -257,7 +261,12 @@ struct DarkTrackpad: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             Color.black.ignoresSafeArea()
-            Trackpad().ignoresSafeArea()
+            HStack(spacing: 0) {
+                Trackpad()
+                ScrollStrip(faint: true).frame(width: 72)
+            }
+            .ignoresSafeArea()
+            .environment(\.layoutDirection, .leftToRight)
             Button { dismiss() } label: {
                 Image(systemName: "sun.max").foregroundStyle(Color(white: 0.32)).padding(28)
             }
@@ -344,6 +353,91 @@ private final class TouchHostView: UIView, UIGestureRecognizerDelegate {
     }
 }
 
+/// Keeps a page rolling after the finger lets go, like on the iPhone itself.
+@MainActor
+final class Glide: NSObject {
+    static let shared = Glide()
+    private var link: CADisplayLink?
+    private var speed: CGFloat = 0   // page points per second
+    private static let slowdown: CGFloat = 2.6   // larger stops sooner
+
+    func start(speed: CGFloat) {
+        stop()
+        // The home screen turns whole pages, so there it does not roll.
+        guard abs(speed) > 120, DisplayCoordinator.shared.content == .web else { return }
+        self.speed = min(max(speed, -14_000), 14_000)
+        let link = CADisplayLink(target: self, selector: #selector(step))
+        link.add(to: .main, forMode: .common)
+        self.link = link
+    }
+
+    /// Rolls by about this far in all.
+    func roll(by distance: CGFloat) {
+        guard DisplayCoordinator.shared.content == .web else {
+            BrowserModel.shared.scroll(dx: 0, dy: distance)
+            return
+        }
+        start(speed: distance * Self.slowdown * 1.6)
+    }
+
+    func stop() {
+        link?.invalidate()
+        link = nil
+    }
+
+    @objc private func step(_ link: CADisplayLink) {
+        let time = CGFloat(link.targetTimestamp - link.timestamp)
+        BrowserModel.shared.scroll(dx: 0, dy: speed * time)
+        speed *= exp(-Self.slowdown * 1.6 * time)
+        if abs(speed) < 40 || DisplayCoordinator.shared.content != .web { stop() }
+    }
+}
+
+/// One finger scrolls here, at the right side of the trackpad. The arrows move a whole screen.
+struct ScrollStrip: View {
+    var faint = false
+    @State private var last: CGFloat?
+
+    var body: some View {
+        VStack {
+            arrow("chevron.up", "Up one screen", -1)
+            Spacer()
+            Image(systemName: "arrow.up.and.down").font(.title3).allowsHitTesting(false)
+            Spacer()
+            arrow("chevron.down", "Down one screen", 1)
+        }
+        .foregroundStyle(faint ? Color(white: 0.25) : Color.secondary)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(faint ? Color.clear : Theme.raised.opacity(0.7), in: RoundedRectangle(cornerRadius: 22))
+        .padding(faint ? 0 : 6)
+        .contentShape(Rectangle())
+        .simultaneousGesture(DragGesture(minimumDistance: 4)
+            .onChanged { drag in
+                Glide.shared.stop()
+                let moved = drag.translation.height - (last ?? 0)
+                last = drag.translation.height
+                // The page follows the finger, as on the iPhone, only further.
+                BrowserModel.shared.scroll(dx: 0, dy: -moved * 4)
+            }
+            .onEnded { drag in
+                last = nil
+                Glide.shared.start(speed: -drag.velocity.height * 4)
+            })
+    }
+
+    private func arrow(_ symbol: String, _ title: LocalizedStringKey, _ way: CGFloat) -> some View {
+        Button {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            Glide.shared.roll(by: way * 850)
+        } label: {
+            Image(systemName: symbol).font(.title2.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 72)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(title))
+    }
+}
+
 /// Works like a laptop trackpad: one finger moves the pointer, a tap clicks,
 /// and two fingers scroll the page.
 struct Trackpad: UIViewRepresentable {
@@ -376,6 +470,7 @@ struct Trackpad: UIViewRepresentable {
 
         @objc func move(_ recognizer: UIPanGestureRecognizer) {
             guard let view = recognizer.view else { return }
+            Glide.shared.stop()
             let delta = recognizer.translation(in: view)
             recognizer.setTranslation(.zero, in: view)
             BrowserModel.shared.moveCursor(dx: delta.x, dy: delta.y)
@@ -386,10 +481,12 @@ struct Trackpad: UIViewRepresentable {
             let delta = recognizer.translation(in: view)
             recognizer.setTranslation(.zero, in: view)
             // Natural scrolling: content follows the fingers.
-            BrowserModel.shared.scroll(dx: -delta.x * 2.5, dy: -delta.y * 2.5)
+            BrowserModel.shared.scroll(dx: -delta.x * 3.5, dy: -delta.y * 3.5)
+            if recognizer.state == .ended { Glide.shared.start(speed: -recognizer.velocity(in: view).y * 3.5) }
         }
 
         @objc func tap() {
+            Glide.shared.stop()
             haptic.impactOccurred()
             BrowserModel.shared.click()
         }

@@ -59,6 +59,11 @@ final class BrowserModel: NSObject, ObservableObject {
     /// The page's biggest video fills the screen.
     @Published var videoFill = false {
         didSet {
+            // Pages cannot be drawn once per eye, so 3D ends with the full-screen video.
+            if oldValue, !videoFill, onGlasses, AppModel.shared.glassesStereoOutput {
+                AppModel.shared.glassesStereoOutput = false
+                GlassesBar.shared.say(.turnOff3D)
+            }
             pushState()
             DisplayCoordinator.shared.relayout()
         }
@@ -215,6 +220,12 @@ final class BrowserModel: NSObject, ObservableObject {
             state.lensStart = model.lens.start
             state.lensRed = model.correction.redRadial
             state.lensBlue = model.correction.blueRadial
+            if model.glassesStereoOutput, let screen = DisplayCoordinator.shared.info {
+                state.stereo = max(model.convert3D, 0.01)
+                state.stereoSize = model.screen.size
+                state.screenW = screen.width
+                state.screenH = screen.height
+            }
             state.lensSpan = Double(webArea.width)
             state.lensX = Double(webArea.midX * 2 - 1)
             state.lensY = Double(webArea.midY)
@@ -313,6 +324,16 @@ final class BrowserModel: NSObject, ObservableObject {
     fileprivate func received(_ message: WKScriptMessage) {
         guard let body = message.body as? [String: Any], let kind = body["kind"] as? String else { return }
         switch kind {
+        case "depth":
+            guard AppModel.shared.glassesStereoOutput, videoFill, message.webView === views[state.selectedID],
+                  let web = message.webView, let text = body["picture"] as? String, text.count < 400_000,
+                  let picture = Data(base64Encoded: text) else { return }
+            let frame = message.frameInfo
+            Task { @MainActor in
+                guard let map = await DepthEstimator.shared.estimate(jpeg: picture) else { return }
+                let script = "window.__nx && window.__nx.depth('\(map.values.base64EncodedString())', \(map.width), \(map.height)); true"
+                web.evaluateJavaScript(script, in: frame, in: .page, completionHandler: nil)
+            }
         case "fill": videoFill = true
         case "unfill": videoFill = false
         case "frame":
@@ -420,6 +441,19 @@ final class BrowserModel: NSObject, ObservableObject {
         if id != state.selectedID && state.layout == .single { pauseSelected() }
         state.select(id)
         changed()
+    }
+
+    /// The open page before or after this one, round and round.
+    func turnPage(_ step: Int) {
+        let tabs = state.tabs
+        guard tabs.count > 1, let index = tabs.firstIndex(where: { $0.id == state.selectedID }) else { return }
+        select(tabs[(index + step + tabs.count) % tabs.count].id)
+    }
+
+    /// Closes a page from the glasses; after the last one the home screen comes.
+    func closePage(_ id: UUID) {
+        close(id)
+        if state.tabs.allSatisfy({ $0.url == nil }) { DisplayCoordinator.shared.showHome = true }
     }
 
     func close(_ id: UUID) {
@@ -599,6 +633,10 @@ final class BrowserModel: NSObject, ObservableObject {
             PlayerEngine.shared.togglePlay()
             return
         }
+        if content == .web, videoFill, AppModel.shared.glassesStereoOutput {
+            playPause()   // the page's own buttons are not shown in 3D
+            return
+        }
         guard content == .web, let target = target() else { return }
         if target.id != state.selectedID { select(target.id) }
         DisplayCoordinator.shared.pointerMoved()
@@ -644,7 +682,7 @@ final class BrowserModel: NSObject, ObservableObject {
             home.scroll(dy)
             return
         }
-        guard let target = target(), let web = views[target.id] else { return }
+        guard DisplayCoordinator.shared.content == .web, let target = target(), let web = views[target.id] else { return }
         point("scroll", target.point, extra: [Double(dx), Double(dy)], in: web) { _ in }
     }
 

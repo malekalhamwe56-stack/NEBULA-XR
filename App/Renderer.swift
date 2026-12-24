@@ -228,12 +228,12 @@ final class VideoRenderer: NSObject, MTKViewDelegate {
         let turned = PlayerEngine.shared.rotation % 2 != 0
         let upright = turned ? CGSize(width: source.height, height: source.width)
                              : CGSize(width: source.width, height: source.height)
-        let content = stereo.eyeSize(frame: upright)
+        let content = squeezed(stereo.eyeSize(frame: upright), surface)
         let layout = ScreenGeometry.layout(content: content,
                                            surface: CGSize(width: surface.width / CGFloat(eyeCount), height: surface.height),
                                            settings: role == .glasses ? model.screen : ScreenSettings())
         guard content.width > 0 else { return nil }
-        let scale = layout.picture.width / content.width
+        let scale = layout.picture.height / content.height
         let target = CGSize(width: CGFloat(source.width) * scale, height: CGFloat(source.height) * scale)
         let result = upscaler.enlarge(source, to: target, device: device, command: command)
         if reports {
@@ -249,6 +249,12 @@ final class VideoRenderer: NSObject, MTKViewDelegate {
         role == .glasses && AppModel.shared.glassesStereoOutput && AppModel.shared.convert3D > 0
             && AppModel.shared.enhancementOn && (PlayerEngine.shared.video?.stereo ?? .mono) == .mono
             && AppModel.shared.viewMode == .flat && DepthEstimator.shared.available
+    }
+
+    /// In 3D mode a screen that did not become twice as wide is stretched by the glasses, so the picture is drawn narrower.
+    private func squeezed(_ content: CGSize, _ surface: CGSize) -> CGSize {
+        guard eyeCount == 2, surface.width < surface.height * 2.4 else { return content }
+        return CGSize(width: content.width / 2, height: content.height)
     }
 
     private var eyeCount: Int {
@@ -285,7 +291,7 @@ final class VideoRenderer: NSObject, MTKViewDelegate {
         let upright = rotation % 2 == 0
             ? CGSize(width: texture.width, height: texture.height)
             : CGSize(width: texture.height, height: texture.width)
-        let content = stereo.eyeSize(frame: upright)
+        let content = model.viewMode == .flat ? squeezed(stereo.eyeSize(frame: upright), surface) : stereo.eyeSize(frame: upright)
         let eyeSurface = CGSize(width: surface.width / CGFloat(eyeCount), height: surface.height)
         let settings = role == .glasses ? model.screen : ScreenSettings()
         let layout = ScreenGeometry.layout(content: content, surface: eyeSurface, settings: settings)
