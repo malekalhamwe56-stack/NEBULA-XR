@@ -1,7 +1,7 @@
 name: Build, test and send to TestFlight
 
 # Every push builds and tests. `main` is uploaded to TestFlight as NEBULA XR, and
-# `standalone` as NEBULA OS, a separate app that installs beside it. Both only
+# `standalone` as NEBULA OS, in the place of the owner's old app XR Cinema. Both only
 # when ASC_KEY_P8, ASC_ISSUER_ID and APPLE_TEAM_ID are set.
 
 on:
@@ -22,13 +22,31 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 120
     env:
-      BUNDLE: ${{ github.ref == 'refs/heads/standalone' && 'com.malekalhamwe.nebulaos' || 'com.malekalhamwe.nebulaxr' }}
+      BUNDLE: com.malekalhamwe.nebulaxr
       ICON: ${{ github.ref == 'refs/heads/standalone' && 'AppIconOS' || 'AppIcon' }}
       KEY_ID: ${{ secrets.ASC_KEY_ID || 'QU7F5384FV' }}
       HAS_SIGNING: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/standalone') && secrets.ASC_KEY_P8 != '' && secrets.APPLE_TEAM_ID != '' && secrets.ASC_ISSUER_ID != '' }}
 
     steps:
       - uses: actions/checkout@v4
+
+      - name: App Store Connect key
+        if: env.HAS_SIGNING == 'true'
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey.p8"
+
+      - name: Find the app to upload over
+        if: github.ref == 'refs/heads/standalone' && env.HAS_SIGNING == 'true'
+        env:
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q pyjwt cryptography certifi
+          export SSL_CERT_FILE="$("$RUNNER_TEMP/venv/bin/python" -m certifi)"
+          "$RUNNER_TEMP/venv/bin/python" Verification/find_app.py "XR Cinema" "$RUNNER_TEMP/keys/AuthKey.p8" "$KEY_ID" "$ISSUER"
 
       - name: Toolchain
         run: |
@@ -85,14 +103,6 @@ jobs:
           path: ${{ runner.temp }}/build.log
           if-no-files-found: ignore
 
-      - name: App Store Connect key
-        if: env.HAS_SIGNING == 'true'
-        env:
-          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/keys"
-          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey.p8"
-
       - name: Name of the stand-alone edition
         if: github.ref == 'refs/heads/standalone'
         run: /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName NEBULA OS" Support/Info.plist
@@ -115,7 +125,8 @@ jobs:
             -authenticationKeyID "$KEY_ID" \
             -authenticationKeyIssuerID "$ISSUER" \
             DEVELOPMENT_TEAM="$TEAM" \
-            PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE" \
+            PRODUCT_BUNDLE_IDENTIFIER="${TARGET_BUNDLE:-$BUNDLE}" \
+            ${TARGET_VERSION:+MARKETING_VERSION="$TARGET_VERSION"} \
             ASSETCATALOG_COMPILER_APPICON_NAME="$ICON" \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" > "$RUNNER_TEMP/archive.log" 2>&1; do
             if grep -qE "error: (.*No profiles|.*Signing|.*provisioning)" "$RUNNER_TEMP/archive.log" && ! grep -q "network connection was lost" "$RUNNER_TEMP/archive.log"; then
