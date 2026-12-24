@@ -45,6 +45,8 @@
 	<string>Used for hand gestures while you turn them on, or if a website you open asks for it. Nothing is recorded.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Used only for Watch Together with friends on the same network.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>Follows the turn of your head with AirPods, so that the lens correction stays where the lens is.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Used only while you press Speak or Listen, or if a website you open asks for it.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

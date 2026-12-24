@@ -170,7 +170,7 @@ static inline float3 nx_side(float along, float far, float blend, float share, f
 // The way outwards at a place, and how many pixels red and blue move along it. The place is in half screen
 // widths from the middle, y downwards. Four triangles meet in the middle; each has its own amounts.
 static inline float4 nx_spread(float2 q, NXParams p) {
-    float dx = q.x - p.fringeX, dy = q.y - p.fringeY;
+    float dx = q.x - p.lensAtX - p.fringeX, dy = q.y - p.lensAtY - p.fringeY;
     float up = -dy / (0.625f + p.fringeY), right = dx / (1.0f - p.fringeX);
     float down = dy / (0.625f - p.fringeY), left = -dx / (1.0f + p.fringeX);
     float far = max(max(up, down), max(left, right));
@@ -181,6 +181,26 @@ static inline float4 nx_spread(float2 q, NXParams p) {
         + nx_side(down, far, p.fringeBlend, p.fringeMiddle, p.bottomBlueIn, p.bottomBlueEdge, p.bottomRedIn, p.bottomRedEdge, p.bottomMiddle)
         + nx_side(left, far, p.fringeBlend, p.fringeMiddle, p.leftBlueIn, p.leftBlueEdge, p.leftRedIn, p.leftRedEdge, p.leftMiddle);
     return NX_F4(dx / away, dy / away, sum.x / sum.z, sum.y / sum.z);
+}
+
+static inline float nx_step_between(float place, float first, float blend) {
+    float t = clamp((place - first - 0.5f) / max(blend, 0.01f) + 0.5f, 0.0f, 1.0f);
+    return t * t * (3.0f - 2.0f * t);
+}
+
+// What the 20 squares add: blue right and down, red right and down. They belong to the lens, so they
+// move with it, and fade out around its middle.
+static inline float4 nx_cells(float2 q, constant float4 *cells, NXParams p) {
+    float x = q.x - p.lensAtX, y = q.y - p.lensAtY;
+    float across = clamp((x + 1.0f) * 2.5f - 0.5f, 0.0f, 4.0f);
+    float down = clamp((y / 0.625f + 1.0f) * 2.0f - 0.5f, 0.0f, 3.0f);
+    float column = min(floor(across), 3.0f), row = min(floor(down), 2.0f);
+    float right = nx_step_between(across, column, p.cellBlend), below = nx_step_between(down, row, p.cellBlend);
+    int at = int(row) * 5 + int(column);
+    float4 upper = cells[at] * (1.0f - right) + cells[at + 1] * right;
+    float4 lower = cells[at + 5] * (1.0f - right) + cells[at + 6] * right;
+    float near = min(sqrt(x * x + y * y) / max(p.cellQuiet, 0.001f), 1.0f);
+    return (upper * (1.0f - below) + lower * below) * (near * near * (3.0f - 2.0f * near));
 }
 
 // How much of the colour correction counts at this brightness: bright things show fringes, dark ones do not.

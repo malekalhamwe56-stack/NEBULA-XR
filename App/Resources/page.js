@@ -6,12 +6,14 @@
   const none = { external: false, fill: false, css: "", look: "", upscale: false, maxEdge: 1920,
     sharpness: 0, denoise: 0, deblock: 0, clarity: 0, vignette: 0, grain: 0, halation: 0,
     compare: 0, divider: 0.5, original: false,
-    lensEdge: 0, lensStart: 0.55, fringe: [], lensSpan: 1, lensX: 0, lensY: 0,
+    lensEdge: 0, lensStart: 0.55, fringe: [], cells: [], lensSpan: 1, lensX: 0, lensY: 0,
     stereo: 0, stereoSize: 1, screenW: 1920, screenH: 1200 };
   // Colour correction for each side of the glasses.
-  const spreads = () => nx.state.fringe.length === 26 && nx.state.fringe.some((n, i) => i < 20 && i % 5 !== 4 && n !== 0);
-  const evenly = new Float32Array(26).fill(0.5);
-  const fringeNumbers = () => nx.state.fringe.length === 26 ? new Float32Array(nx.state.fringe) : evenly;
+  const spreads = () => nx.state.fringe.length === 31 && nx.state.fringe.some((n, i) => i < 20 && i % 5 !== 4 && n !== 0 || i === 30 && n !== 0);
+  const evenly = new Float32Array(31).fill(0.5);
+  const noCells = new Float32Array(80);
+  const cellNumbers = () => nx.state.cells.length === 80 ? new Float32Array(nx.state.cells) : noCells;
+  const fringeNumbers = () => nx.state.fringe.length === 31 ? new Float32Array(nx.state.fringe) : evenly;
   // Two pictures side by side, one per eye, for glasses in 3D mode.
   const in3D = () => nx.state.stereo > 0 && nx.state.fill && nx.state.external;
   const nx = window.__nx = { state: Object.assign({}, none, window.__nxInitial || {}) };
@@ -123,11 +125,12 @@
     precision highp float; precision highp sampler3D; in vec2 uv; out vec4 o;
     uniform sampler2D src; uniform vec2 size;
     // Five numbers for each triangle, top, right, bottom, left, then the blend, the centre, the share in the middle,
-    // the share on dark colours and the brightness that counts as bright.
-    uniform float fringe[26];
+    // the share on dark colours and the brightness that counts as bright, the middle of the lens,
+    // and the softness, the quiet part and the use of the 20 squares.
+    uniform float fringe[31];
     // The way outwards, and how far red and blue go along it. The same as nx_spread in ColorMath.h.
     vec4 spread(vec2 q) {
-      vec2 d = q - vec2(fringe[21], fringe[22]);
+      vec2 d = q - vec2(fringe[26], fringe[27]) - vec2(fringe[21], fringe[22]);
       float along[4] = float[4](-d.y / (0.625 + fringe[22]), d.x / (1.0 - fringe[21]),
         d.y / (0.625 - fringe[22]), -d.x / (1.0 + fringe[21]));
       float far = max(max(along[0], along[1]), max(along[2], along[3])), away = length(d), at = min(far, 1.0);
@@ -139,6 +142,21 @@
         vec2 inner = vec2(fringe[k + 2], fringe[k]), edge = vec2(fringe[k + 3], fringe[k + 1]);
         sum += vec3(at < middle ? mix(edge * fringe[23], inner, at / middle) : mix(inner, edge, (at - middle) / (1.0 - middle)), 1.0) * w; }
       return vec4(d / away, sum.xy / sum.z); }
+    // Blue right and down, red right and down, for each square. The same as nx_cells in ColorMath.h.
+    uniform vec4 cells[20];
+    float between(float place, float first) {
+      return smoothstep(0.0, 1.0, (place - first - 0.5) / max(fringe[28], 0.01) + 0.5); }
+    vec4 squares(vec2 q) {
+      vec2 at = q - vec2(fringe[26], fringe[27]);
+      float across = clamp((at.x + 1.0) * 2.5 - 0.5, 0.0, 4.0), down = clamp((at.y / 0.625 + 1.0) * 2.0 - 0.5, 0.0, 3.0);
+      float column = min(floor(across), 3.0), row = min(floor(down), 2.0), right = between(across, column);
+      int k = int(row) * 5 + int(column);
+      return mix(mix(cells[k], cells[k + 1], right), mix(cells[k + 5], cells[k + 6], right), between(down, row))
+        * smoothstep(0.0, max(fringe[29], 0.001), length(at)); }
+    // Where red and blue go, in display pixels.
+    void moves(vec2 q, out vec2 red, out vec2 blue) {
+      vec4 way = spread(q), more = fringe[30] > 0.5 ? squares(q) : vec4(0.0);
+      red = way.xy * way.z + more.zw; blue = way.xy * way.w + more.xy; }
     float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
     // The brightest thing within reach decides, so the dark side of a bright edge is corrected as well.
     float share(vec3 a, vec3 b, vec3 c, vec3 d, vec3 e) {
@@ -228,17 +246,17 @@
         c = clamp(c, 0.0, 1.0); }
       vec2 far = vec2(0.012, 0.012 * size.x / size.y);
       if (clarity != 0.0) c = clamp(c + (luma(c) - luma(ring(p, far))) * 0.8 * clarity, 0.0, 1.0);
-      vec4 way = spreads ? spread(q) : vec4(0.0); float red = way.z, blue = way.w;
-      float part = 0.0; vec2 one = way.xy * 2.0 / (lensWidth * lensBox);
-      if (red != 0.0 || blue != 0.0) {
+      vec2 red = vec2(0.0), blue = vec2(0.0); if (spreads) moves(q, red, blue);
+      float part = 0.0; vec2 one = 2.0 / (lensWidth * lensBox);
+      if (spreads) {
         vec3 here = at(p), r = at(p - one * red), b = at(p - one * blue);
         part = share(here, r, b, at(p + one * red), at(p + one * blue));
         c.r = clamp(c.r + (r.r - here.r) * part, 0.0, 1.0);
         c.b = clamp(c.b + (b.b - here.b) * part, 0.0, 1.0); }
       if (hasLook) c = texture(look, c * (16.0 / 17.0) + 0.5 / 17.0).rgb;
       // Past the picture's border there is no light of that colour.
-      if (red != 0.0 && outside(p - one * red)) c.r *= 1.0 - part;
-      if (blue != 0.0 && outside(p - one * blue)) c.b *= 1.0 - part;
+      if (spreads && outside(p - one * red)) c.r *= 1.0 - part;
+      if (spreads && outside(p - one * blue)) c.b *= 1.0 - part;
       if (halation > 0.0) c += vec3(0.9, 0.35, 0.15) * max(luma(ring(p, far)) - 0.6, 0.0) * halation;
       if (vignette > 0.0) { vec2 v = p - 0.5; c *= 1.0 - 0.8 * vignette * smoothstep(0.15, 0.5, dot(v, v)); }
       if (grain > 0.0) { vec2 q = floor(p * size) + floor(time * 24.0) * vec2(17.0, 29.0);
@@ -269,9 +287,9 @@
         move.x = near(p) * k; move.x = near(p + move) * k; move.x = near(p + move) * k; }
       p.x = clamp(p.x + move.x, 0.0, 1.0);
       vec3 c = at(p);
-      vec4 way = spreads ? spread(q) : vec4(0.0); float red = way.z, blue = way.w;
-      if (red != 0.0 || blue != 0.0) {
-        vec2 one = way.xy / box / lensWidth; vec3 r = at(p - one * red), b = at(p - one * blue);
+      vec2 red = vec2(0.0), blue = vec2(0.0); if (spreads) moves(q, red, blue);
+      if (spreads) {
+        vec2 one = 1.0 / box / lensWidth; vec3 r = at(p - one * red), b = at(p - one * blue);
         float part = share(c, r, b, at(p + one * red), at(p + one * blue));
         c.r = mix(c.r, r.r, part); c.b = mix(c.b, b.b, part); }
       o = vec4(c, 1.0); }`;
@@ -349,7 +367,8 @@
       gl.uniform1i(names.src, 0);
       for (const [k, v] of Object.entries(values)) {
         if (!names[k]) continue;
-        if (v instanceof Float32Array) gl.uniform1fv(names[k], v);
+        if (k === "cells[0]") gl.uniform4fv(names[k], v);
+        else if (v instanceof Float32Array) gl.uniform1fv(names[k], v);
         else if (Array.isArray(v)) gl.uniform2f(names[k], v[0], v[1]);
         else if (k === "compare" || k === "hasLook" || k === "spreads" || k === "plain" || k === "look" || k === "depth" || k === "hasDepth") gl.uniform1i(names[k], v);
         else gl.uniform1f(names[k], v);
@@ -495,7 +514,7 @@
       // A video inside a page is only a part of the glasses, so its own place counts.
       const midX = box.left + box.width / 2 - window.innerWidth / 2, midY = box.top + box.height / 2 - window.innerHeight / 2;
       this.pass(2, current, two ? this.targets[2] : null, outW, outH, {
-        lensBox: [w * contain * unit, h * contain * unit], spreads: lens && spreads() ? 1 : 0, "fringe[0]": fringeNumbers(),
+        lensBox: [w * contain * unit, h * contain * unit], spreads: lens && spreads() ? 1 : 0, "fringe[0]": fringeNumbers(), "cells[0]": cellNumbers(),
         lensCentre: [s.lensX + (s.fill ? 0 : midX * unit), s.lensY + (s.fill ? 0 : midY * unit)],
         lensWidth: window.innerWidth * (window.devicePixelRatio || 1) / Math.max(s.lensSpan, 0.1), lensStart: s.lensStart,
         lensEdge: lens && s.fill ? s.lensEdge : 0, size: [outW, outH], plain: 1, look: 2, hasLook: s.look ? 1 : 0, scale,
@@ -506,7 +525,7 @@
         gl.bindTexture(gl.TEXTURE_2D, this.depth);
         this.pass(3, this.targets[2].texture, null, canW, canH, { depth: 1, hasDepth: this.hasDepth ? 1 : 0,
           stereo: s.stereo, eyeAspect: eyeW / s.screenH, content: w / h, room: s.stereoSize,
-          spreads: spreads() ? 1 : 0, "fringe[0]": fringeNumbers(), lensEdge: s.lensEdge, lensStart: s.lensStart, lensWidth: eyeW });
+          spreads: spreads() ? 1 : 0, "fringe[0]": fringeNumbers(), "cells[0]": cellNumbers(), lensEdge: s.lensEdge, lensStart: s.lensStart, lensWidth: eyeW });
         this.askDepth();
       }
       this.canvas.style.visibility = "visible";
@@ -676,6 +695,14 @@
   };
 
   nx.depth = (text, w, h) => { if (enhancer) enhancer.setDepth(text, w, h); };
+
+  // The middle of the lens has moved over the picture. Often called, so it does nothing else.
+  nx.look = (x, y) => {
+    if (nx.state.fringe.length !== 31) return;
+    nx.state.fringe[26] = x;
+    nx.state.fringe[27] = y;
+    if (enhancer && enhancer.video.paused) enhancer.draw();
+  };
 
   nx.set = (state) => {
     const was = nx.state.fill && !!filled;

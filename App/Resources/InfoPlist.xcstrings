@@ -86,6 +86,23 @@
           }
         }
       }
+    },
+    "NSMotionUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follows the turn of your head with AirPods, so that the lens correction stays where the lens is."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لمتابعة حركة رأسك عبر AirPods حتى يبقى تصحيح العدسة في مكان العدسة."
+          }
+        }
+      }
     }
   }
 }

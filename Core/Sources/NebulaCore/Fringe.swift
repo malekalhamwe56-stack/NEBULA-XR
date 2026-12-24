@@ -28,6 +28,26 @@ public struct FringeSide: Codable, Equatable, Sendable {
     var numbers: [Float] { [blueInner, blueEdge, redInner, redEdge, middle] }
 }
 
+/// Colour correction for one of the 20 squares. Display pixels; right and down are above 0.
+public struct FringeCell: Codable, Equatable, Sendable {
+    public var blueX: Float = 0
+    public var blueY: Float = 0
+    public var redX: Float = 0
+    public var redY: Float = 0
+
+    public init(blueX: Float = 0, blueY: Float = 0, redX: Float = 0, redY: Float = 0) {
+        self.blueX = blueX
+        self.blueY = blueY
+        self.redX = redX
+        self.redY = redY
+    }
+
+    public var isOff: Bool { self == FringeCell() }
+    /// The same on the other half of the glasses, left and right changed over.
+    public var mirrored: FringeCell { FringeCell(blueX: 0 - blueX, blueY: blueY, redX: 0 - redX, redY: redY) }
+    var numbers: [Float] { [blueX, blueY, redX, redY] }
+}
+
 /// Moves red and blue so that the lens brings the colours together again.
 public struct ChannelCorrection: Codable, Equatable, Sendable {
     /// In the order of the picture on the settings page: 1 top, 2 right, 3 bottom, 4 left.
@@ -69,6 +89,19 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
     /// The brightness, 0...1, from which a colour is bright.
     public var brightFrom: Float = 0.6
 
+    /// Squares on top of the triangles, five in a row and four rows, from the top left.
+    public static let columns = 5
+    public static let rows = 4
+    public var cells = [FringeCell](repeating: FringeCell(), count: columns * rows)
+    /// How softly a square goes over into the ones beside it: 0 is a hard border.
+    public var cellBlend: Float = 0.7
+    /// Around the middle of the lens the squares fade out over this distance, in half screen widths.
+    public var quiet: Float = 0.15
+
+    /// Where the middle of the lens is on the picture right now, in half screen widths. Never saved.
+    public var offsetX: Float = 0
+    public var offsetY: Float = 0
+
     public init() {}
 
     /// Same formula as nx_bright in ColorMath.h and bright in page.js.
@@ -102,7 +135,7 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
         set { sides[side.rawValue] = newValue }
     }
 
-    private enum CodingKeys: String, CodingKey { case redX, redY, blueX, blueY, sides, blend, centreX, centreY, even, atEdge, atMiddle, onDark, brightFrom }
+    private enum CodingKeys: String, CodingKey { case redX, redY, blueX, blueY, sides, blend, centreX, centreY, even, atEdge, atMiddle, onDark, brightFrom, cells, cellBlend, quiet }
     private enum OldKeys: String, CodingKey { case redRadial, blueRadial, redInner, blueInner, top }
 
     public init(from decoder: Decoder) throws {
@@ -119,6 +152,11 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
         atMiddle = try saved.decodeIfPresent(Float.self, forKey: .atMiddle) ?? 0
         onDark = try saved.decodeIfPresent(Float.self, forKey: .onDark) ?? 0
         brightFrom = try saved.decodeIfPresent(Float.self, forKey: .brightFrom) ?? 0.6
+        cellBlend = try saved.decodeIfPresent(Float.self, forKey: .cellBlend) ?? 0.7
+        quiet = try saved.decodeIfPresent(Float.self, forKey: .quiet) ?? 0.15
+        if let all = try saved.decodeIfPresent([FringeCell].self, forKey: .cells), all.count == Self.columns * Self.rows {
+            cells = all
+        }
         if let four = try saved.decodeIfPresent([FringeSide].self, forKey: .sides), four.count == 4 {
             sides = four
             return
@@ -145,15 +183,44 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
     }
 
     /// Everything the shaders need: five numbers for each side, then the blend, the centre, the share in the
-    /// middle, the share on dark colours and the brightness that counts as bright.
+    /// middle, the share on dark colours, the brightness that counts as bright, the middle of the lens, and the
+    /// softness, the quiet part and the use of the squares.
     public var numbers: [Float] {
-        drawn.flatMap(\.numbers) + [blend, centreX, centreY, middleShare, onDark, max(brightFrom, 0.05)]
+        drawn.flatMap(\.numbers) + [blend, centreX, centreY, middleShare, onDark, max(brightFrom, 0.05),
+                                       offsetX, offsetY, cellBlend, max(quiet, 0.001), hasCells ? 1 : 0]
+    }
+    public static let numberCount = 31
+
+    public var hasCells: Bool { !cells.allSatisfy(\.isOff) }
+    /// Four numbers for each square: blue right and down, red right and down.
+    public var cellNumbers: [Float] { cells.flatMap(\.numbers) }
+
+    /// What the squares add at a place seen from the middle of the lens.
+    /// Same formula as nx_cells in ColorMath.h and squares in page.js.
+    public func squares(x: Float, y: Float) -> FringeCell {
+        guard hasCells else { return FringeCell() }
+        func part(_ at: Float, _ count: Int) -> (first: Int, share: Float) {
+            let place = min(max(at * Float(count) - 0.5, 0), Float(count - 1))
+            let first = min(Int(place), count - 2)
+            let t = min(max((place - Float(first) - 0.5) / max(cellBlend, 0.01) + 0.5, 0), 1)
+            return (first, t * t * (3 - 2 * t))
+        }
+        let across = part((x + 1) / 2, Self.columns), down = part((y / Self.height + 1) / 2, Self.rows)
+        let near = min((x * x + y * y).squareRoot() / max(quiet, 0.001), 1), outside = near * near * (3 - 2 * near)
+        var sum = [Float](repeating: 0, count: 4)
+        for (row, rowShare) in [(down.first, 1 - down.share), (down.first + 1, down.share)] {
+            for (column, columnShare) in [(across.first, 1 - across.share), (across.first + 1, across.share)] {
+                let values = cells[row * Self.columns + column].numbers
+                for i in 0..<4 { sum[i] += values[i] * rowShare * columnShare * outside }
+            }
+        }
+        return FringeCell(blueX: sum[0], blueY: sum[1], redX: sum[2], redY: sum[3])
     }
 
     /// The way outwards at a place, and how many pixels red and blue move along it. The place is in half screen
     /// widths from the middle, y downwards. Same formula as nx_spread in ColorMath.h and spread in page.js.
     public func spread(x: Float, y: Float) -> (x: Float, y: Float, red: Float, blue: Float) {
-        let dx = x - centreX, dy = y - centreY
+        let dx = x - offsetX - centreX, dy = y - offsetY - centreY
         let along = [-dy / (Self.height + centreY), dx / (1 - centreX), dy / (Self.height - centreY), -dx / (1 + centreX)]
         let far = along.max() ?? 0, length = (dx * dx + dy * dy).squareRoot()
         guard far > 0.0001, length > 0.0001 else { return (0, 0, 0, 0) }
@@ -174,15 +241,17 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
 
     public func red(x: Float, y: Float) -> (x: Float, y: Float) {
         let way = spread(x: x, y: y)
-        return (redX + way.x * way.red, redY + way.y * way.red)
+        let more = squares(x: x - offsetX, y: y - offsetY)
+        return (redX + way.x * way.red + more.redX, redY + way.y * way.red + more.redY)
     }
 
     public func blue(x: Float, y: Float) -> (x: Float, y: Float) {
         let way = spread(x: x, y: y)
-        return (blueX + way.x * way.blue, blueY + way.y * way.blue)
+        let more = squares(x: x - offsetX, y: y - offsetY)
+        return (blueX + way.x * way.blue + more.blueX, blueY + way.y * way.blue + more.blueY)
     }
 
     public var isOff: Bool {
-        redX == 0 && redY == 0 && blueX == 0 && blueY == 0 && drawn.allSatisfy(\.isOff)
+        redX == 0 && redY == 0 && blueX == 0 && blueY == 0 && drawn.allSatisfy(\.isOff) && !hasCells
     }
 }

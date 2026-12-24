@@ -29,7 +29,7 @@ final class FringeTests: XCTestCase {
             XCTAssertEqual(got.red, k[4], accuracy: 0.002)
             XCTAssertEqual(got.blue, k[5], accuracy: 0.002)
         }
-        XCTAssertEqual(fringe.numbers.count, 26)
+        XCTAssertEqual(fringe.numbers.count, ChannelCorrection.numberCount)
     }
 
     func testOneSideLeavesTheOthersAlone() {
@@ -80,6 +80,52 @@ final class FringeTests: XCTestCase {
             }
         }
         XCTAssertEqual(fringe.reversed.reversed, fringe)
+    }
+
+    /// The same numbers are in shader_tests.cpp.
+    func testSquaresAtKnownPlaces() {
+        var fringe = ChannelCorrection()
+        fringe.cellBlend = 0.6
+        fringe.quiet = 0.3
+        fringe.cells = (0..<20).map { i in
+            let v = (0..<4).map { k in Float((i * 7 + k * 3) % 11 - 5) * 0.5 }
+            return FringeCell(blueX: v[0], blueY: v[1], redX: v[2], redY: v[3])
+        }
+        let known: [[Float]] = [
+            [-1, -0.625, -2.5000, -1.0000, 0.5000, 2.0000],
+            [0.9, 0.1, 2.5000, -1.5000, 0.0000, 1.5000],
+            [-0.35, 0.3, -2.0994, -0.5994, 0.9006, 0.1973],
+            [0.1, 0.05, 0.2576, 0.7273, -0.4913, -0.0508],
+            [0, 0, 0.0000, 0.0000, -0.0000, -0.0000],
+            [0.55, -0.5, 2.0888, -0.7805, -0.4112, 1.0888],
+            [1.4, 0.9, -2.0000, -0.5000, 1.0000, 2.5000],
+        ]
+        for k in known {
+            let got = fringe.squares(x: k[0], y: k[1])
+            XCTAssertEqual(got.blueX, k[2], accuracy: 0.002)
+            XCTAssertEqual(got.blueY, k[3], accuracy: 0.002)
+            XCTAssertEqual(got.redX, k[4], accuracy: 0.002)
+            XCTAssertEqual(got.redY, k[5], accuracy: 0.002)
+        }
+        XCTAssertEqual(fringe.cellNumbers.count, 80)
+    }
+
+    /// Wherever the middle of the lens is, nothing moves there, not even at the edge of the picture.
+    func testNothingInTheMiddleOfTheLens() throws {
+        var fringe = ChannelCorrection()
+        for side in ChannelCorrection.Side.allCases { fringe[side].blueEdge = 4 }
+        fringe.cells = [FringeCell](repeating: FringeCell(blueX: 2, blueY: -1, redX: 1, redY: 3), count: 20)
+        XCTAssertGreaterThan(abs(fringe.blue(x: 1, y: 0).x), 4)
+        for (x, y) in [(1, 0), (-1, 0.3), (0, 0.625), (0.2, -0.4)] as [(Float, Float)] {
+            fringe.offsetX = x
+            fringe.offsetY = y
+            XCTAssertEqual(fringe.blue(x: x, y: y).x, 0, accuracy: 0.001)
+            XCTAssertEqual(fringe.blue(x: x, y: y).y, 0, accuracy: 0.001)
+            XCTAssertEqual(fringe.red(x: x, y: y).y, 0, accuracy: 0.001)
+        }
+        let saved = try JSONDecoder().decode(ChannelCorrection.self, from: JSONEncoder().encode(fringe))
+        XCTAssertEqual(saved.offsetX, 0)
+        XCTAssertEqual(saved.cells, fringe.cells)
     }
 
     func testBrightColoursGetMore() {

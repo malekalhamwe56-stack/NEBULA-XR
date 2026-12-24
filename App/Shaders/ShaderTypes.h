@@ -43,6 +43,8 @@ typedef struct NXParams {
     float leftBlueIn, leftBlueEdge, leftRedIn, leftRedEdge, leftMiddle;
     float fringeBlend, fringeX, fringeY;
     float fringeMiddle;    // the amount in the middle, compared with the edge
+    float lensAtX, lensAtY;      // the middle of the lens on the picture, in half screen widths
+    float cellBlend, cellQuiet, hasCells;   // the squares, see nx_cells
     float fringeDark, fringeBright;   // share on dark colours, and the brightness that counts as bright
 } NXParams;
 

@@ -169,6 +169,8 @@ final class VideoRenderer: NSObject, MTKViewDelegate {
         guard let encoder = command.makeRenderCommandEncoder(descriptor: pass) else { return }
 
         encoder.setRenderPipelineState(metal.pipeline)
+        let squares = AppModel.shared.fringe.cellNumbers
+        encoder.setFragmentBytes(squares, length: squares.count * MemoryLayout<Float>.stride, index: 2)
         encoder.setFragmentTexture(AppModel.shared.table.texture ?? metal.blankTable, index: 1)
         var retained: CVMetalTexture?
         if showsPattern {
@@ -341,6 +343,8 @@ final class VideoRenderer: NSObject, MTKViewDelegate {
                 encoder.setRenderPipelineState(metal.ambient)
                 draw(encoder, rect: eyeRect, clip: eyeRect, surface: surface, params: glow)
                 encoder.setRenderPipelineState(metal.pipeline)
+                let squares = AppModel.shared.fringe.cellNumbers
+                encoder.setFragmentBytes(squares, length: squares.count * MemoryLayout<Float>.stride, index: 2)
             }
 
             if model.compare == .sideBySide && !model.holdingOriginal {

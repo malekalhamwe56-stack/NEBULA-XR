@@ -47,6 +47,7 @@ struct Image {
 };
 
 static texture3d<float> currentTable = {0, nullptr};
+static float4 currentCells[20] = {};
 static texture2d<float> currentDepth = {0, 0, nullptr};
 
 // Renders like the GPU would with a viewport the size of the output.
@@ -57,7 +58,7 @@ static Image render(const Image &in, NXParams p, int w, int h) {
             NXVertexOut v;
             v.position = (float4){x + 0.5f, y + 0.5f, 0, 1};
             v.uv = (float2){(x + 0.5f) / w, (y + 0.5f) / h};
-            out.at(x, y) = nx_fragment(v, in.texture(), currentTable, currentDepth, p);
+            out.at(x, y) = nx_fragment(v, in.texture(), currentTable, currentDepth, p, currentCells);
         }
     }
     return out;
@@ -454,6 +455,40 @@ int main() {
             Image got = render(step, e, 128, 72);
             float change = got.at(108, 36).g - got.at(108, 36).b;
             expect(dark ? change < 0.002f : change > 0.9f, dark ? "dark colours stay" : "bright colours are corrected");
+        }
+        {
+            NXParams c = neutral(128, 72);
+            c.cellBlend = 0.6f; c.cellQuiet = 0.3f; c.hasCells = 1;
+            for (int i = 0; i < 20; ++i) {
+                currentCells[i] = (float4){((i * 7) % 11 - 5) * 0.5f, ((i * 7 + 3) % 11 - 5) * 0.5f,
+                                           ((i * 7 + 6) % 11 - 5) * 0.5f, ((i * 7 + 9) % 11 - 5) * 0.5f};
+            }
+            const float squares[][6] = {
+                {-1.0000f, -0.6250f, -2.5000f, -1.0000f, 0.5000f, 2.0000f},
+                {0.9000f, 0.1000f, 2.5000f, -1.5000f, 0.0000f, 1.5000f},
+                {-0.3500f, 0.3000f, -2.0994f, -0.5994f, 0.9006f, 0.1973f},
+                {0.1000f, 0.0500f, 0.2576f, 0.7273f, -0.4913f, -0.0508f},
+                {0.0000f, 0.0000f, 0.0000f, 0.0000f, -0.0000f, -0.0000f},
+                {0.5500f, -0.5000f, 2.0888f, -0.7805f, -0.4112f, 1.0888f},
+                {1.4000f, 0.9000f, -2.0000f, -0.5000f, 1.0000f, 2.5000f},
+            };
+            bool right = true;
+            for (int moved = 0; moved < 2; ++moved) {
+                c.lensAtX = moved * 0.7f; c.lensAtY = moved * -0.2f;
+                for (auto &row : squares) {
+                    float4 got = nx_cells((float2){row[0] + c.lensAtX, row[1] + c.lensAtY}, currentCells, c);
+                    right = right && std::fabs(got.x - row[2]) < 0.002f && std::fabs(got.y - row[3]) < 0.002f
+                        && std::fabs(got.z - row[4]) < 0.002f && std::fabs(got.w - row[5]) < 0.002f;
+                }
+            }
+            expect(right, "squares give the known amounts and move with the lens");
+            for (auto &cell : currentCells) { cell = (float4){0, 0, 0, 0}; }
+            NXParams e = neutral(128, 72);
+            e.lensCenterX = 64; e.lensCenterY = 36; e.lensHalfWidth = 64;
+            e.rightBlueIn = -3; e.rightBlueEdge = -6;
+            float resting = render(white, e, 128, 72).at(126, 36).b;
+            e.lensAtX = 1;
+            expect(resting == 0 && render(white, e, 128, 72).at(126, 36).b > 0.9f, "nothing where the middle of the lens is");
         }
         expect(same, "four triangles give the known amounts");
         expect(bent.at(127, 0).r == 0, "corners outside the picture are black");

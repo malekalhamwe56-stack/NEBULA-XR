@@ -223,6 +223,11 @@ final class DisplayCoordinator: ObservableObject {
 
     func poke() { controller?.poke() }
 
+    func lensMoved() {
+        controller?.lensMoved()
+        BrowserModel.shared.look(at: LensCentre.shared.offset)
+    }
+
     func aim(_ point: CGPoint) -> CGPoint { controller?.aim(point) ?? point }
 
     func pointerMoved() { controller?.placePointer() }
@@ -543,8 +548,11 @@ final class ExternalViewController: UIViewController {
         rim.width = CGFloat(AppModel.shared.lens.fade)
         view.bringSubviewToFront(rim)
         if guide.superview !== view { view.addSubview(guide) }
+        guide.transform = .identity
         guide.frame = view.bounds
-        guide.isHidden = isStereo || AppModel.shared.guideSide == nil
+        moveGuide()
+        guide.isHidden = isStereo || (AppModel.shared.guideSide == nil && AppModel.shared.guideCell == nil)
+        guide.show(cell: AppModel.shared.guideCell)
         guide.show(AppModel.shared.guideSide, centre: CGPoint(x: CGFloat(AppModel.shared.correction.centreX),
                                                               y: CGFloat(AppModel.shared.correction.centreY)))
         view.bringSubviewToFront(guide)
@@ -650,15 +658,35 @@ final class ExternalViewController: UIViewController {
         cursorView.transform = .identity
         let point = CGPoint(x: container.frame.minX + browser.cursor.x * container.frame.width,
                             y: container.frame.minY + browser.cursor.y * container.frame.height)
+        colourPointer(at: point)
+        cursorView.frame = cursorView.frame(at: point, height: height)
+        view.bringSubviewToFront(cursorView)
+        fadePointer()
+    }
+
+    private func colourPointer(at point: CGPoint) {
         let half = max(view.bounds.width / 2, 1), fix = AppModel.shared.fringe
         let x = Float((point.x - half) / half), y = Float((point.y - view.bounds.midY) / half)
         let red = fix.red(x: x, y: y), blue = fix.blue(x: x, y: y)
         let point1 = 1 / max(view.window?.screen.nativeScale ?? 1, 1)   // settings are in display pixels
         cursorView.spread(red: CGPoint(x: CGFloat(red.x) * point1, y: CGFloat(red.y) * point1),
                           blue: CGPoint(x: CGFloat(blue.x) * point1, y: CGFloat(blue.y) * point1))
-        cursorView.frame = cursorView.frame(at: point, height: height)
-        view.bringSubviewToFront(cursorView)
-        fadePointer()
+    }
+
+    /// The middle of the lens has moved over the picture.
+    func lensMoved() {
+        corrector.redraw()
+        if !isStereo, container.frame.width > 0 {
+            let cursor = BrowserModel.shared.cursor
+            colourPointer(at: CGPoint(x: container.frame.minX + cursor.x * container.frame.width,
+                                      y: container.frame.minY + cursor.y * container.frame.height))
+        }
+        moveGuide()
+    }
+
+    private func moveGuide() {
+        let offset = LensCentre.shared.offset, half = view.bounds.width / 2
+        guide.transform = CGAffineTransform(translationX: CGFloat(offset.x) * half, y: CGFloat(offset.y) * half)
     }
 
     private func fadePointer() {

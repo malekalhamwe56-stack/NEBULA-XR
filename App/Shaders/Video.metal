@@ -60,7 +60,8 @@ fragment float4 nx_fragment(NXVertexOut in [[stage_in]],
                             texture2d<float> source [[texture(0)]],
                             texture3d<float> table [[texture(1)]],
                             texture2d<float> depth [[texture(2)]],
-                            constant NXParams &u [[buffer(0)]]) {
+                            constant NXParams &u [[buffer(0)]],
+                            constant float4 *cells [[buffer(2)]]) {
     NXParams p = u;
     float2 uv = in.uv;
     float2 pixel = in.position.xy;
@@ -87,9 +88,11 @@ fragment float4 nx_fragment(NXVertexOut in [[stage_in]],
                               (pixel.y - p.lensCenterY) / p.lensHalfWidth);
     bool spreads = nx_has_spread(p);
     float4 way = spreads ? nx_spread(fromCentre, p) : NX_F4(0.0f, 0.0f, 0.0f, 0.0f);
-    float2 redShift = NX_F2(p.redX + way.x * way.z, p.redY + way.y * way.z);
-    float2 blueShift = NX_F2(p.blueX + way.x * way.w, p.blueY + way.y * way.w);
-    bool shifted = !original && (spreads || p.redX != 0.0f || p.redY != 0.0f || p.blueX != 0.0f || p.blueY != 0.0f);
+    bool squares = p.hasCells > 0.5f;
+    float4 more = squares ? nx_cells(fromCentre, cells, p) : NX_F4(0.0f, 0.0f, 0.0f, 0.0f);
+    float2 redShift = NX_F2(p.redX + way.x * way.z + more.z, p.redY + way.y * way.z + more.w);
+    float2 blueShift = NX_F2(p.blueX + way.x * way.w + more.x, p.blueY + way.y * way.w + more.y);
+    bool shifted = !original && (spreads || squares || p.redX != 0.0f || p.redY != 0.0f || p.blueX != 0.0f || p.blueY != 0.0f);
 
     if (p.pattern > 0.5f) {
         float3 c = nx_pattern(pixel, p);

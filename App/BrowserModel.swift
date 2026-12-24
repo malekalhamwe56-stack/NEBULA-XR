@@ -224,7 +224,9 @@ final class BrowserModel: NSObject, ObservableObject {
         if onGlasses {
             state.lensEdge = videoFill ? model.lens.edge : 0
             state.lensStart = model.lens.start
-            state.fringe = model.fringe.isOff ? [] : model.fringe.numbers
+            let fringe = model.fringe
+            state.fringe = fringe.isOff ? [] : fringe.numbers
+            state.cells = fringe.hasCells ? fringe.cellNumbers : []
             if videoFill, model.glassesStereoOutput, let screen = DisplayCoordinator.shared.info {
                 state.stereo = max(model.convert3D, 0.01)
                 state.stereoSize = model.screen.size
@@ -309,6 +311,12 @@ final class BrowserModel: NSObject, ObservableObject {
         let script = WebScript.apply(state)
         for web in views.values { runEverywhere(script, in: web) }
         installer.schedule { [weak self] in self?.installScripts() }
+    }
+
+    /// The middle of the lens has moved. A short message instead of the whole state.
+    func look(at offset: SIMD2<Float>) {
+        guard onGlasses, DisplayCoordinator.shared.content == .web else { return }
+        runEverywhere("window.__nx && window.__nx.look && window.__nx.look(\(offset.x), \(offset.y)); true", in: current)
     }
 
     private func runEverywhere(_ script: String, in web: WKWebView) {
@@ -633,6 +641,7 @@ final class BrowserModel: NSObject, ObservableObject {
         cursor = CGPoint(x: min(max(cursor.x + dx * gain, 0), 0.999), y: min(max(cursor.y + dy * gain * 1.6, 0), 0.999))
         if let home { pointerKind = home.move(to: aim) ? .link : .arrow }
         DisplayCoordinator.shared.pointerMoved()
+        LensCentre.shared.pointer(at: SIMD2(Float(cursor.x * 2 - 1), Float((cursor.y * 2 - 1) * 0.625)))
         guard home == nil else {
             endReach()
             return

@@ -88,6 +88,18 @@ private struct BarKey: View {
     }
 }
 
+/// Tells the app that the head looks at the middle of the picture now. Only while AirPods follow the head.
+private struct LensKey: View {
+    @ObservedObject private var lens = LensCentre.shared
+    let u: CGFloat
+
+    @ViewBuilder var body: some View {
+        if lens.mode == .head {
+            BarKey(symbol: "scope", title: "I am looking at the middle", u: u) { LensCentre.shared.centreHere() }
+        }
+    }
+}
+
 /// Three-D on and off, as letters.
 private struct ThreeDKey: View {
     @ObservedObject private var browser = BrowserModel.shared
@@ -215,7 +227,12 @@ private struct PageBar: View {
                     .opacity(browser.canGoBack ? 1 : 0.35)
                 BarKey(symbol: "arrow.clockwise", title: "Reload", u: u) { browser.reload() }
                 Gap(u: u)
-                if bar.video == .none { pageKeys } else { videoKeys }
+                if bar.video == .none {
+                    pageKeys
+                    LensKey(u: u)
+                } else {
+                    videoKeys
+                }
             }
         }
     }
@@ -235,6 +252,7 @@ private struct PageBar: View {
             .clickable(fixed: true, radius: 35 * u) { bar.nextSpeed() }
             .accessibilityLabel(Text("Playback speed"))
         ThreeDKey(u: u)
+            LensKey(u: u)
         BarKey(symbol: "pip.enter", title: "Small floating window", u: u) { browser.floatVideo() }
         BarKey(symbol: browser.videoFill ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
                title: "Full-screen video", u: u, active: browser.videoFill) { browser.videoFill.toggle() }
@@ -283,6 +301,7 @@ private struct FilmBar: View {
             Gap(u: u)
             BarKey(symbol: "wand.and.stars", title: "Enhancement", u: u, active: model.enhancementOn) { model.enhancementOn.toggle() }
             ThreeDKey(u: u)
+            LensKey(u: u)
             BarKey(symbol: "rectangle.portrait.and.arrow.right", title: "Get ready to leave the app", u: u) { AwayMode.shared.begin() }
             BarKey(symbol: "xmark", title: "Close video", u: u) { player.close() }
         }

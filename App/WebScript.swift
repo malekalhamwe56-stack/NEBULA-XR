@@ -26,6 +26,7 @@ enum WebScript {
         var lensStart: Float = 0.55
         /// Colour correction per side, as ChannelCorrection.numbers gives it.
         var fringe: [Float] = []
+        var cells: [Float] = []
         var lensSpan = 1.0
         var lensX = 0.0
         var lensY = 0.0

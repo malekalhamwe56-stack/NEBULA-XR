@@ -136,7 +136,17 @@ final class AppModel: ObservableObject {
     }
     /// While true the glasses show what it looks like without the colour correction.
     @Published var fringePaused = false { didSet { if fringePaused != oldValue { DisplayCoordinator.shared.relayout() } } }
-    var fringe: ChannelCorrection { fringePaused ? ChannelCorrection() : correction }
+    var fringe: ChannelCorrection {
+        guard !fringePaused else { return ChannelCorrection() }
+        var value = correction
+        value.offsetX = LensCentre.shared.offset.x
+        value.offsetY = LensCentre.shared.offset.y
+        return value
+    }
+    /// The square being set, drawn on the glasses like the side.
+    @Published var guideCell: Int? {
+        didSet { if guideCell != oldValue { DisplayCoordinator.shared.relayout() } }
+    }
     /// The side being set, drawn on the glasses while its page is open.
     @Published var guideSide: ChannelCorrection.Side? {
         didSet { if guideSide != oldValue { DisplayCoordinator.shared.relayout() } }
@@ -533,6 +543,11 @@ final class AppModel: ObservableObject {
         p.fringeMiddle = n[23]
         p.fringeDark = n[24]
         p.fringeBright = n[25]
+        p.lensAtX = n[26]
+        p.lensAtY = n[27]
+        p.cellBlend = n[28]
+        p.cellQuiet = n[29]
+        p.hasCells = n[30]
         if holdingOriginal {
             p.compareMode = 3
         } else if compare == .vertical || compare == .horizontal {

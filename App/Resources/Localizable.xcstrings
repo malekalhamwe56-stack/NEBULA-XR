@@ -2,6 +2,22 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "1. I am looking at the middle": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. أنا أنظر إلى النص"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. I am looking at the middle"
+          }
+        }
+      }
+    },
     "16:9": {
       "localizations": {
         "ar": {
@@ -30,6 +46,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "180°"
+          }
+        }
+      }
+    },
+    "2. I am looking at the right edge": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. أنا أنظر إلى الطرف اليمين"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. I am looking at the right edge"
           }
         }
       }
@@ -354,6 +386,22 @@
         }
       }
     },
+    "All squares": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كل المربعات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All squares"
+          }
+        }
+      }
+    },
     "Allow": {
       "localizations": {
         "ar": {
@@ -366,6 +414,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Allow"
+          }
+        }
+      }
+    },
+    "Allow Motion for this app in the iPhone's settings": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسمح بالحركة لهذا التطبيق من إعدادات الآيفون"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow Motion for this app in the iPhone's settings"
           }
         }
       }
@@ -1410,6 +1474,22 @@
         }
       }
     },
+    "Copy mirrored to the other half": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نسخ معكوس إلى النصف الآخر"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy mirrored to the other half"
+          }
+        }
+      }
+    },
     "Copy to all sides": {
       "localizations": {
         "ar": {
@@ -1422,6 +1502,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Copy to all sides"
+          }
+        }
+      }
+    },
+    "Copy to all squares": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نسخ إلى كل المربعات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy to all squares"
           }
         }
       }
@@ -1842,6 +1938,22 @@
         }
       }
     },
+    "Down": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحت"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Down"
+          }
+        }
+      }
+    },
     "Down one screen": {
       "localizations": {
         "ar": {
@@ -1902,6 +2014,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Duplicate selected profile"
+          }
+        }
+      }
+    },
+    "Each press moves the colour by 0.05 of a pixel. Hold an arrow to go on. This is added to the triangles.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كل ضغطة تحرّك اللون 0.05 بكسل. اضغط مطولًا على السهم للاستمرار. هذا يُضاف فوق المثلثات."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each press moves the colour by 0.05 of a pixel. Hold an arrow to go on. This is added to the triangles."
           }
         }
       }
@@ -2350,6 +2478,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "First move the glasses on your nose until the edges are as sharp as they get. Then change the settings until the grid lines look straight."
+          }
+        }
+      }
+    },
+    "Following your head": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يتابع حركة رأسك"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Following your head"
+          }
+        }
+      }
+    },
+    "Follows my head, with AirPods": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يلحق رأسي، عبر AirPods"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follows my head, with AirPods"
+          }
+        }
+      }
+    },
+    "Follows the pointer": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يلحق المؤشر"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follows the pointer"
           }
         }
       }
@@ -3138,6 +3314,22 @@
         }
       }
     },
+    "I am looking at the middle": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أنا أنظر إلى النص"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I am looking at the middle"
+          }
+        }
+      }
+    },
     "I can follow commands. Open questions need Apple Intelligence, which is not available on this iPhone or language.": {
       "localizations": {
         "ar": {
@@ -3502,6 +3694,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Layout"
+          }
+        }
+      }
+    },
+    "Left": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يسار"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left"
           }
         }
       }
@@ -4238,6 +4446,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Night mode"
+          }
+        }
+      }
+    },
+    "No effect around the middle of the lens": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "منطقة بلا تأثير حول نص العدسة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No effect around the middle of the lens"
           }
         }
       }
@@ -5154,6 +5378,22 @@
         }
       }
     },
+    "Put your AirPods in and connect them": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ضع سماعات AirPods في أذنيك ووصّلها"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put your AirPods in and connect them"
+          }
+        }
+      }
+    },
     "Read the translation aloud": {
       "localizations": {
         "ar": {
@@ -5698,6 +5938,22 @@
         }
       }
     },
+    "Right": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يمين"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right"
+          }
+        }
+      }
+    },
     "Room": {
       "localizations": {
         "ar": {
@@ -5954,6 +6210,22 @@
         }
       }
     },
+    "Set all squares to zero": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تصفير كل المربعات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set all squares to zero"
+          }
+        }
+      }
+    },
     "Set each side apart": {
       "localizations": {
         "ar": {
@@ -5982,6 +6254,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Set this side to zero"
+          }
+        }
+      }
+    },
+    "Set this square to zero": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تصفير هذا المربع"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set this square to zero"
+          }
+        }
+      }
+    },
+    "Set to zero": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تصفير"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set to zero"
           }
         }
       }
@@ -6130,6 +6434,22 @@
         }
       }
     },
+    "Show the shapes on the glasses": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إظهار الأشكال على النظارة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the shapes on the glasses"
+          }
+        }
+      }
+    },
     "Show the translation": {
       "localizations": {
         "ar": {
@@ -6142,22 +6462,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Show the translation"
-          }
-        }
-      }
-    },
-    "Show the triangles on the glasses": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إظهار المثلثات على النظارة"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Show the triangles on the glasses"
           }
         }
       }
@@ -6498,6 +6802,38 @@
         }
       }
     },
+    "Square": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مربع"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Square"
+          }
+        }
+      }
+    },
+    "Squares": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مربعات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Squares"
+          }
+        }
+      }
+    },
     "Start the movie experience": {
       "localizations": {
         "ar": {
@@ -6542,6 +6878,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Status line on the glasses"
+          }
+        }
+      }
+    },
+    "Stays in the middle of the screen": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ثابت بنص الشاشة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stays in the middle of the screen"
           }
         }
       }
@@ -6994,6 +7346,22 @@
         }
       }
     },
+    "The middle of the lens": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نص العدسة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The middle of the lens"
+          }
+        }
+      }
+    },
     "The middle stays as it is. This works in the cinema, on web pages, on the home screen and for full-screen web videos (F). Protected videos stay as they are.": {
       "localizations": {
         "ar": {
@@ -7198,6 +7566,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "This iPhone"
+          }
+        }
+      }
+    },
+    "This iPhone cannot read the movement of AirPods": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا الآيفون لا يستطيع قراءة حركة AirPods"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This iPhone cannot read the movement of AirPods"
           }
         }
       }
@@ -7570,6 +7954,22 @@
         }
       }
     },
+    "Triangles": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مثلثات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triangles"
+          }
+        }
+      }
+    },
     "Try again": {
       "localizations": {
         "ar": {
@@ -7662,6 +8062,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Under the stars"
+          }
+        }
+      }
+    },
+    "Up": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فوق"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up"
           }
         }
       }
@@ -8098,6 +8514,22 @@
         }
       }
     },
+    "Where the middle of the lens is, there is no effect. When the glasses hold the screen still in the room and you turn your head to the edge, the effect there goes away and moves with the lens. If the screen moves with your head, leave it in the middle.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المكان الذي عليه نص العدسة يكون بلا تأثير. عندما تكون الشاشة ثابتة في الغرفة وتدير رأسك إلى الطرف، يختفي التأثير هناك وينتقل مع العدسة. إذا كانت الشاشة تتحرك مع رأسك، فاتركه ثابتًا بالنص."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where the middle of the lens is, there is no effect. When the glasses hold the screen still in the room and you turn your head to the edge, the effect there goes away and moves with the lens. If the screen moves with your head, leave it in the middle."
+          }
+        }
+      }
+    },
     "White always gets the full effect. Darker colours get less and less, down to the share set here for black.": {
       "localizations": {
         "ar": {
@@ -8238,6 +8670,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your IPTV subscription"
+          }
+        }
+      }
+    },
+    "Your head has hardly turned. Press 1 while you look at the middle, turn your head to the right edge, and then press 2.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رأسك لم يتحرك كفاية. اضغط 1 وأنت تنظر إلى النص، ثم أدر رأسك إلى الطرف اليمين واضغط 2."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your head has hardly turned. Press 1 while you look at the middle, turn your head to the right edge, and then press 2."
           }
         }
       }

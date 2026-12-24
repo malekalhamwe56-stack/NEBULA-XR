@@ -36,6 +36,7 @@ final class SurfaceCorrector: NSObject {
     private var checking = false
     private var dirty = true
     private var lastParams = Data()
+    private var lastSquares: [Float] = []
 
     override init() {
         super.init()
@@ -72,6 +73,11 @@ final class SurfaceCorrector: NSObject {
         frames = []
         size = .zero
         view.isHidden = true
+    }
+
+    /// Draws the picture it has again, for a lens that has moved.
+    func redraw() {
+        if isRunning, trusted, !view.isHidden { draw() }
     }
 
     /// Something is about to move.
@@ -227,7 +233,8 @@ final class SurfaceCorrector: NSObject {
         params.lensCenterY = Float(size.height / 2)
         params.lensHalfWidth = Float(size.width / 2)
         let bytes = withUnsafeBytes(of: &params) { Data($0) }
-        guard dirty || bytes != lastParams else { return }
+        let wanted = AppModel.shared.fringe.cellNumbers
+        guard dirty || bytes != lastParams || wanted != lastSquares else { return }
         guard let drawable = view.metal.nextDrawable() else { return }
         let pass = MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture = drawable.texture
@@ -238,7 +245,10 @@ final class SurfaceCorrector: NSObject {
               let encoder = command.makeRenderCommandEncoder(descriptor: pass) else { return }
         dirty = false
         lastParams = bytes
+        lastSquares = wanted
         encoder.setRenderPipelineState(metal.pipeline)
+        let squares = AppModel.shared.fringe.cellNumbers
+        encoder.setFragmentBytes(squares, length: squares.count * MemoryLayout<Float>.stride, index: 2)
         encoder.setFragmentTexture(frames[next].texture, index: 0)
         encoder.setFragmentTexture(AppModel.shared.table.texture ?? metal.blankTable, index: 1)
         encoder.setFragmentTexture(metal.blank, index: 2)
