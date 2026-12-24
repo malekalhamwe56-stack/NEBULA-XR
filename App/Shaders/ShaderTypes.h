@@ -42,6 +42,8 @@ typedef struct NXParams {
     float bottomBlueIn, bottomBlueEdge, bottomRedIn, bottomRedEdge, bottomMiddle;
     float leftBlueIn, leftBlueEdge, leftRedIn, leftRedEdge, leftMiddle;
     float fringeBlend, fringeX, fringeY;
+    float fringeMiddle;    // the amount in the middle, compared with the edge
+    float fringeDark, fringeBright;   // share on dark colours, and the brightness that counts as bright
 } NXParams;
 
 // The room or sphere around the viewer.

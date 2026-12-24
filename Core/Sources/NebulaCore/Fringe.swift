@@ -40,6 +40,7 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
     public static let range: ClosedRange<Float> = -10...10
     public static let sideRange: ClosedRange<Float> = -6...6
     public static let middleRange: ClosedRange<Float> = 0.15...0.85
+    public static let brightRange: ClosedRange<Float> = 0.1...1
     public static let centreRange: ClosedRange<Float> = -0.3...0.3
     /// Half the height of the glasses' picture (16:10) in half screen widths.
     static let height: Float = 0.625
@@ -57,14 +58,44 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
     public var centreX: Float = 0
     public var centreY: Float = 0
 
+    /// An even change from the edge to the middle in every triangle. The inner values are then not used.
+    public var even = true
+    /// How much of a side's strength counts at the edge and in the middle, while the change is even.
+    public var atEdge: Float = 1
+    public var atMiddle: Float = 0
+
+    /// How much counts for dark colours; bright ones always get all of it.
+    public var onDark: Float = 0
+    /// The brightness, 0...1, from which a colour is bright.
+    public var brightFrom: Float = 0.6
+
     public init() {}
+
+    /// Same formula as nx_bright in ColorMath.h and bright in page.js.
+    public func share(brightness: Float) -> Float {
+        let t = min(max((brightness - 0.2 * brightFrom) / (0.8 * max(brightFrom, 0.05)), 0), 1)
+        return onDark + (1 - onDark) * t * t * (3 - 2 * t)
+    }
+
+    /// The sides as they are drawn.
+    private var drawn: [FringeSide] {
+        guard even else { return sides }
+        return sides.map { side in
+            let half = (atEdge + atMiddle) / 2
+            return FringeSide(blueInner: side.blueEdge * half, blueEdge: side.blueEdge * atEdge,
+                              redInner: side.redEdge * half, redEdge: side.redEdge * atEdge)
+        }
+    }
+
+    /// The amount in the middle, compared with the one at the edge.
+    private var middleShare: Float { even ? atMiddle / max(atEdge, 0.01) : 0 }
 
     public subscript(side: Side) -> FringeSide {
         get { sides[side.rawValue] }
         set { sides[side.rawValue] = newValue }
     }
 
-    private enum CodingKeys: String, CodingKey { case redX, redY, blueX, blueY, sides, blend, centreX, centreY }
+    private enum CodingKeys: String, CodingKey { case redX, redY, blueX, blueY, sides, blend, centreX, centreY, even, atEdge, atMiddle, onDark, brightFrom }
     private enum OldKeys: String, CodingKey { case redRadial, blueRadial, redInner, blueInner, top }
 
     public init(from decoder: Decoder) throws {
@@ -76,6 +107,11 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
         blend = try saved.decodeIfPresent(Float.self, forKey: .blend) ?? 0.35
         centreX = try saved.decodeIfPresent(Float.self, forKey: .centreX) ?? 0
         centreY = try saved.decodeIfPresent(Float.self, forKey: .centreY) ?? 0
+        even = try saved.decodeIfPresent(Bool.self, forKey: .even) ?? true
+        atEdge = try saved.decodeIfPresent(Float.self, forKey: .atEdge) ?? 1
+        atMiddle = try saved.decodeIfPresent(Float.self, forKey: .atMiddle) ?? 0
+        onDark = try saved.decodeIfPresent(Float.self, forKey: .onDark) ?? 0
+        brightFrom = try saved.decodeIfPresent(Float.self, forKey: .brightFrom) ?? 0.6
         if let four = try saved.decodeIfPresent([FringeSide].self, forKey: .sides), four.count == 4 {
             sides = four
             return
@@ -101,8 +137,11 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
                 side(0.31 + lower, height + lower), side(0.5, 1)]
     }
 
-    /// Everything the shaders need: five numbers for each side, then the blend and the centre.
-    public var numbers: [Float] { sides.flatMap(\.numbers) + [blend, centreX, centreY] }
+    /// Everything the shaders need: five numbers for each side, then the blend, the centre, the share in the
+    /// middle, the share on dark colours and the brightness that counts as bright.
+    public var numbers: [Float] {
+        drawn.flatMap(\.numbers) + [blend, centreX, centreY, middleShare, onDark, max(brightFrom, 0.05)]
+    }
 
     /// The way outwards at a place, and how many pixels red and blue move along it. The place is in half screen
     /// widths from the middle, y downwards. Same formula as nx_spread in ColorMath.h and spread in page.js.
@@ -111,13 +150,13 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
         let along = [-dy / (Self.height + centreY), dx / (1 - centreX), dy / (Self.height - centreY), -dx / (1 + centreX)]
         let far = along.max() ?? 0, length = (dx * dx + dy * dy).squareRoot()
         guard far > 0.0001, length > 0.0001 else { return (0, 0, 0, 0) }
-        let at = min(far, 1)
+        let at = min(far, 1), share = middleShare
         var red: Float = 0, blue: Float = 0, total: Float = 0
-        for (side, value) in zip(sides, along) {
+        for (side, value) in zip(drawn, along) {
             let t = min(max(1 - (far - value) / (max(blend, 0.01) * far), 0), 1)
             let weight = t * t * (3 - 2 * t)
             func amount(_ inner: Float, _ edge: Float) -> Float {
-                at < side.middle ? inner * at / side.middle : inner + (edge - inner) * (at - side.middle) / (1 - side.middle)
+                at < side.middle ? edge * share + (inner - edge * share) * at / side.middle : inner + (edge - inner) * (at - side.middle) / (1 - side.middle)
             }
             red += weight * amount(side.redInner, side.redEdge)
             blue += weight * amount(side.blueInner, side.blueEdge)
@@ -137,6 +176,6 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
     }
 
     public var isOff: Bool {
-        redX == 0 && redY == 0 && blueX == 0 && blueY == 0 && sides.allSatisfy(\.isOff)
+        redX == 0 && redY == 0 && blueX == 0 && blueY == 0 && drawn.allSatisfy(\.isOff)
     }
 }

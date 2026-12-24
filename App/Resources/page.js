@@ -9,9 +9,9 @@
     lensEdge: 0, lensStart: 0.55, fringe: [], lensSpan: 1, lensX: 0, lensY: 0,
     stereo: 0, stereoSize: 1, screenW: 1920, screenH: 1200 };
   // Colour correction for each side of the glasses.
-  const spreads = () => nx.state.fringe.length === 23 && nx.state.fringe.some((n, i) => i < 20 && i % 5 !== 4 && n !== 0);
-  const evenly = new Float32Array(23).fill(0.5);
-  const fringeNumbers = () => nx.state.fringe.length === 23 ? new Float32Array(nx.state.fringe) : evenly;
+  const spreads = () => nx.state.fringe.length === 26 && nx.state.fringe.some((n, i) => i < 20 && i % 5 !== 4 && n !== 0);
+  const evenly = new Float32Array(26).fill(0.5);
+  const fringeNumbers = () => nx.state.fringe.length === 26 ? new Float32Array(nx.state.fringe) : evenly;
   // Two pictures side by side, one per eye, for glasses in 3D mode.
   const in3D = () => nx.state.stereo > 0 && nx.state.fill && nx.state.external;
   const nx = window.__nx = { state: Object.assign({}, none, window.__nxInitial || {}) };
@@ -122,8 +122,9 @@
   const head = `#version 300 es
     precision highp float; precision highp sampler3D; in vec2 uv; out vec4 o;
     uniform sampler2D src; uniform vec2 size;
-    // Five numbers for each triangle, top, right, bottom, left, then the blend and the centre.
-    uniform float fringe[23];
+    // Five numbers for each triangle, top, right, bottom, left, then the blend, the centre, the share in the middle,
+    // the share on dark colours and the brightness that counts as bright.
+    uniform float fringe[26];
     // The way outwards, and how far red and blue go along it. The same as nx_spread in ColorMath.h.
     vec4 spread(vec2 q) {
       vec2 d = q - vec2(fringe[21], fringe[22]);
@@ -136,9 +137,14 @@
         int k = i * 5; float middle = fringe[k + 4];
         float t = clamp(1.0 - (far - along[i]) / (max(fringe[20], 0.01) * far), 0.0, 1.0), w = t * t * (3.0 - 2.0 * t);
         vec2 inner = vec2(fringe[k + 2], fringe[k]), edge = vec2(fringe[k + 3], fringe[k + 1]);
-        sum += vec3(at < middle ? inner * at / middle : mix(inner, edge, (at - middle) / (1.0 - middle)), 1.0) * w; }
+        sum += vec3(at < middle ? mix(edge * fringe[23], inner, at / middle) : mix(inner, edge, (at - middle) / (1.0 - middle)), 1.0) * w; }
       return vec4(d / away, sum.xy / sum.z); }
-    float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }`;
+    float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+    // The brightest thing within reach decides, so the dark side of a bright edge is corrected as well.
+    float share(vec3 a, vec3 b, vec3 c, vec3 d, vec3 e) {
+      float most = max(max(max(luma(a), luma(b)), max(luma(c), luma(d))), luma(e));
+      float t = clamp((most - 0.2 * fringe[25]) / (0.8 * max(fringe[25], 0.05)), 0.0, 1.0);
+      return fringe[24] + (1.0 - fringe[24]) * t * t * (3.0 - 2.0 * t); }`;
 
   // Noise reduction and compression repair, at the video's own resolution.
   const cleanSource = head + `
@@ -223,14 +229,16 @@
       vec2 far = vec2(0.012, 0.012 * size.x / size.y);
       if (clarity != 0.0) c = clamp(c + (luma(c) - luma(ring(p, far))) * 0.8 * clarity, 0.0, 1.0);
       vec4 way = spreads ? spread(q) : vec4(0.0); float red = way.z, blue = way.w;
+      float part = 0.0; vec2 one = way.xy * 2.0 / (lensWidth * lensBox);
       if (red != 0.0 || blue != 0.0) {
-        vec2 shift = way.xy * 2.0 / (lensWidth * lensBox); vec3 here = at(p);
-        c.r = clamp(c.r + at(p - shift * red).r - here.r, 0.0, 1.0);
-        c.b = clamp(c.b + at(p - shift * blue).b - here.b, 0.0, 1.0); }
+        vec3 here = at(p), r = at(p - one * red), b = at(p - one * blue);
+        part = share(here, r, b, at(p + one * red), at(p + one * blue));
+        c.r = clamp(c.r + (r.r - here.r) * part, 0.0, 1.0);
+        c.b = clamp(c.b + (b.b - here.b) * part, 0.0, 1.0); }
       if (hasLook) c = texture(look, c * (16.0 / 17.0) + 0.5 / 17.0).rgb;
       // Past the picture's border there is no light of that colour.
-      if (red != 0.0 && outside(p - way.xy * 2.0 * red / (lensWidth * lensBox))) c.r = 0.0;
-      if (blue != 0.0 && outside(p - way.xy * 2.0 * blue / (lensWidth * lensBox))) c.b = 0.0;
+      if (red != 0.0 && outside(p - one * red)) c.r *= 1.0 - part;
+      if (blue != 0.0 && outside(p - one * blue)) c.b *= 1.0 - part;
       if (halation > 0.0) c += vec3(0.9, 0.35, 0.15) * max(luma(ring(p, far)) - 0.6, 0.0) * halation;
       if (vignette > 0.0) { vec2 v = p - 0.5; c *= 1.0 - 0.8 * vignette * smoothstep(0.15, 0.5, dot(v, v)); }
       if (grain > 0.0) { vec2 q = floor(p * size) + floor(time * 24.0) * vec2(17.0, 29.0);
@@ -263,8 +271,9 @@
       vec3 c = at(p);
       vec4 way = spreads ? spread(q) : vec4(0.0); float red = way.z, blue = way.w;
       if (red != 0.0 || blue != 0.0) {
-        vec2 shift = way.xy / box / lensWidth;
-        c.r = at(p - shift * red).r; c.b = at(p - shift * blue).b; }
+        vec2 one = way.xy / box / lensWidth; vec3 r = at(p - one * red), b = at(p - one * blue);
+        float part = share(c, r, b, at(p + one * red), at(p + one * blue));
+        c.r = mix(c.r, r.r, part); c.b = mix(c.b, b.b, part); }
       o = vec4(c, 1.0); }`;
 
   // A small upright copy of the video. Averages 16 points, so fine detail does not flicker in it.

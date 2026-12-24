@@ -12,6 +12,7 @@ final class FringeTests: XCTestCase {
         fringe.blend = 0.5
         fringe.centreX = 0.1
         fringe.centreY = -0.05
+        fringe.even = false
         let known: [[Float]] = [
             [0.9, 0.1, 0.9829, 0.1843, 0.6111, -2.5556],
             [-0.8, -0.5, -0.8944, -0.4472, 1.3866, -1.0837],
@@ -28,11 +29,12 @@ final class FringeTests: XCTestCase {
             XCTAssertEqual(got.red, k[4], accuracy: 0.002)
             XCTAssertEqual(got.blue, k[5], accuracy: 0.002)
         }
-        XCTAssertEqual(fringe.numbers.count, 23)
+        XCTAssertEqual(fringe.numbers.count, 26)
     }
 
     func testOneSideLeavesTheOthersAlone() {
         var fringe = ChannelCorrection()
+        fringe.even = false
         fringe[.left].blueEdge = -2
         XCTAssertEqual(fringe.blue(x: -1, y: 0).x, 2, accuracy: 0.001)   // inwards, so to the right
         XCTAssertEqual(fringe.blue(x: -0.02, y: 0).x, 0, accuracy: 0.001)
@@ -45,6 +47,31 @@ final class FringeTests: XCTestCase {
         fringe.blend = 0
         XCTAssertEqual(fringe.spread(x: -1, y: inside).blue, -2, accuracy: 0.001)
         XCTAssertEqual(fringe.spread(x: -0.85, y: 0.6).blue, 0, accuracy: 0.001)
+    }
+
+    func testEvenChangeFromEdgeToMiddle() {
+        var fringe = ChannelCorrection()
+        for side in ChannelCorrection.Side.allCases { fringe[side].blueEdge = 4 }
+        for part: Float in [0.1, 0.25, 0.5, 0.75, 1] {
+            XCTAssertEqual(fringe.spread(x: part, y: 0).blue, 4 * part, accuracy: 0.001)
+            XCTAssertEqual(fringe.spread(x: -part, y: 0).blue, 4 * part, accuracy: 0.001)
+            XCTAssertEqual(fringe.spread(x: 0, y: 0.625 * part).blue, 4 * part, accuracy: 0.001)
+            XCTAssertEqual(fringe.spread(x: 0, y: -0.625 * part).blue, 4 * part, accuracy: 0.001)
+        }
+        fringe.atEdge = 0.8
+        fringe.atMiddle = 0.2
+        XCTAssertEqual(fringe.spread(x: 1, y: 0).blue, 3.2, accuracy: 0.001)
+        XCTAssertEqual(fringe.spread(x: 0.5, y: 0).blue, 2, accuracy: 0.001)
+        XCTAssertEqual(fringe.spread(x: 0.01, y: 0).blue, 0.824, accuracy: 0.001)
+    }
+
+    func testBrightColoursGetMore() {
+        var fringe = ChannelCorrection()
+        XCTAssertEqual(fringe.share(brightness: 0), 0)
+        XCTAssertEqual(fringe.share(brightness: 1), 1)
+        XCTAssertLessThan(fringe.share(brightness: 0.2), fringe.share(brightness: 0.4))
+        fringe.onDark = 0.3
+        XCTAssertEqual(fringe.share(brightness: 0), 0.3, accuracy: 0.001)
     }
 
     func testOldSettingsStillOpen() throws {

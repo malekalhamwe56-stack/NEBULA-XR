@@ -156,14 +156,14 @@ static inline float nx_lens_scale(float radius, float edge, float start) {
 }
 
 // One triangle's part: red and blue amounts at this distance, and its weight.
-static inline float3 nx_side(float along, float far, float blend, float blueIn, float blueEdge,
+static inline float3 nx_side(float along, float far, float blend, float share, float blueIn, float blueEdge,
                              float redIn, float redEdge, float middle) {
     float t = clamp(1.0f - (far - along) / (max(blend, 0.01f) * far), 0.0f, 1.0f);
     float weight = t * t * (3.0f - 2.0f * t);
     float at = min(far, 1.0f);
     float inside = at / middle, beyond = (at - middle) / (1.0f - middle);
-    float red = at < middle ? redIn * inside : redIn + (redEdge - redIn) * beyond;
-    float blue = at < middle ? blueIn * inside : blueIn + (blueEdge - blueIn) * beyond;
+    float red = at < middle ? redEdge * share + (redIn - redEdge * share) * inside : redIn + (redEdge - redIn) * beyond;
+    float blue = at < middle ? blueEdge * share + (blueIn - blueEdge * share) * inside : blueIn + (blueEdge - blueIn) * beyond;
     return NX_F3(red * weight, blue * weight, weight);
 }
 
@@ -176,11 +176,17 @@ static inline float4 nx_spread(float2 q, NXParams p) {
     float far = max(max(up, down), max(left, right));
     float away = sqrt(dx * dx + dy * dy);
     if (far <= 0.0001f || away <= 0.0001f) { return NX_F4(0.0f, 0.0f, 0.0f, 0.0f); }
-    float3 sum = nx_side(up, far, p.fringeBlend, p.topBlueIn, p.topBlueEdge, p.topRedIn, p.topRedEdge, p.topMiddle)
-        + nx_side(right, far, p.fringeBlend, p.rightBlueIn, p.rightBlueEdge, p.rightRedIn, p.rightRedEdge, p.rightMiddle)
-        + nx_side(down, far, p.fringeBlend, p.bottomBlueIn, p.bottomBlueEdge, p.bottomRedIn, p.bottomRedEdge, p.bottomMiddle)
-        + nx_side(left, far, p.fringeBlend, p.leftBlueIn, p.leftBlueEdge, p.leftRedIn, p.leftRedEdge, p.leftMiddle);
+    float3 sum = nx_side(up, far, p.fringeBlend, p.fringeMiddle, p.topBlueIn, p.topBlueEdge, p.topRedIn, p.topRedEdge, p.topMiddle)
+        + nx_side(right, far, p.fringeBlend, p.fringeMiddle, p.rightBlueIn, p.rightBlueEdge, p.rightRedIn, p.rightRedEdge, p.rightMiddle)
+        + nx_side(down, far, p.fringeBlend, p.fringeMiddle, p.bottomBlueIn, p.bottomBlueEdge, p.bottomRedIn, p.bottomRedEdge, p.bottomMiddle)
+        + nx_side(left, far, p.fringeBlend, p.fringeMiddle, p.leftBlueIn, p.leftBlueEdge, p.leftRedIn, p.leftRedEdge, p.leftMiddle);
     return NX_F4(dx / away, dy / away, sum.x / sum.z, sum.y / sum.z);
+}
+
+// How much of the colour correction counts at this brightness: bright things show fringes, dark ones do not.
+static inline float nx_bright(float brightness, NXParams p) {
+    float t = clamp((brightness - 0.2f * p.fringeBright) / (0.8f * max(p.fringeBright, 0.05f)), 0.0f, 1.0f);
+    return p.fringeDark + (1.0f - p.fringeDark) * t * t * (3.0f - 2.0f * t);
 }
 
 static inline bool nx_has_spread(NXParams p) {

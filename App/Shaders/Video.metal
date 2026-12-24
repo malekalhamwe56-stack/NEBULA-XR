@@ -96,8 +96,12 @@ fragment float4 nx_fragment(NXVertexOut in [[stage_in]],
         if (original) { return nx_opaque(c); }
         c = nx_grade(c, p);
         if (shifted) {
-            c.r = nx_grade(nx_pattern(pixel - redShift, p), p).r;
-            c.b = nx_grade(nx_pattern(pixel - blueShift, p), p).b;
+            float3 red = nx_pattern(pixel - redShift, p), blue = nx_pattern(pixel - blueShift, p);
+            float most = max(max(nx_luma(nx_pattern(pixel, p)), max(nx_luma(red), nx_luma(blue))),
+                             max(nx_luma(nx_pattern(pixel + redShift, p)), nx_luma(nx_pattern(pixel + blueShift, p))));
+            float share = nx_bright(most, p);
+            c.r += (nx_grade(red, p).r - c.r) * share;
+            c.b += (nx_grade(blue, p).b - c.b) * share;
         }
         return nx_opaque(c);
     }
@@ -154,8 +158,15 @@ fragment float4 nx_fragment(NXVertexOut in [[stage_in]],
 
     if (shifted) {
         float2 perPixel = NX_F2(1.0f / p.viewportWidth, 1.0f / p.viewportHeight);
-        float3 red = nx_grade(nx_read(source, nx_source_uv(uv - redShift * perPixel, p)), p);
-        float3 blue = nx_grade(nx_read(source, nx_source_uv(uv - blueShift * perPixel, p)), p);
+        float3 red = nx_read(source, nx_source_uv(uv - redShift * perPixel, p));
+        float3 blue = nx_read(source, nx_source_uv(uv - blueShift * perPixel, p));
+        // The brightest thing within reach counts, so that the dark side of a bright edge is corrected as well.
+        float most = max(max(nx_luma(nx_read(source, base)), max(nx_luma(red), nx_luma(blue))),
+                         max(nx_luma(nx_read(source, nx_source_uv(uv + redShift * perPixel, p))),
+                             nx_luma(nx_read(source, nx_source_uv(uv + blueShift * perPixel, p)))));
+        float share = nx_bright(most, p);
+        red = nx_grade(red, p);
+        blue = nx_grade(blue, p);
         if (p.useLUT > 0.5f) {
             red = nx_lookup(table, red, p.lutSize);
             blue = nx_lookup(table, blue, p.lutSize);
@@ -165,8 +176,8 @@ fragment float4 nx_fragment(NXVertexOut in [[stage_in]],
         float2 blueAt = uv - blueShift * perPixel;
         bool redOff = redAt.x < 0.0f || redAt.x > 1.0f || redAt.y < 0.0f || redAt.y > 1.0f;
         bool blueOff = blueAt.x < 0.0f || blueAt.x > 1.0f || blueAt.y < 0.0f || blueAt.y > 1.0f;
-        c.r = redOff ? 0.0f : red.r;
-        c.b = blueOff ? 0.0f : blue.b;
+        c.r += ((redOff ? 0.0f : red.r) - c.r) * share;
+        c.b += ((blueOff ? 0.0f : blue.b) - c.b) * share;
     }
     if (p.halation > 0.0f) {
         float3 around = nx_ring(source, base, wide, tall);
