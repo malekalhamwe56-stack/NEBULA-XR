@@ -140,11 +140,16 @@ final class AppModel: ObservableObject {
     /// The glasses are in 3D mode, so a picture is drawn for each eye.
     @Published var glassesStereoOutput = false { didSet { DisplayCoordinator.shared.relayout() } }
 
+    private static let depths: [Float] = [0.3, 0.5, 0.8]
+    /// 1, 2 or 3: how deep the converted picture is.
+    var depthLevel: Int { convert3D < 0.4 ? 1 : convert3D < 0.65 ? 2 : 3 }
+    func nextDepth() { convert3D = Self.depths[depthLevel % 3] }
+
     /// The 3D button: fills the glasses with the video and draws it once per eye.
     func toggle3D() {
         let on = !glassesStereoOutput
         if on {
-            if convert3D == 0 { convert3D = 0.6 }
+            if convert3D == 0 { convert3D = Self.depths[1] }
             if DisplayCoordinator.shared.content == .web {
                 BrowserModel.shared.videoFill = true
             } else {

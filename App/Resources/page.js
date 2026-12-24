@@ -320,9 +320,9 @@
     // A small copy goes to the app a few times a second; the iPhone estimates how near everything is.
     askDepth() {
       const now = performance.now(), v = this.video;
-      if (now - this.asked < (this.waiting ? 2000 : 120)) return;
-      if (!this.small) { this.small = document.createElement("canvas"); this.small.width = 384; this.small.height = 288; }
-      this.small.getContext("2d").drawImage(v, 0, 0, 384, 288);
+      if (now - this.asked < (this.waiting ? 2000 : 160)) return;
+      if (!this.small) { this.small = document.createElement("canvas"); this.small.width = 320; this.small.height = 240; }
+      this.small.getContext("2d").drawImage(v, 0, 0, 320, 240);
       this.asked = now;
       this.waiting = true;
       post({ kind: "depth", picture: this.small.toDataURL("image/jpeg", 0.7).slice(23) });

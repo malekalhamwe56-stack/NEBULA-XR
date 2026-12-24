@@ -136,6 +136,11 @@ final class DisplayCoordinator: ObservableObject {
 
     func updateInfo() {
         guard let screen = scene?.screen else { return }
+        // In 3D mode the glasses ask for a picture twice as wide; iOS does not always choose it by itself.
+        if AppModel.shared.glassesStereoOutput, let wanted = screen.preferredMode,
+           wanted.size.width > wanted.size.height * 2.4, screen.currentMode?.size != wanted.size {
+            screen.currentMode = wanted
+        }
         let next = DisplayInfo(screen: screen)
         if next != info { info = next }
     }

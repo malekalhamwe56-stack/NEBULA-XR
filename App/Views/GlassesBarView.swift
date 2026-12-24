@@ -44,6 +44,7 @@ struct GlassesBarView: View {
                     Group {
                         switch message {
                         case .turnOn3D: Text("Now press the R1 button on the glasses twice for 3D mode")
+                        case .no3D: Text("This site does not allow its video to be turned into 3D")
                         case .turnOff3D: Text("Press the R1 button on the glasses twice to go back to 2D")
                         }
                     }
@@ -91,7 +92,7 @@ private struct ThreeDKey: View {
     @ObservedObject private var model = AppModel.shared
     let u: CGFloat
 
-    var body: some View {
+    @ViewBuilder var body: some View {
         Text(verbatim: "3D")
             .font(.system(size: 25 * u, weight: .heavy))
             .foregroundStyle(model.glassesStereoOutput ? Color.black : .white)
@@ -99,6 +100,18 @@ private struct ThreeDKey: View {
             .background(model.glassesStereoOutput ? Theme.accent : Theme.raised, in: Circle())
             .clickable(fixed: true, radius: 35 * u) { model.toggle3D() }
             .accessibilityLabel(Text("Turn the video into 3D"))
+        if model.glassesStereoOutput {
+            HStack(alignment: .bottom, spacing: 5 * u) {
+                ForEach(1..<4) { level in
+                    Capsule().fill(level <= model.depthLevel ? Theme.accent : Color.white.opacity(0.25))
+                        .frame(width: 8 * u, height: CGFloat(12 + level * 8) * u)
+                }
+            }
+            .frame(width: 70 * u, height: 70 * u)
+            .background(Theme.raised, in: Circle())
+            .clickable(fixed: true, radius: 35 * u) { model.nextDepth() }
+            .accessibilityLabel(Text("2D to 3D depth"))
+        }
     }
 }
 

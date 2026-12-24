@@ -6754,6 +6754,22 @@
         }
       }
     },
+    "This site does not allow its video to be turned into 3D": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا الموقع لا يسمح بتحويل الفيديو إلى 3D"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This site does not allow its video to be turned into 3D"
+          }
+        }
+      }
+    },
     "This site does not let its frames be read: colours only": {
       "localizations": {
         "ar": {

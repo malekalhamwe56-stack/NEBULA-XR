@@ -37,6 +37,7 @@ AR = {
     "Open pages": "الصفحات المفتوحة",
     "Home": "الرئيسية",
     "3D": "3D",
+    "This site does not allow its video to be turned into 3D": "هذا الموقع لا يسمح بتحويل الفيديو إلى 3D",
     "Now press the R1 button on the glasses twice for 3D mode": "اضغط زر R1 على النظارة مرتين لتشغيل وضع 3D",
     "Press the R1 button on the glasses twice to go back to 2D": "اضغط زر R1 على النظارة مرتين للرجوع إلى 2D",
     "Turn the video into 3D": "تحويل الفيديو إلى 3D",

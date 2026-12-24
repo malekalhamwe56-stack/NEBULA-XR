@@ -2,7 +2,8 @@ import CoreML
 import CoreVideo
 import Foundation
 import Metal
-import Vision
+import NebulaCore
+@preconcurrency import Vision
 
 /// Estimates depth for 2D-to-3D with Depth Anything V2 Small (Apple's Core ML conversion,
 /// Apache-2.0), on the iPhone, a few times a second. The model is added to the app when it is built.
@@ -15,6 +16,8 @@ final class DepthEstimator: @unchecked Sendable {
     private var busy = false
     private var last = 0.0
     private var latest: (values: [UInt8], width: Int, height: Int, version: Int)?
+    /// The last map for a web video. On the queue only.
+    private var webMap: DepthMap?
     // Main thread only.
     private var texture: MTLTexture?
     private var textureVersion = -1
@@ -42,18 +45,25 @@ final class DepthEstimator: @unchecked Sendable {
                 request.imageCropAndScaleOption = .scaleFill
                 try? VNImageRequestHandler(data: jpeg).perform([request])
                 guard let result = (request.results?.first as? VNPixelBufferObservation)?.pixelBuffer,
-                      let map = Self.normalised(result) else {
+                      let map = self.prepared(result, after: self.webMap) else {
                     done.resume(returning: nil)
                     return
                 }
-                let width = map.width / 2, height = map.height / 2
-                var small = Data(count: width * height)
-                for y in 0..<height {
-                    for x in 0..<width { small[y * width + x] = map.values[y * 2 * map.width + x * 2] }
-                }
-                done.resume(returning: (small, width, height))
+                self.webMap = map
+                done.resume(returning: (Data(map.values), map.width, map.height))
             }
         }
+    }
+
+    /// Half size, softened so that nothing tears, and steady over time. On the queue only.
+    private func prepared(_ result: CVPixelBuffer, after old: DepthMap?) -> DepthMap? {
+        guard let map = Self.normalised(result) else { return nil }
+        let width = map.width / 2, height = map.height / 2
+        var small = [UInt8](repeating: 0, count: width * height)
+        for y in 0..<height {
+            for x in 0..<width { small[y * width + x] = map.values[y * 2 * map.width + x * 2] }
+        }
+        return DepthMap(values: small, width: width, height: height).smoothed().following(old)
     }
 
     private func claim() -> Bool {
@@ -90,15 +100,15 @@ final class DepthEstimator: @unchecked Sendable {
             let request = VNCoreMLRequest(model: model)
             request.imageCropAndScaleOption = .scaleFill
             try? VNImageRequestHandler(cvPixelBuffer: frame).perform([request])
-            guard let result = (request.results?.first as? VNPixelBufferObservation)?.pixelBuffer,
-                  let map = Self.normalised(result) else { return }
+            guard let result = (request.results?.first as? VNPixelBufferObservation)?.pixelBuffer else { return }
             self.lock.lock()
-            // Blend with the previous map so the 3D does not flicker.
-            var values = map.values
-            if let old = self.latest, old.width == map.width, old.height == map.height {
-                for i in values.indices { values[i] = UInt8((Int(values[i]) + Int(old.values[i])) / 2) }
-            }
-            self.latest = (values, map.width, map.height, (self.latest?.version ?? 0) + 1)
+            let old = self.latest
+            self.lock.unlock()
+            guard let map = self.prepared(result, after: old.map {
+                DepthMap(values: $0.values, width: $0.width, height: $0.height)
+            }) else { return }
+            self.lock.lock()
+            self.latest = (map.values, map.width, map.height, (old?.version ?? 0) + 1)
             self.lock.unlock()
         }
     }
@@ -130,8 +140,11 @@ final class DepthEstimator: @unchecked Sendable {
         default:
             return nil
         }
-        let finite = raw.filter(\.isFinite)
-        guard let low = finite.min(), let high = finite.max(), high > low else { return nil }
+        // A few odd points must not decide the range, or the depth would jump from frame to frame.
+        let some = stride(from: 0, to: raw.count, by: 37).map { raw[$0] }.filter(\.isFinite).sorted()
+        guard some.count > 50 else { return nil }
+        let low = some[some.count / 50], high = some[some.count - 1 - some.count / 50]
+        guard high > low else { return nil }
         let scale = 255 / (high - low)
         return (raw.map { $0.isFinite ? UInt8(min(max(($0 - low) * scale, 0), 255)) : 0 }, width, height)
     }

@@ -72,7 +72,7 @@ final class GlassesBar: ObservableObject {
     enum Video: String { case none, playing, paused }
 
     /// Short words in the middle of the glasses.
-    enum Message { case turnOn3D, turnOff3D }
+    enum Message { case turnOn3D, turnOff3D, no3D }
     @Published private(set) var message: Message?
     private var telling: Task<Void, Never>?
 

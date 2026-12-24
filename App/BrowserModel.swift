@@ -348,6 +348,11 @@ final class BrowserModel: NSObject, ObservableObject {
             if message.frameInfo.isMainFrame, mode == .none, let web = message.webView,
                !(frames[ObjectIdentifier(web)] ?? []).isEmpty, videoStatus.mode != .none { return }
             if !message.frameInfo.isMainFrame, mode == .none { return }
+            // Without its frames the video would only be stretched across both eyes.
+            if mode == .css || mode == .protected, videoFill, AppModel.shared.glassesStereoOutput {
+                AppModel.shared.glassesStereoOutput = false
+                GlassesBar.shared.say(.no3D)
+            }
             videoStatus = VideoStatus(mode: mode, from: body["from"] as? String ?? "", to: body["to"] as? String ?? "")
         default: break
         }
