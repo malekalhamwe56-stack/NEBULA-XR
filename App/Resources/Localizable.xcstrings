@@ -610,6 +610,22 @@
         }
       }
     },
+    "Back to NEBULA's picture": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "العودة إلى صورة NEBULA"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to NEBULA's picture"
+          }
+        }
+      }
+    },
     "Bass": {
       "localizations": {
         "ar": {
@@ -2354,6 +2370,22 @@
         }
       }
     },
+    "Get ready to leave the app": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تجهيز الفيلم قبل الخروج من التطبيق"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get ready to leave the app"
+          }
+        }
+      }
+    },
     "Giant screen": {
       "localizations": {
         "ar": {
@@ -2558,6 +2590,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hand gestures with the front camera"
+          }
+        }
+      }
+    },
+    "Handing the film to iOS…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يجري تسليم الفيلم إلى iOS…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Handing the film to iOS…"
           }
         }
       }
@@ -3070,6 +3118,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "Last gesture"
+          }
+        }
+      }
+    },
+    "Last time: only the sound went on": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آخر مرة: استمر الصوت فقط"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last time: only the sound went on"
+          }
+        }
+      }
+    },
+    "Last time: the film floated in a small window": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آخر مرة: ظهر الفيلم في نافذة عائمة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last time: the film floated in a small window"
+          }
+        }
+      }
+    },
+    "Last time: the film stayed on the glasses": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آخر مرة: بقي الفيلم على النظارة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last time: the film stayed on the glasses"
+          }
+        }
+      }
+    },
+    "Last time: the film stopped": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آخر مرة: توقف الفيلم"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last time: the film stopped"
           }
         }
       }
@@ -3954,6 +4066,22 @@
         }
       }
     },
+    "On the glasses with NEBULA's picture": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "على النظارة بصورة NEBULA"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the glasses with NEBULA's picture"
+          }
+        }
+      }
+    },
     "On-device recognition does not support this language": {
       "localizations": {
         "ar": {
@@ -4258,22 +4386,6 @@
         }
       }
     },
-    "Playing on the glasses": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يُعرض على النظارة"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Playing on the glasses"
-          }
-        }
-      }
-    },
     "Playlist address (M3U)": {
       "localizations": {
         "ar": {
@@ -4574,6 +4686,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Read the translation aloud"
+          }
+        }
+      }
+    },
+    "Ready: iOS is showing the film. You can open other apps now.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جاهز: iOS يعرض الفيلم. يمكنك فتح تطبيقات أخرى الآن."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready: iOS is showing the film. You can open other apps now."
           }
         }
       }
@@ -7358,6 +7486,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zoom out"
+          }
+        }
+      }
+    },
+    "iOS did not take the film. It will float in a small window when you leave.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يستلم iOS الفيلم. سيظهر في نافذة عائمة صغيرة عند الخروج."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS did not take the film. It will float in a small window when you leave."
           }
         }
       }

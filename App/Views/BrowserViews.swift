@@ -201,6 +201,7 @@ struct RemotePanel: View {
                 if types { key("keyboard", "Keyboard") { browser.typing.toggle() } }
                 if showsPage {
                     key("hand.tap.fill", "Real touch") { browser.beginTouch() }
+                    key("pip.enter", "Small floating window") { browser.floatVideo() }
                     key(browser.videoFill ? "arrow.down.right.and.arrow.up.left" : "f.square.fill",
                         "Full-screen video") { browser.videoFill.toggle() }
                 }

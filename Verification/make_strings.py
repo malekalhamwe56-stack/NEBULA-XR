@@ -11,6 +11,16 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "App/Resources/Localizable.xcstrings"
 
 AR = {
+    "Back to NEBULA's picture": "العودة إلى صورة NEBULA",
+    "Get ready to leave the app": "تجهيز الفيلم قبل الخروج من التطبيق",
+    "Handing the film to iOS…": "يجري تسليم الفيلم إلى iOS…",
+    "On the glasses with NEBULA's picture": "على النظارة بصورة NEBULA",
+    "Ready: iOS is showing the film. You can open other apps now.": "جاهز: iOS يعرض الفيلم. يمكنك فتح تطبيقات أخرى الآن.",
+    "iOS did not take the film. It will float in a small window when you leave.": "لم يستلم iOS الفيلم. سيظهر في نافذة عائمة صغيرة عند الخروج.",
+    "Last time: the film stayed on the glasses": "آخر مرة: بقي الفيلم على النظارة",
+    "Last time: the film floated in a small window": "آخر مرة: ظهر الفيلم في نافذة عائمة",
+    "Last time: only the sound went on": "آخر مرة: استمر الصوت فقط",
+    "Last time: the film stopped": "آخر مرة: توقف الفيلم",
     "Add": "إضافة",
     "Add an app or website": "إضافة تطبيق أو موقع",
     "Website address": "عنوان الموقع",
@@ -219,7 +229,6 @@ AR = {
     "Pattern": "النمط",
     "Picture": "الصورة",
     "Playback": "التشغيل",
-    "Playing on the glasses": "يُعرض على النظارة",
     "Privacy": "الخصوصية",
     "Processing level": "مستوى المعالجة",
     "Profile": "نمط",

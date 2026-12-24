@@ -36,9 +36,19 @@ final class MainSceneDelegate: UIResponder, UIWindowSceneDelegate {
 final class MainViewController: UIHostingController<RootView> {
     /// `UISceneAccessoryRegistration` on iOS 27; typed as Any so iOS 18 can load the class.
     private var displayRegistration: Any?
+    private static weak var current: MainViewController?
+
+    /// Gives the glasses back to iOS, or takes them again. Before iOS 27 hiding our window has to do.
+    static func glassesScene(enabled: Bool) {
+        if #available(iOS 27.0, *) {
+            (current?.displayRegistration as? UISceneAccessoryRegistration)?.isEnabled = enabled
+        }
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        Self.current = self
+        AwayMode.shared.start()
         // Apps built with the iOS 27 SDK only get an external display scene after registering.
         // iOS 18-26 connect it from the Info.plist entry.
         if #available(iOS 27.0, *) {

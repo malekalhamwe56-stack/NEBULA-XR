@@ -30,11 +30,11 @@ struct PlayerSurface: View {
     var body: some View {
         ZStack {
             Color.black
-            if display.content == .system {
-                Label("Playing on the glasses", systemImage: "eyeglasses").foregroundStyle(.secondary)
-            } else if player.failed {
+            if player.failed {
                 Text("This could not be played. iOS cannot open its format, or the provider is not sending it.")
                     .font(.footnote).multilineTextAlignment(.center).foregroundStyle(.secondary).padding()
+            } else if display.info != nil {
+                HandoverPlayer()   // iOS can take the film to the glasses only from its own player
             } else if model.needsRenderer && !player.isProtected {
                 MetalVideoView()
             } else {
@@ -112,6 +112,7 @@ struct PlaybackOptions: View {
     var body: some View {
         Section("Playback") {
             Toggle("Show on glasses", isOn: $display.showVideo)
+            if display.info != nil { AwayButton() }
             Toggle("Keep the film on the glasses when I leave the app", isOn: $model.keepFilm)
             Picker("3D format", selection: Binding(
                 get: { player.video?.stereo ?? .mono },

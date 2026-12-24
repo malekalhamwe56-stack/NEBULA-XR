@@ -95,9 +95,30 @@ final class DisplayCoordinator: ObservableObject {
     func detach(_ scene: UIWindowScene) {
         guard scene === self.scene else { return }
         self.scene = nil
+        if AwayMode.shared.isOn {
+            // We gave the display up ourselves; the glasses are still there.
+            window?.isHidden = true
+            window = nil
+            controller = nil
+            return
+        }
         info = nil
         showWeb = false
         leaveHome()
+        refresh()
+    }
+
+    /// The scene comes back by itself if the glasses are still connected.
+    func awayEnded() {
+        if scene == nil {
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(3))
+                guard self.scene == nil, !AwayMode.shared.isOn else { return }
+                self.info = nil
+                self.showWeb = false
+                self.refresh()
+            }
+        }
         refresh()
     }
 
@@ -116,7 +137,9 @@ final class DisplayCoordinator: ObservableObject {
         if scene != nil {
             let model = AppModel.shared
             let player = PlayerEngine.shared
-            if model.testPattern != 0 {
+            if AwayMode.shared.isOn {
+                wanted = .mirror   // iOS puts the film over the mirrored picture
+            } else if model.testPattern != 0 {
                 wanted = .pattern
             } else if mirrorPhone {
                 wanted = .mirror

@@ -105,13 +105,6 @@ final class PlayerEngine: ObservableObject {
 
     private init() {
         player.usesExternalPlaybackWhileExternalScreenIsActive = false
-        let centre = NotificationCenter.default
-        centre.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { PlayerEngine.shared.handOver(true) }
-        }
-        centre.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { PlayerEngine.shared.handOver(false) }
-        }
         statusObservation = player.observe(\.timeControlStatus) { [weak self] player, _ in
             let playing = player.timeControlStatus != .paused
             let waiting = player.timeControlStatus == .waitingToPlayAtSpecifiedRate
@@ -249,6 +242,7 @@ final class PlayerEngine: ObservableObject {
 
     func close() {
         savePosition()
+        AwayMode.shared.end()
         loadID = UUID()
         player.replaceCurrentItem(with: nil)
         output = nil
@@ -269,12 +263,12 @@ final class PlayerEngine: ObservableObject {
         let model = AppModel.shared
         SharedAudioSettings.shared.set(model.sound)
         item.allowedAudioSpatializationFormats = model.spatialAudio ? .monoStereoAndMultichannel : .multichannel
-        if model.sound.isNeutral || isProtected {
+        if model.sound.isNeutral || isProtected || AwayMode.shared.isOn {
             item.audioMix = nil
         } else if item.audioMix == nil {
             Task { [weak self] in
                 let mix = await AudioTap.mix(for: item.asset)
-                if self?.player.currentItem === item && !AppModel.shared.sound.isNeutral { item.audioMix = mix }
+                if self?.player.currentItem === item && !AppModel.shared.sound.isNeutral && !AwayMode.shared.isOn { item.audioMix = mix }
             }
         }
     }
@@ -282,7 +276,7 @@ final class PlayerEngine: ObservableObject {
     /// Attaches the pixel output only while enhancing. Without it the system player keeps HDR.
     func setEnhancement(_ wanted: Bool) {
         guard let item = player.currentItem else { return }
-        let use = wanted && !isProtected
+        let use = wanted && !isProtected && !AwayMode.shared.isOn
         if use, output == nil {
             let settings: [String: Any] = [
                 kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
@@ -315,14 +309,15 @@ final class PlayerEngine: ObservableObject {
         return lastFrame
     }
 
-    /// iPhone apps cannot draw in the background, but iOS can go on playing a film on a connected display
-    /// by itself. Our own picture settings do not apply meanwhile.
-    private func handOver(_ leaving: Bool) {
-        let content = DisplayCoordinator.shared.content
-        let wanted = leaving && AppModel.shared.keepFilm && isPlaying && (content == .enhanced || content == .system)
-        guard wanted || !leaving else { return }
-        player.audiovisualBackgroundPlaybackPolicy = wanted ? .continuesIfPossible : .automatic
-        player.usesExternalPlaybackWhileExternalScreenIsActive = wanted
+    /// iOS cannot play a film on the display while our frame output or sound effects are attached.
+    func prepareForAway(_ away: Bool) {
+        if away {
+            setEnhancement(false)
+            player.currentItem?.audioMix = nil
+        } else {
+            AppModel.shared.updateViewMode()
+            applySound()
+        }
     }
 
     func togglePlay() {

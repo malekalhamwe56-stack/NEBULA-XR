@@ -144,6 +144,7 @@ private struct FilmBar: View {
             }
             Gap(u: u)
             BarKey(symbol: "wand.and.stars", title: "Enhancement", u: u, active: model.enhancementOn) { model.enhancementOn.toggle() }
+            BarKey(symbol: "rectangle.portrait.and.arrow.right", title: "Get ready to leave the app", u: u) { AwayMode.shared.begin() }
             BarKey(symbol: "xmark", title: "Close video", u: u) { player.close() }
         }
     }

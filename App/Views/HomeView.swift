@@ -11,6 +11,8 @@ extension Color {
 struct HomeView: View {
     @ObservedObject private var browser = BrowserModel.shared
     @ObservedObject private var display = DisplayCoordinator.shared
+    @ObservedObject private var player = PlayerEngine.shared
+    @ObservedObject private var away = AwayMode.shared
     @State private var showingBrowser = false
     @State private var showingApps = false
 
@@ -20,11 +22,12 @@ struct HomeView: View {
     var body: some View {
         VStack(spacing: 14) {
             header
+            if away.isOn || (player.video != nil && (display.content == .enhanced || display.content == .system)) { FilmPanel() }
             if onGlasses {
-                AddressBar { text in
+                if display.content == .web || display.content == .home { AddressBar { text in
                     if display.content == .web { browser.load(text) } else if let url = AddressResolver.resolve(text) { visit(url) }
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, 16) }
                 if display.content == .web { WindowStrip() }
                 RemotePanel(showsPage: display.content == .web, types: display.content == .web || display.content == .home)
             } else {
@@ -82,7 +85,7 @@ struct HomeView: View {
                 }
                 round("slider.horizontal.3", "Settings") { browser.showingSettings = true }
             }
-            if display.info != nil, display.content != .home {
+            if display.info != nil, display.content != .home, !away.isOn {
                 round("house.fill", "Home screen on the glasses") { display.showHome = true }
             }
         }
