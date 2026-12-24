@@ -150,18 +150,39 @@ private struct Slide: ViewModifier {
 
 // MARK: Dock
 
-private struct HomeDock: View {
+/// Always on the home screen; over pages and films it comes when the pointer asks for it.
+struct HomeDock: View {
+    @ObservedObject private var shelf = AppShelf.shared
     let u: CGFloat
+
+    private static let fixedItems = 7
+
+    /// The width at u = 1.
+    static func width(recent: Int) -> CGFloat {
+        let items = CGFloat(fixedItems + recent)
+        return items * 84 + (items - 1) * 18 + 32 + (recent > 0 ? 20 : 0)
+    }
 
     var body: some View {
         HStack(spacing: 18 * u) {
-            item("house.fill", "Home", 0xB07A2A) { GlassesHome.shared.page = .start }
+            item("house.fill", "Home", 0xB07A2A) { GlassesHome.shared.show(.start) }
             item("globe", "Browser", 0x2F7FB8) { GlassesHome.shared.open(nil) }
-            item("play.tv.fill", "Cinema", 0x8E1B22) { GlassesHome.shared.page = .cinema }
+            item("play.tv.fill", "Cinema", 0x8E1B22) { GlassesHome.shared.show(.cinema) }
             item("magnifyingglass", "Search", 0x4A5260) { GlassesHome.shared.search() }
-            item("macwindow.on.rectangle", "Open pages", 0x167A6B) { GlassesHome.shared.page = .pages }
+            item("macwindow.on.rectangle", "Open pages", 0x167A6B) { GlassesHome.shared.show(.pages) }
             item("sparkles", "Claude", 0xB5603F) { GlassesHome.shared.open(URL(string: "https://claude.ai")) }
             item("iphone", "iPhone mirror", 0x4B57B8) { DisplayCoordinator.shared.mirrorPhone = true }
+            if !shelf.recent.isEmpty {
+                Capsule().fill(Color.white.opacity(0.18)).frame(width: 2 * u, height: 52 * u)
+                ForEach(shelf.recent) { app in
+                    AppIcon(app: app, size: 84 * u)
+                        .clickable(fixed: true, radius: 24 * u) {
+                            GlassesBar.shared.hideDock()
+                            GlassesHome.shared.openApp(app)
+                        }
+                        .accessibilityLabel(Text(verbatim: app.name))
+                }
+            }
         }
         .padding(16 * u)
         .background(Theme.card.opacity(0.94), in: Capsule())
@@ -174,7 +195,10 @@ private struct HomeDock: View {
             .font(.system(size: 34 * u, weight: .medium))
             .frame(width: 84 * u, height: 84 * u)
             .background(Color(rgb: colour).gradient, in: Circle())
-            .clickable(fixed: true, radius: 42 * u, action)
+            .clickable(fixed: true, radius: 42 * u) {
+                GlassesBar.shared.hideDock()
+                action()
+            }
             .accessibilityLabel(Text(title))
     }
 }

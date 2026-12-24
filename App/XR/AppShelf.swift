@@ -9,6 +9,8 @@ final class AppShelf: ObservableObject {
     private struct Saved: Codable {
         var added: [WebApp] = []
         var hidden: Set<String> = []
+        /// Identifiers, the latest first. Optional so that files from earlier versions still open.
+        var recent: [String]?
     }
 
     @Published private var saved: Saved { didSet { Storage.save(saved, "apps.json") } }
@@ -17,6 +19,26 @@ final class AppShelf: ObservableObject {
 
     var apps: [WebApp] { WebApp.builtIn.filter { !saved.hidden.contains($0.id) } + saved.added }
     var hasHidden: Bool { !saved.hidden.isEmpty }
+
+    static let recentLimit = 5
+
+    /// The apps used last, the latest first.
+    var recent: [WebApp] {
+        let all = apps
+        return (saved.recent ?? []).compactMap { id in all.first { $0.id == id } }.prefix(Self.recentLimit).map { $0 }
+    }
+
+    nonisolated static func site(_ url: URL?) -> String {
+        let host = url?.host?.lowercased() ?? ""
+        return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+    }
+
+    /// Remembers the app that an opened address belongs to.
+    func used(_ url: URL) {
+        let same = apps.filter { Self.site($0.url) == Self.site(url) }
+        guard let app = same.first(where: { $0.url == url }) ?? same.first, saved.recent?.first != app.id else { return }
+        saved.recent = Array(([app.id] + (saved.recent ?? []).filter { $0 != app.id }).prefix(12))
+    }
 
     func contains(_ url: URL?) -> Bool {
         guard let url else { return false }

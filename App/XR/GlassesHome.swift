@@ -119,6 +119,17 @@ final class GlassesHome: ObservableObject {
         DisplayCoordinator.shared.showWeb = true
     }
 
+    func openApp(_ app: WebApp) {
+        BrowserModel.shared.openApp(app)
+        DisplayCoordinator.shared.showWeb = true
+    }
+
+    /// Brings the home screen in front, on the given page.
+    func show(_ next: Page) {
+        page = next
+        DisplayCoordinator.shared.showHome = true
+    }
+
     func play(_ item: MediaItem, episode: MediaEpisode? = nil) {
         if item.kind == .series, episode == nil {
             page = .series(item)

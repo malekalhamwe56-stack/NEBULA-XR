@@ -387,7 +387,18 @@ final class BrowserModel: NSObject, ObservableObject {
         if let url = AddressResolver.resolve(input) { open(url) }
     }
 
+    /// Goes back to the app's open page, or opens it.
+    func openApp(_ app: WebApp) {
+        if let tab = state.tabs.first(where: { AppShelf.site($0.url) == AppShelf.site(app.url) }) {
+            AppShelf.shared.used(app.url)
+            select(tab.id)
+        } else {
+            open(app.url, inNewTab: true)
+        }
+    }
+
     func open(_ url: URL, inNewTab: Bool = false) {
+        AppShelf.shared.used(url)
         if inNewTab && state.selected.url != nil {
             pauseSelected()
             state.newTab(url: url)

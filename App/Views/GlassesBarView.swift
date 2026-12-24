@@ -22,7 +22,15 @@ struct GlassesBarView: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
                 }
             }
+            .overlay(alignment: .bottom) {
+                if bar.dockVisible {
+                    HomeDock(u: u)
+                        .padding(.bottom, 30 * u)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
             .animation(.easeOut(duration: 0.18), value: bar.visible)
+            .animation(.easeOut(duration: 0.18), value: bar.dockVisible)
             .coordinateSpace(.named("screen"))
             .onChange(of: space.size, initial: true) { _, size in bar.map.size = size }
         }

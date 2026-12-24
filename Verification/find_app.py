@@ -48,7 +48,8 @@ store = get(f"apps/{app['id']}/appStoreVersions", limit=50)["data"]
 versions += [v["attributes"]["versionString"] for v in store]
 live = [v["attributes"]["versionString"] for v in store if v["attributes"].get("appStoreState") == "READY_FOR_SALE"]
 highest = max((number(v) for v in versions if number(v)), default=(0,))
-target = f"{highest[0] + 1}.0"   # always above every earlier version, so Apple accepts the build
+highest += (0,) * (2 - len(highest))
+target = f"{highest[0]}.{highest[1] + 1}"   # above every earlier version, so Apple accepts the build
 print(f"::notice::Uploading over {app['attributes']['name']} ({bundle}), highest version so far "
       f"{'.'.join(map(str, highest))}, new version {target}, on the public App Store: {'yes' if live else 'no'}")
 with open(os.environ["GITHUB_ENV"], "a") as out:

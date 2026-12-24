@@ -62,8 +62,9 @@ final class SpotMap {
     }
 }
 
-/// The control bar at the top of the glasses. It comes when the pointer is pushed against the top edge and
-/// goes when the pointer leaves. It offers only what suits the thing on screen.
+/// The bars over pages and films. The controls come when the pointer is pushed against the top edge; they
+/// offer only what suits the thing on screen. The dock comes from the bottom edge, only where the dock itself is.
+/// Both go when the pointer leaves.
 @MainActor
 final class GlassesBar: ObservableObject {
     static let shared = GlassesBar()
@@ -72,6 +73,7 @@ final class GlassesBar: ObservableObject {
 
     let map = SpotMap()
     @Published private(set) var visible = false
+    @Published private(set) var dockVisible = false
     /// The page's main video, asked from the page while the bar is up. Small adverts do not count.
     @Published private(set) var video = Video.none
     @Published private(set) var speed = 1.0
@@ -79,29 +81,51 @@ final class GlassesBar: ObservableObject {
     /// The bar's part of the screen's height, counted from the top.
     private static let reach: CGFloat = 0.15
     private var hiding: Task<Void, Never>?
+    private var dockHiding: Task<Void, Never>?
     private var asking: Task<Void, Never>?
 
-    /// Returns true while the pointer is on the bar, so that the page underneath gets nothing.
-    func move(to point: CGPoint) -> Bool {
-        if !visible, point.y < 0.012 { show() }
-        guard visible else { return false }
-        if point.y < Self.reach {
-            hiding?.cancel()
-            hiding = nil
-            map.move(to: point)
-            return true
-        }
-        map.leave()
-        if hiding == nil {
-            hiding = Task { @MainActor [weak self] in
-                try? await Task.sleep(for: .seconds(1.2))
-                if !Task.isCancelled { self?.hide() }
-            }
-        }
-        return false
+    /// The dock's part of the screen: its width follows the number of icons.
+    private func overDock(_ point: CGPoint, slack: CGFloat) -> Bool {
+        let width = HomeDock.width(recent: AppShelf.shared.recent.count) / 1920 + slack * 2
+        return abs(point.x - 0.5) < width / 2
     }
 
-    var isOverBar: Bool { visible && BrowserModel.shared.cursor.y < Self.reach }
+    private func onTop(_ point: CGPoint) -> Bool { visible && point.y < Self.reach }
+    private func onDock(_ point: CGPoint) -> Bool { dockVisible && point.y > 0.86 && overDock(point, slack: 0.02) }
+
+    /// Returns true while the pointer is on a bar, so that the page underneath gets nothing.
+    func move(to point: CGPoint) -> Bool {
+        if !visible, point.y < 0.012 { show() }
+        if !dockVisible, point.y > 0.985, overDock(point, slack: 0) { dockVisible = true }
+        guard visible || dockVisible else { return false }
+        let top = onTop(point), bottom = onDock(point)
+        if top {
+            hiding?.cancel()
+            hiding = nil
+        } else if visible, hiding == nil {
+            hiding = later { $0.hideControls() }
+        }
+        if bottom {
+            dockHiding?.cancel()
+            dockHiding = nil
+        } else if dockVisible, dockHiding == nil {
+            dockHiding = later { $0.hideDock() }
+        }
+        if top || bottom { map.move(to: point) } else { map.leave() }
+        return top || bottom
+    }
+
+    private func later(_ work: @escaping @MainActor (GlassesBar) -> Void) -> Task<Void, Never> {
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(1.2))
+            if !Task.isCancelled, let self { work(self) }
+        }
+    }
+
+    var isOverBar: Bool {
+        let point = BrowserModel.shared.cursor
+        return onTop(point) || onDock(point)
+    }
 
     private func show() {
         visible = true
@@ -115,12 +139,24 @@ final class GlassesBar: ObservableObject {
     }
 
     func hide() {
+        hideControls()
+        hideDock()
+    }
+
+    private func hideControls() {
         hiding?.cancel()
         hiding = nil
         asking?.cancel()
         asking = nil
         map.leave()
         if visible { visible = false }
+    }
+
+    func hideDock() {
+        dockHiding?.cancel()
+        dockHiding = nil
+        map.leave()
+        if dockVisible { dockVisible = false }
     }
 
     private func ask() {
