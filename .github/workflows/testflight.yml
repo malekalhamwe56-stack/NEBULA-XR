@@ -2,7 +2,7 @@ name: Build, test and send to TestFlight
 
 # Every push builds and tests. `main` is uploaded to TestFlight as NEBULA XR, and
 # `standalone` as NEBULA OS, in the place of the owner's old app XR Cinema. Both only
-# when ASC_KEY_P8, ASC_ISSUER_ID and APPLE_TEAM_ID are set.
+# when the secrets ASC_KEY_P8, ASC_ISSUER_ID and APPLE_TEAM_ID are set.
 
 on:
   push:
