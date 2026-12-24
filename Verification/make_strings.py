@@ -37,6 +37,7 @@ AR = {
     "Open pages": "الصفحات المفتوحة",
     "Home": "الرئيسية",
     "3D": "3D",
+    "Press once more": "اضغط مرة ثانية",
     "Triangle 1: top": "المثلث 1: فوق",
     "Triangle 2: right": "المثلث 2: يمين",
     "Triangle 3: bottom": "المثلث 3: تحت",

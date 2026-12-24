@@ -441,8 +441,8 @@ struct ScrollStrip: View {
 /// Works like a laptop trackpad: one finger moves the pointer, a tap clicks,
 /// and two fingers scroll the page.
 struct Trackpad: UIViewRepresentable {
-    func makeUIView(context: Context) -> UIView {
-        let view = UIView()
+    func makeUIView(context: Context) -> PadView {
+        let view = PadView()
         view.backgroundColor = .clear
         view.isMultipleTouchEnabled = true
         let coordinator = context.coordinator
@@ -457,10 +457,17 @@ struct Trackpad: UIViewRepresentable {
             recognizer.delegate = coordinator
             view.addGestureRecognizer(recognizer)
         }
+        let touched = UITapGestureRecognizer(target: coordinator, action: #selector(Coordinator.touched))
+        touched.cancelsTouchesInView = false   // only notices it; the page gets the touch
+        touched.delegate = coordinator
+        touched.isEnabled = false
+        view.addGestureRecognizer(touched)
+        view.pointerTap = tap
+        view.fingerTap = touched
         return view
     }
 
-    func updateUIView(_ view: UIView, context: Context) {}
+    func updateUIView(_ view: PadView, context: Context) {}
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -490,6 +497,71 @@ struct Trackpad: UIViewRepresentable {
             haptic.impactOccurred()
             BrowserModel.shared.click()
         }
+
+        @objc func touched() {
+            haptic.impactOccurred()
+            BrowserModel.shared.reached()
+        }
+
+        /// The page's own recognisers must not keep the trackpad from working while the page lies in it.
+        func gestureRecognizer(_ mine: UIGestureRecognizer,
+                               shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+            mine.view !== other.view
+        }
+    }
+}
+
+/// The trackpad's surface. While the pointer is on a button that only accepts a finger, the page itself lies
+/// in here, unseen, and moves so that this button is under the finger wherever it comes down.
+final class PadView: UIView {
+    private static weak var latest: PadView?
+    static var current: PadView? { latest?.window == nil ? nil : latest }
+
+    weak var pointerTap: UITapGestureRecognizer?
+    weak var fingerTap: UITapGestureRecognizer?
+    /// The button's place in the page.
+    var target = CGPoint.zero
+    private var size = CGSize.zero
+    private var web: WKWebView?
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil { Self.latest = self } else if web != nil { BrowserModel.shared.endReach() }
+    }
+
+    func lend(_ web: WKWebView, size: CGSize, target: CGPoint) {
+        self.web = web
+        self.size = size
+        self.target = target
+        clipsToBounds = true
+        web.scrollView.isScrollEnabled = false
+        web.alpha = 0.02   // views below 0.01 get no touches
+        insertSubview(web, at: 0)
+        web.transform = .identity
+        web.bounds = CGRect(origin: .zero, size: size)
+        bring(to: CGPoint(x: bounds.midX, y: bounds.midY))
+        pointerTap?.isEnabled = false
+        fingerTap?.isEnabled = true
+    }
+
+    static func giveBack() {
+        guard let pad = latest, let web = pad.web else { return }
+        pad.web = nil
+        web.alpha = 1
+        web.scrollView.isScrollEnabled = true
+        pad.pointerTap?.isEnabled = true
+        pad.fingerTap?.isEnabled = false
+    }
+
+    private func bring(to point: CGPoint) {
+        web?.center = CGPoint(x: point.x - target.x + size.width / 2, y: point.y - target.y + size.height / 2)
+    }
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        guard let web, web.superview === self, bounds.contains(point) else { return super.hitTest(point, with: event) }
+        // Not while a finger is already down, or its touch would slide over the page.
+        if !(event?.allTouches ?? []).contains(where: { $0.phase == .moved || $0.phase == .stationary }) { bring(to: point) }
+        return web.hitTest(web.convert(point, from: self), with: event) ?? self
     }
 }
 

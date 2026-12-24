@@ -205,6 +205,12 @@ final class DisplayCoordinator: ObservableObject {
 
     func freeze(_ web: UIView) { controller?.freeze(web) }
 
+    /// Takes the page back, and removes the still picture once the page is there again.
+    func thaw() {
+        relayout()
+        controller?.thaw()
+    }
+
     /// The page's main video, as part of its page, 0...1.
     var videoPlace: CGRect? { didSet { if videoPlace != oldValue { controller?.placeHole() } } }
     /// Set when the correction of whole pages is too slow, or iOS gives no picture of them.
@@ -264,7 +270,8 @@ final class ExternalViewController: UIViewController {
     private func layoutCorrector() {
         corrector.view.frame = view.bounds
         let wanted = AppModel.shared.pagesNeedWork && !corrector.gaveUp && !isStereo
-            && (content == .home || (content == .web && !BrowserModel.shared.videoFill && BrowserModel.shared.touch == nil))
+            && (content == .home || (content == .web && !BrowserModel.shared.videoFill && BrowserModel.shared.touch == nil
+                && !BrowserModel.shared.reaching))
         guard wanted else {
             if corrector.isRunning { corrector.stop() }
             return
@@ -557,13 +564,27 @@ final class ExternalViewController: UIViewController {
     /// Leaves a still picture of the page where it was.
     func freeze(_ web: UIView) {
         guard web.superview === container, let still = web.snapshotView(afterScreenUpdates: false) else { return }
+        stills.forEach { $0.removeFromSuperview() }
         still.frame = web.frame
         container.addSubview(still)
+        stills = [still]
+    }
+
+    /// Pictures of a page that is on the iPhone for a moment.
+    private var stills: [UIView] = []
+
+    func thaw() {
+        let old = stills
+        stills = []
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(200))
+            old.forEach { $0.removeFromSuperview() }
+        }
     }
 
     private func layoutWeb(_ surface: CGSize) {
         let browser = BrowserModel.shared
-        guard browser.touch == nil else { return }   // the page is on the iPhone for a moment
+        guard browser.touch == nil, !browser.reaching else { return }   // the page is on the iPhone for a moment
         let screen = ScreenGeometry.layout(content: surface, surface: surface, settings: isStereo ? ScreenSettings() : AppModel.shared.screen).screen
         container.frame = screen
         // In full-screen video only the active tab is shown, across the whole screen.
@@ -571,7 +592,7 @@ final class ExternalViewController: UIViewController {
         let frames = browser.videoFill ? [container.bounds] : browser.state.layout.frames(in: container.bounds)
         let wanted: [WKWebView] = panes.map { browser.view(for: $0.id) }
 
-        for old in container.subviews where !wanted.contains(where: { $0 === old }) {
+        for old in container.subviews where !wanted.contains(where: { $0 === old }) && !stills.contains(old) {
             old.removeFromSuperview()
         }
         let gap: CGFloat = wanted.count > 1 ? 4 : 0
@@ -588,6 +609,7 @@ final class ExternalViewController: UIViewController {
             web.layer.borderWidth = active ? 2 : 0
             web.layer.borderColor = UIColor(Theme.accent).cgColor
         }
+        stills.forEach { container.bringSubviewToFront($0) }
 
         browser.placed(in: CGRect(x: screen.minX / surface.width, y: (screen.midY - surface.height / 2) / (surface.width / 2),
                                   width: screen.width / surface.width, height: 0))

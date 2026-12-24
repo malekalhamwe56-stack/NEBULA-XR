@@ -321,7 +321,11 @@ final class BrowserModel: NSObject, ObservableObject {
     func setOnGlasses(_ value: Bool) {
         guard value != onGlasses else { return }
         onGlasses = value
-        if !value { endTouch() }
+        if !value {
+            endTouch()
+            endReach()
+        }
+        defer { if value { watchForButtons() } }
         if !value { videoFill = false }
         pushState()
     }
@@ -461,6 +465,7 @@ final class BrowserModel: NSObject, ObservableObject {
     }
 
     func select(_ id: UUID) {
+        endReach()
         if id != state.selectedID && state.layout == .single { pauseSelected() }
         state.select(id)
         changed()
@@ -480,6 +485,7 @@ final class BrowserModel: NSObject, ObservableObject {
     }
 
     func close(_ id: UUID) {
+        endReach()
         discard(id)
         state.close(id)
         changed()
@@ -627,17 +633,36 @@ final class BrowserModel: NSObject, ObservableObject {
         cursor = CGPoint(x: min(max(cursor.x + dx * gain, 0), 0.999), y: min(max(cursor.y + dy * gain * 1.6, 0), 0.999))
         if let home { pointerKind = home.move(to: aim) ? .link : .arrow }
         DisplayCoordinator.shared.pointerMoved()
-        guard home == nil else { return }
+        guard home == nil else {
+            endReach()
+            return
+        }
         if GlassesBar.shared.move(to: aim) {
+            endReach()
             if pointerKind != .arrow { pointerKind = .arrow }
             return
         }
         guard DisplayCoordinator.shared.content == .web else { return }
-        guard Date().timeIntervalSince(lastHover) > 0.05, let target = target(), let web = views[target.id] else { return }
+        hoverLater?.cancel()
+        guard Date().timeIntervalSince(lastHover) > 0.05 else {
+            // The place where the pointer comes to rest counts too.
+            hoverLater = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(55))
+                if !Task.isCancelled { self?.hover() }
+            }
+            return
+        }
+        hover()
+    }
+
+    private func hover() {
+        guard home == nil, DisplayCoordinator.shared.content == .web, let target = target(),
+              let web = views[target.id] else { return }
         lastHover = Date()
         point("move", target.point, in: web) { [weak self] answer in
             guard let self else { return }
-            let kind = PointerKind(rawValue: answer) ?? .arrow
+            self.finger(answer == "finger", moved: true)
+            let kind = answer == "finger" ? .link : PointerKind(rawValue: answer) ?? .arrow
             if kind != self.pointerKind {
                 self.pointerKind = kind
                 DisplayCoordinator.shared.pointerMoved()
@@ -670,7 +695,12 @@ final class BrowserModel: NSObject, ObservableObject {
         DisplayCoordinator.shared.pointerMoved()
         point("click", target.point, in: view(for: target.id)) { [weak self] answer in
             if answer == "text" { self?.typing = true }
-            if answer == "touch" { self?.beginTouch() }
+            if answer == "touch", let self {
+                // The page is ready for the finger from now on; this tap came a moment too early.
+                self.restedOut = false
+                self.finger(true, moved: false)
+                if self.reaching { GlassesBar.shared.say(.pressAgain) } else { self.beginTouch() }
+            }
         }
     }
 
@@ -692,6 +722,7 @@ final class BrowserModel: NSObject, ObservableObject {
         let size = web.bounds.size
         guard size.width > 0, size.height > 0 else { return }
         typing = false
+        endReach()
         DisplayCoordinator.shared.freeze(web)
         AppModel.shared.tab = .home
         touch = Touch(size: size, point: CGPoint(x: target.point.x * size.width, y: target.point.y * size.height))
@@ -701,7 +732,80 @@ final class BrowserModel: NSObject, ObservableObject {
         guard touch != nil else { return }
         touch = nil
         current.transform = .identity
-        DisplayCoordinator.shared.relayout()
+        DisplayCoordinator.shared.thaw()
+    }
+
+    // MARK: Finger on the trackpad
+
+    /// True while the page lies, unseen, under the finger on the iPhone's trackpad. A tap there is then a
+    /// real touch on the button that the pointer is on. The glasses hold the last picture meanwhile.
+    private(set) var reaching = false
+    private var hoverLater: Task<Void, Never>?
+    private var reachEnds: Task<Void, Never>?
+    private var watching: Task<Void, Never>?
+    /// The page went back because no tap came; it is lent again once the pointer has moved.
+    private var restedOut = false
+
+    private func finger(_ wanted: Bool, moved: Bool) {
+        if moved { restedOut = false }
+        guard wanted, touch == nil, !restedOut, DisplayCoordinator.shared.content == .web, let target = target(),
+              let web = views[target.id], let pad = PadView.current else {
+            if !wanted, reaching { endReach() }
+            return
+        }
+        let size = web.bounds.size
+        guard size.width > 0, size.height > 0 else { return }
+        let place = CGPoint(x: target.point.x * size.width, y: target.point.y * size.height)
+        if reaching {
+            pad.target = place
+        } else {
+            if target.id != state.selectedID { select(target.id) }
+            DisplayCoordinator.shared.freeze(web)
+            reaching = true
+            pad.lend(web, size: size, target: place)
+        }
+        reachEnds?.cancel()
+        reachEnds = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled, let self else { return }
+            self.restedOut = true
+            self.endReach()
+        }
+    }
+
+    /// The finger has touched the page; it gets a moment to react before it goes back.
+    func reached() {
+        reachEnds?.cancel()
+        reachEnds = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(350))
+            if !Task.isCancelled { self?.endReach() }
+        }
+    }
+
+    func endReach() {
+        guard reaching else { return }
+        reachEnds?.cancel()
+        reaching = false
+        PadView.giveBack()
+        DisplayCoordinator.shared.thaw()
+    }
+
+    /// A button can also appear under a pointer that is not moving.
+    private func watchForButtons() {
+        guard watching == nil else { return }
+        watching = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(600))
+                guard let self, self.onGlasses else { break }
+                guard self.home == nil, !self.reaching, !self.restedOut, self.touch == nil,
+                      DisplayCoordinator.shared.content == .web, !GlassesBar.shared.isOverBar,
+                      let target = self.target(), let web = self.views[target.id] else { continue }
+                self.point("finger", target.point, in: web) { [weak self] answer in
+                    if answer == "finger" { self?.finger(true, moved: false) }
+                }
+            }
+            self?.watching = nil
+        }
     }
 
     /// Scrolls whatever is under the pointer, by points.

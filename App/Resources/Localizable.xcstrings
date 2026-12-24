@@ -4786,6 +4786,22 @@
         }
       }
     },
+    "Press once more": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اضغط مرة ثانية"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press once more"
+          }
+        }
+      }
+    },
     "Press the R1 button on the glasses twice to go back to 2D": {
       "localizations": {
         "ar": {

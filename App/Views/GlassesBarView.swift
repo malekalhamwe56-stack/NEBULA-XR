@@ -44,6 +44,7 @@ struct GlassesBarView: View {
                     Group {
                         switch message {
                         case .turnOn3D: Text("Now press the R1 button on the glasses twice for 3D mode")
+                        case .pressAgain: Text("Press once more")
                         case .no3D: Text("This site does not allow its video to be turned into 3D")
                         case .turnOff3D: Text("Press the R1 button on the glasses twice to go back to 2D")
                         }

@@ -67,7 +67,20 @@
     }));
   }
 
+  // Some buttons, such as YouTube's "skip", only accept a real finger.
+  function wantsFinger(el) {
+    return !!el.closest('[class*="ytp-skip-ad"], [class*="ytp-ad-skip-button"]');
+  }
+
   window.__nxInput = {
+    // Whether the thing under the pointer needs a real finger. Does not disturb the page.
+    finger: function (fx, fy) {
+      const p = locate(fx, fy);
+      if (!p.el) return 'no';
+      if (p.el.tagName === 'IFRAME') return frame(p);
+      return wantsFinger(p.el) ? 'finger' : 'no';
+    },
+
     // Returns what is under the pointer, so the glasses can draw the right pointer.
     move: function (fx, fy) {
       const p = locate(fx, fy);
@@ -84,6 +97,7 @@
       }
       fire(p.el, 'pointermove', p.x, p.y);
       fire(p.el, 'mousemove', p.x, p.y);
+      if (wantsFinger(p.el)) return 'finger';
       if (editable(p.el)) return 'text';
       return p.el.closest('a[href],button,select,label,summary,[role=button],[role=link],[role=tab],[onclick]') ? 'link' : 'arrow';
     },
@@ -103,8 +117,7 @@
       fire(p.el, 'pointerup', p.x, p.y, 0);
       fire(p.el, 'mouseup', p.x, p.y, 0);
       fire(p.el, 'click', p.x, p.y, 0);
-      // Some buttons, such as YouTube's "skip", only accept a real finger.
-      if (p.el.closest('[class*="ytp-skip-ad"], [class*="ytp-ad-skip-button"]')) return 'touch';
+      if (wantsFinger(p.el)) return 'touch';
       return editable(deepActive()) ? 'text' : 'ok';
     },
 
