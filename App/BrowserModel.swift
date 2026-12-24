@@ -41,6 +41,12 @@ final class BrowserModel: NSObject, ObservableObject {
     @Published private(set) var canGoForward = false
     @Published private(set) var isLoading = false
     @Published private(set) var videoStatus = VideoStatus()
+    /// Frames a second of the web video: drawn on the glasses, and in the video itself. Counted in the page.
+    struct FrameRate: Equatable {
+        var shown: Int
+        var source: Int
+    }
+    @Published private(set) var frameRate: FrameRate?
     @Published var pendingExternalURL: URL?
     /// Computer versions of websites, used while the glasses are connected.
     @Published var desktopSite = true { didSet { savePreferences(); prepare(current); current.reload() } }
@@ -328,13 +334,19 @@ final class BrowserModel: NSObject, ObservableObject {
         case "depth":
             guard AppModel.shared.glassesStereoOutput, videoFill, message.webView === views[state.selectedID],
                   let web = message.webView, let text = body["picture"] as? String, text.count < 400_000,
+                  let width = body["w"] as? Int, let height = body["h"] as? Int, (1...512).contains(width), (1...512).contains(height),
                   let picture = Data(base64Encoded: text) else { return }
             let frame = message.frameInfo
             Task { @MainActor in
-                guard let map = await DepthEstimator.shared.estimate(jpeg: picture) else { return }
+                guard let map = await DepthEstimator.shared.estimate(pixels: picture, width: width, height: height) else { return }
                 let script = "window.__nx && window.__nx.depth('\(map.values.base64EncodedString())', \(map.width), \(map.height)); true"
                 web.evaluateJavaScript(script, in: frame, in: .page, completionHandler: nil)
             }
+        case "rate":
+            guard message.webView === views[state.selectedID], let shown = body["shown"] as? Int,
+                  let source = body["source"] as? Int else { return }
+            let next = FrameRate(shown: shown, source: source)
+            if next != frameRate { frameRate = next }
         case "place":
             guard message.frameInfo.isMainFrame, message.webView === views[state.selectedID] else { return }
             let parts = (body["at"] as? String ?? "").split(separator: ",").compactMap { Double($0) }.filter(\.isFinite)
@@ -402,6 +414,7 @@ final class BrowserModel: NSObject, ObservableObject {
     private func changed() {
         DisplayCoordinator.shared.videoPlace = nil
         videoStatus = VideoStatus()
+        frameRate = nil
         refreshNavigation()
         trim()
         scheduleSave()

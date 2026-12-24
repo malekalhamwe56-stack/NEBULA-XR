@@ -1,3 +1,4 @@
+import CoreGraphics
 import CoreML
 import CoreVideo
 import Foundation
@@ -26,7 +27,8 @@ final class DepthEstimator: @unchecked Sendable {
 
     private init() {
         let configuration = MLModelConfiguration()
-        configuration.computeUnits = .all
+        // Not on the GPU: that one is busy drawing the video.
+        configuration.computeUnits = .cpuAndNeuralEngine
         if let url = Bundle.main.url(forResource: "DepthAnythingV2SmallF16", withExtension: "mlmodelc"),
            let loaded = try? MLModel(contentsOf: url, configuration: configuration) {
             model = try? VNCoreMLModel(for: loaded)
@@ -35,15 +37,21 @@ final class DepthEstimator: @unchecked Sendable {
         }
     }
 
-    /// Depth for one small JPEG from a web page, at half the model's size. Nil when busy or not possible.
-    func estimate(jpeg: Data) async -> (values: Data, width: Int, height: Int)? {
-        guard let model, claim() else { return nil }
+    /// Depth for one small picture (RGBA) from a web page, at half the model's size. Nil when busy or not possible.
+    func estimate(pixels: Data, width: Int, height: Int) async -> (values: Data, width: Int, height: Int)? {
+        guard let model, pixels.count == width * height * 4,
+              let provider = CGDataProvider(data: pixels as CFData),
+              let picture = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
+                                    space: CGColorSpaceCreateDeviceRGB(),
+                                    bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+                                    provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent),
+              claim() else { return nil }
         return await withCheckedContinuation { done in
             queue.async {
                 defer { self.release() }
                 let request = VNCoreMLRequest(model: model)
                 request.imageCropAndScaleOption = .scaleFill
-                try? VNImageRequestHandler(data: jpeg).perform([request])
+                try? VNImageRequestHandler(cgImage: picture).perform([request])
                 guard let result = (request.results?.first as? VNPixelBufferObservation)?.pixelBuffer,
                       let map = self.prepared(result, after: self.webMap) else {
                     done.resume(returning: nil)

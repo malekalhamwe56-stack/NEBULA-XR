@@ -249,6 +249,12 @@
         c.r = at(p - shift * lensRed).r; c.b = at(p - shift * lensBlue).b; }
       o = vec4(c, 1.0); }`;
 
+  // A small upright copy of the video. Averages 16 points, so fine detail does not flicker in it.
+  const smallSource = head + `void main() { vec3 c = vec3(0.0);
+    for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++)
+      c += texture(src, uv + (vec2(float(i), float(j)) - 1.5) / vec2(1024.0, 768.0)).rgb;
+    o = vec4(c / 16.0, 1.0); }`;
+
   class Enhancer {
     constructor(video) {
       this.video = video;
@@ -259,12 +265,13 @@
         { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "high-performance" });
       if (!gl) throw new Error("no webgl2");
       this.canvas.addEventListener("webglcontextlost", () => stop());
-      this.programs = [cleanSource, upscaleSource, finishSource, stereoSource].map((f) => this.program(f));
+      this.programs = [cleanSource, upscaleSource, finishSource, stereoSource, smallSource].map((f) => this.program(f));
       this.input = this.texture(gl.LINEAR);
-      this.targets = [0, 1, 2].map(() => ({ texture: this.texture(gl.LINEAR), buffer: gl.createFramebuffer(), w: 0, h: 0 }));
+      this.targets = [0, 1, 2, 3].map(() => ({ texture: this.texture(gl.LINEAR), buffer: gl.createFramebuffer(), w: 0, h: 0 }));
       this.depth = this.texture(gl.LINEAR);
       this.hasDepth = false;
       this.asked = 0;
+      this.level = 0;
       this.table = gl.createTexture();
       this.loadedLook = null;
       gl.bindVertexArray(gl.createVertexArray());
@@ -322,14 +329,58 @@
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
     // A small copy goes to the app a few times a second; the iPhone estimates how near everything is.
+    // The GPU hands the copy over when it is ready, so drawing never waits for it.
     askDepth() {
-      const now = performance.now(), v = this.video;
-      if (now - this.asked < (this.waiting ? 2000 : 160)) return;
-      if (!this.small) { this.small = document.createElement("canvas"); this.small.width = 320; this.small.height = 240; }
-      this.small.getContext("2d").drawImage(v, 0, 0, 320, 240);
+      const now = performance.now(), gl = this.gl, w = 256, h = 192;
+      if (this.fence) {
+        const state = gl.clientWaitSync(this.fence, 0, 0);
+        if (state === gl.TIMEOUT_EXPIRED && now - this.asked < 1000) return;
+        gl.deleteSync(this.fence);
+        this.fence = null;
+        if (state !== gl.ALREADY_SIGNALED && state !== gl.CONDITION_SATISFIED) return;
+        const all = this.pixels || (this.pixels = new Uint8Array(w * h * 4));
+        gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pack);
+        gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, all);
+        gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+        let text = "";
+        for (let i = 0; i < all.length; i += 24576) text += String.fromCharCode.apply(null, all.subarray(i, i + 24576));
+        this.waiting = true;
+        post({ kind: "depth", picture: btoa(text), w, h });
+        return;
+      }
+      if (now - this.asked < (this.waiting ? 2000 : 130)) return;
       this.asked = now;
-      this.waiting = true;
-      post({ kind: "depth", picture: this.small.toDataURL("image/jpeg", 0.7).slice(23) });
+      if (!this.pack) {
+        this.pack = gl.createBuffer();
+        gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pack);
+        gl.bufferData(gl.PIXEL_PACK_BUFFER, w * h * 4, gl.STREAM_READ);
+        gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      }
+      this.pass(4, this.input, this.targets[3], w, h, {});
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pack);
+      gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, 0);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      this.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+    }
+    // Counts the video's own frames and the ones drawn. When frames are missed in 3D the picture gets a
+    // little smaller, because smooth motion matters more there.
+    count(meta) {
+      if (!meta || !Number.isFinite(meta.presentedFrames)) return;
+      const now = performance.now(), c = this.counted;
+      if (!c || meta.presentedFrames < c.last || now - c.seen > 500) {
+        this.counted = { time: now, seen: now, first: meta.presentedFrames, last: meta.presentedFrames, drawn: 0 };
+        return;
+      }
+      c.drawn++;
+      c.last = meta.presentedFrames;
+      c.seen = now;
+      const seconds = (now - c.time) / 1000;
+      if (seconds < 2) return;
+      const all = c.last - c.first;
+      post({ kind: "rate", shown: Math.round(c.drawn / seconds), source: Math.round(all / seconds) });
+      if (in3D() && all > 20 && c.drawn < all * 0.92 && this.level < 2) this.level++;
+      this.counted = null;
     }
     setDepth(text, w, h) {
       const gl = this.gl, raw = atob(text), next = new Uint8Array(w * h);
@@ -387,13 +438,14 @@
       const two = in3D(), full = s.screenW / s.screenH > 2.4, eyeW = full ? s.screenW / 2 : s.screenW;
       const shown = two ? Math.min(eyeW / w, s.screenH / h) * s.stereoSize
         : Math.min(box.width / w, box.height / h) * (window.devicePixelRatio || 1);
-      let scale = s.upscale ? Math.min(Math.max(shown, 1), 4) : 1;
+      const level = two ? this.level : 0;
+      let scale = s.upscale && level < 2 ? Math.min(Math.max(shown, 1), 4) : 1;
       scale = Math.max(Math.min(scale, s.maxEdge / Math.max(w, h)), Math.min(1, s.maxEdge / Math.max(w, h)));
       const outW = Math.max(Math.round(w * scale), 2), outH = Math.max(Math.round(h * scale), 2);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, this.input);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v);
-      const canW = two ? Math.min(s.screenW, 3840) : outW, canH = two ? Math.round(canW * s.screenH / s.screenW) : outH;
+      const canW = two ? Math.min(s.screenW, [3840, 2560, 1920][level]) : outW, canH = two ? Math.round(canW * s.screenH / s.screenW) : outH;
       if (this.canvas.width !== canW || this.canvas.height !== canH) { this.canvas.width = canW; this.canvas.height = canH; }
       this.updateLook();
       let current = this.input;
@@ -432,15 +484,16 @@
       this.canvas.style.visibility = "visible";
       report("gpu", w + "×" + h, outW + "×" + outH);
     }
-    step() {
+    step(meta) {
       this.handle = 0;
       if (enhancer !== this) return;
+      this.count(meta);
       try { this.draw(); } catch (e) { blocked(this.video); return; }
       this.schedule();
     }
     schedule() {
       if (this.handle) return;
-      const next = () => this.step();
+      const next = (now, meta) => this.step(meta);
       // Runs once per new video frame, and not at all while paused.
       this.handle = this.video.requestVideoFrameCallback ? this.video.requestVideoFrameCallback(next) : requestAnimationFrame(next);
     }
@@ -493,6 +546,7 @@
 
   const sheet = (() => { try { return new CSSStyleSheet(); } catch (e) { return null; } })();
   const style = document.createElement("style");
+  let lastRules = "";
   const css = () => {
     const filter = nx.state.original ? "" : nx.state.css;
     const plain = (v) => filter && !isProtected(v) && !(enhancer && enhancer.video === v);
@@ -525,7 +579,9 @@
       ${on} [data-nx="main"], ${on} [data-nx="main"] + ${canvas} { position: absolute !important; ${whole}
         visibility: visible !important; object-fit: contain !important; }`;
     if (sheet && document.adoptedStyleSheets) {
-      sheet.replaceSync(text);
+      // Setting the same rules again would make the page work out all its styles anew.
+      if (text !== lastRules) sheet.replaceSync(text);
+      lastRules = text;
       if (!document.adoptedStyleSheets.includes(sheet)) document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
     } else {
       style.textContent = text;

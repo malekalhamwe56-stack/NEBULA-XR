@@ -89,6 +89,15 @@ private struct BarKey: View {
 
 /// Three-D on and off, as letters.
 private struct ThreeDKey: View {
+    @ObservedObject private var browser = BrowserModel.shared
+    @ObservedObject private var display = DisplayCoordinator.shared
+
+    /// Frames drawn, and frames in the video itself.
+    private var text: String? {
+        if display.content == .web { return browser.frameRate.map { "\($0.shown)/\($0.source) fps" } }
+        return display.measuredFPS > 0 ? "\(display.measuredFPS) fps" : nil
+    }
+
     @ObservedObject private var model = AppModel.shared
     let u: CGFloat
 
@@ -111,6 +120,12 @@ private struct ThreeDKey: View {
             .background(Theme.raised, in: Circle())
             .clickable(fixed: true, radius: 35 * u) { model.nextDepth() }
             .accessibilityLabel(Text("2D to 3D depth"))
+            if let rate = text {
+                Text(verbatim: rate)
+                    .font(.system(size: 20 * u, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(.white.opacity(0.7))
+                    .fixedSize()
+            }
         }
     }
 }
