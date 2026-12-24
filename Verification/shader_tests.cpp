@@ -34,6 +34,7 @@ static NXParams neutral(int w, int h) {
     p.lensHalfWidth = w / 2.0f;
     p.topMiddle = p.rightMiddle = p.bottomMiddle = p.leftMiddle = 0.5f;
     p.fringeBlend = 0.35f;
+    p.fringeBright = 0.6f;
     return p;
 }
 
@@ -192,6 +193,7 @@ int main() {
     {   // Channel correction moves red right by one pixel; green and blue stay put.
         NXParams p = neutral(W, H);
         p.redX = 1;
+        p.fringeDark = 1;   // the full amount for every brightness
         Image out = render(source, p, W, H);
         expect(near(out.at(8, 3).r, source.at(7, 3).r), "red shifted one pixel");
         expect(near(out.at(8, 3).g, source.at(8, 3).g) && near(out.at(8, 3).b, source.at(8, 3).b), "green and blue unmoved");
@@ -441,6 +443,17 @@ int main() {
             float4 got = nx_spread((float2){row[0], row[1]}, k);
             same = same && std::fabs(got.x - row[2]) < 0.002f && std::fabs(got.y - row[3]) < 0.002f
                 && std::fabs(got.z - row[4]) < 0.002f && std::fabs(got.w - row[5]) < 0.002f;
+        }
+        // The same step in bright and in dark colours: only the bright one is corrected.
+        for (int dark = 0; dark < 2; ++dark) {
+            Image step(128, 72);
+            for (int y = 0; y < 72; ++y) for (int x = 0; x < 128; ++x) { float v = (x < 110 ? 1.0f : 0.0f) * (dark ? 0.1f : 1.0f); step.at(x, y) = (float4){v, v, v, 1}; }
+            NXParams e = neutral(128, 72);
+            e.lensCenterX = 64; e.lensCenterY = 36; e.lensHalfWidth = 64;
+            e.rightBlueIn = -3; e.rightBlueEdge = -6;
+            Image got = render(step, e, 128, 72);
+            float change = got.at(108, 36).g - got.at(108, 36).b;
+            expect(dark ? change < 0.002f : change > 0.9f, dark ? "dark colours stay" : "bright colours are corrected");
         }
         expect(same, "four triangles give the known amounts");
         expect(bent.at(127, 0).r == 0, "corners outside the picture are black");

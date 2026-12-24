@@ -834,6 +834,38 @@
         }
       }
     },
+    "Bright and dark colours": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الألوان الفاتحة والغامقة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bright and dark colours"
+          }
+        }
+      }
+    },
+    "Bright colours start at": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الألوان الفاتحة تبدأ من"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bright colours start at"
+          }
+        }
+      }
+    },
     "Bright scene": {
       "localizations": {
         "ar": {
@@ -1874,6 +1906,54 @@
         }
       }
     },
+    "Effect at the edge": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التأثير عند الطرف"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effect at the edge"
+          }
+        }
+      }
+    },
+    "Effect in the middle": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التأثير بالنص"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effect in the middle"
+          }
+        }
+      }
+    },
+    "Effect on dark colours": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التأثير على الألوان الغامقة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effect on dark colours"
+          }
+        }
+      }
+    },
     "Ends": {
       "localizations": {
         "ar": {
@@ -2046,6 +2126,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Estimated on the iPhone a few times a second. Needs the glasses in 3D mode."
+          }
+        }
+      }
+    },
+    "Even change from the edge to the middle": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تدرّج متساوٍ من الطرف للنص"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Even change from the edge to the middle"
           }
         }
       }
@@ -2414,6 +2510,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "From"
+          }
+        }
+      }
+    },
+    "From the edge to the middle": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "من الطرف للنص"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From the edge to the middle"
           }
         }
       }
@@ -4722,18 +4834,18 @@
         }
       }
     },
-    "Plus moves the colour outwards and minus inwards. In the middle of the glasses the effect is always zero.": {
+    "Plus moves the colour outwards and minus inwards.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "+ يحرّك اللون لبرا و − لجوا. بنص الشاشة التأثير دائمًا صفر."
+            "value": "+ يحرّك اللون لبرا و − لجوا."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plus moves the colour outwards and minus inwards. In the middle of the glasses the effect is always zero."
+            "value": "Plus moves the colour outwards and minus inwards."
           }
         }
       }
@@ -6930,6 +7042,22 @@
         }
       }
     },
+    "The same for all four triangles. Turn it off to set the inner part and the edge of each side yourself.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نفس الشيء للمثلثات الأربعة. أطفئه لتضبط «جوا» و«الأطراف» لكل جهة بنفسك."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The same for all four triangles. Turn it off to set the inner part and the edge of each side yourself."
+          }
+        }
+      }
+    },
     "The video could not be imported": {
       "localizations": {
         "ar": {
@@ -7934,6 +8062,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Where the inner part is"
+          }
+        }
+      }
+    },
+    "White always gets the full effect. Darker colours get less and less, down to the share set here for black.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الأبيض يأخذ التأثير كاملًا دائمًا. كلما غمق اللون خفّ التأثير، حتى يصل للأسود إلى النسبة المحددة هنا."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "White always gets the full effect. Darker colours get less and less, down to the share set here for black."
           }
         }
       }

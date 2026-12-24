@@ -30,16 +30,21 @@ struct FringeStudioView: View {
     var body: some View {
         List {
             Section {
-                FineSlider(title: "Blue, inner part", value: chosen.blueInner, tint: .blue, text: pixels)
-                FineSlider(title: "Blue at edges", value: chosen.blueEdge, tint: .blue, text: pixels)
-                FineSlider(title: "Red, inner part", value: chosen.redInner, tint: .red, text: pixels)
-                FineSlider(title: "Red at edges", value: chosen.redEdge, tint: .red, text: pixels)
-                FineSlider(title: "Where the inner part is", value: chosen.middle, range: ChannelCorrection.middleRange,
-                           step: 0.01, tint: Theme.accent, text: percent)
+                if model.correction.even {
+                    FineSlider(title: "Blue", value: chosen.blueEdge, tint: .blue, text: pixels)
+                    FineSlider(title: "Red", value: chosen.redEdge, tint: .red, text: pixels)
+                } else {
+                    FineSlider(title: "Blue, inner part", value: chosen.blueInner, tint: .blue, text: pixels)
+                    FineSlider(title: "Blue at edges", value: chosen.blueEdge, tint: .blue, text: pixels)
+                    FineSlider(title: "Red, inner part", value: chosen.redInner, tint: .red, text: pixels)
+                    FineSlider(title: "Red at edges", value: chosen.redEdge, tint: .red, text: pixels)
+                    FineSlider(title: "Where the inner part is", value: chosen.middle, range: ChannelCorrection.middleRange,
+                               step: 0.01, tint: Theme.accent, text: percent)
+                }
             } header: {
                 Text(side.title)
             } footer: {
-                Text("Plus moves the colour outwards and minus inwards. In the middle of the glasses the effect is always zero.")
+                Text("Plus moves the colour outwards and minus inwards.")
             }
             Section {
                 Button("Copy to the opposite side") { model.correction[side.opposite] = model.correction[side] }
@@ -47,6 +52,29 @@ struct FringeStudioView: View {
                     for other in ChannelCorrection.Side.allCases { model.correction[other] = model.correction[side] }
                 }
                 Button("Set this side to zero", role: .destructive) { model.correction[side] = FringeSide() }
+            }
+            Section {
+                Toggle("Even change from the edge to the middle", isOn: $model.correction.even)
+                if model.correction.even {
+                    FineSlider(title: "Effect at the edge", value: $model.correction.atEdge, range: 0...1,
+                               step: 0.01, tint: Theme.accent, text: percent)
+                    FineSlider(title: "Effect in the middle", value: $model.correction.atMiddle, range: 0...1,
+                               step: 0.01, tint: Theme.accent, text: percent)
+                }
+            } header: {
+                Text("From the edge to the middle")
+            } footer: {
+                Text("The same for all four triangles. Turn it off to set the inner part and the edge of each side yourself.")
+            }
+            Section {
+                FineSlider(title: "Effect on dark colours", value: $model.correction.onDark, range: 0...1,
+                           step: 0.01, tint: Theme.accent, text: percent)
+                FineSlider(title: "Bright colours start at", value: $model.correction.brightFrom,
+                           range: ChannelCorrection.brightRange, step: 0.01, tint: Theme.accent, text: percent)
+            } header: {
+                Text("Bright and dark colours")
+            } footer: {
+                Text("White always gets the full effect. Darker colours get less and less, down to the share set here for black.")
             }
             Section {
                 FineSlider(title: "Influence of the neighbours", value: $model.correction.blend, range: 0...1,
