@@ -10,6 +10,9 @@
   const nx = window.__nx = { state: Object.assign({}, none, window.__nxInitial || {}) };
   const post = (m) => { try { webkit.messageHandlers.nebula.postMessage(m); } catch (e) {} };
   if (window !== window.top) post({ kind: "frame" });
+  // Pages and the players inside their frames tell each other only which video is the main one, and
+  // pass on play, pause, skip, mute and speed. Clicks and typing never travel this way.
+  const toParent = (m) => { if (window !== window.top) window.parent.postMessage(m, "*"); };
 
   // On the glasses a page's own full screen would open on the iPhone instead,
   // so it becomes our full-screen video mode there.
@@ -19,7 +22,7 @@
     proto[name] = function () {
       if (nx.state.external) {
         // The player the site wanted to enlarge, with its own buttons.
-        if (message === "fill" && this instanceof Element) nx.asked = this;
+        if (message === "fill" && this instanceof Element) { nx.asked = this; toParent({ nxAsk: true }); }
         post({ kind: message });
         return Promise.resolve();
       }
@@ -63,11 +66,46 @@
   document.addEventListener("webkitneedkey", markProtected, true);
   const isProtected = (v) => v.hasAttribute("data-nx-drm") || !!v.mediaKeys || !!v.webkitKeys;
 
-  const biggest = (selector) => [...document.querySelectorAll(selector)]
-    .sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0];
-  nx.video = () => biggest("video");
-  // A player inside a frame fills the screen by filling its frame.
-  const fillTarget = () => nx.video() || biggest("iframe");
+  const visible = (e) => {
+    const r = e.getBoundingClientRect();
+    return r.width < 2 || r.height < 2 || getComputedStyle(e).visibility === "hidden" ? 0 : r.width * r.height;
+  };
+  // Size counts most; a playing video with sound is worth more than a silent preview or advert.
+  const worth = (area, playing, muted) => area * (playing ? 2 : 1) * (muted ? 1 : 1.5);
+  const inFrames = new Map();   // window of a frame -> what its main video is like
+  const best = (list) => list.reduce((a, b) => (b.score > (a ? a.score : 0) ? b : a), null);
+  const videos = () => [...document.querySelectorAll("video")]
+    .map((e) => ({ e, score: worth(visible(e), !e.paused && !e.ended, e.muted || e.volume === 0) }));
+  const frames = () => [...document.querySelectorAll("iframe")].map((e) => {
+    const known = inFrames.get(e.contentWindow);
+    return { e, score: known ? worth(visible(e), known.playing, known.muted) : 0 };
+  });
+  let filled = null;
+  // The video that fills the screen stays the chosen one; an advert that starts later cannot take over.
+  const locked = () => (nx.state.fill && filled && filled.video.isConnected ? filled.video : null);
+  nx.video = () => {
+    const now = locked();
+    if (now) return now.tagName === "VIDEO" ? now : null;
+    const found = best(videos());
+    return found ? found.e : null;
+  };
+  // The player to enlarge: the one whose button was used, else the most prominent. A player inside
+  // a frame fills the screen by filling its frame.
+  const fillTarget = () => {
+    const now = locked();
+    if (now) return now;
+    const asked = nx.asked && nx.asked.isConnected ? nx.asked : null;
+    if (asked) {
+      if (/^(VIDEO|IFRAME)$/.test(asked.tagName)) return asked;
+      const inside = [...asked.querySelectorAll("video, iframe")].map((e) => ({ e, score: visible(e) }));
+      const own = best(inside.filter((x) => x.e.tagName === "VIDEO")) || best(inside);
+      if (own) return own.e;
+    }
+    const found = best([...videos(), ...frames()]);
+    if (found) return found.e;
+    const any = best([...document.querySelectorAll("iframe")].map((e) => ({ e, score: visible(e) })));
+    return any ? any.e : null;
+  };
 
   // ---- GPU enhancement -------------------------------------------------
 
@@ -441,7 +479,6 @@
     return best;
   };
 
-  let filled = null;
   const unmark = () => {
     document.querySelectorAll("[data-nx]").forEach((e) => {
       e.removeAttribute("data-nx");
@@ -499,15 +536,47 @@
     if (nx.state.fill) fill();
   };
 
-  // Remote control. Each returns whether this page had a video to act on.
-  const act = (f) => { const v = nx.video(); if (!v) return false; f(v); return true; };
-  nx.playPause = () => act((v) => { if (v.paused) { const p = v.play(); if (p) p.catch(() => {}); } else v.pause(); });
-  nx.skip = (n) => act((v) => { v.currentTime = Math.max(0, v.currentTime + n); });
-  nx.mute = () => act((v) => { v.muted = !v.muted; });
-  nx.speed = (r) => act((v) => { v.playbackRate = r; });
+  // Remote control: acts on the main video only, following it into its frame, so adverts are left alone.
+  const actions = {
+    playPause: (v) => { if (v.paused) { const p = v.play(); if (p) p.catch(() => {}); } else v.pause(); },
+    skip: (v, n) => { v.currentTime = Math.max(0, v.currentTime + n); },
+    mute: (v) => { v.muted = !v.muted; },
+    speed: (v, r) => { v.playbackRate = r; }
+  };
+  const run = (name, value) => {
+    const target = fillTarget();
+    if (!target) return;
+    if (target.tagName === "VIDEO") actions[name](target, value);
+    else if (target.contentWindow) target.contentWindow.postMessage({ nxRun: name, value }, "*");
+  };
+  for (const name of Object.keys(actions)) nx[name] = (value) => run(name, value);
+
+  window.addEventListener("message", (e) => {
+    const m = e.data;
+    if (!m || typeof m !== "object") return;
+    if (e.source === window.parent && window !== window.top && Object.hasOwn(actions, m.nxRun)) {
+      if (m.value === undefined || Number.isFinite(m.value)) run(m.nxRun, m.value);
+      return;
+    }
+    if (!m.nxAsk && !m.nxVideo) return;
+    const frame = [...document.querySelectorAll("iframe")].find((f) => f.contentWindow === e.source);
+    if (!frame) return;
+    if (m.nxVideo) { inFrames.set(e.source, { playing: !!m.playing, muted: !!m.muted }); return; }
+    nx.asked = frame;
+    toParent({ nxAsk: true });
+    // The request can arrive after full screen has begun with another video.
+    if (nx.state.fill && filled && filled.video !== frame) { unmark(); fill(); update(); }
+  });
+  const introduce = () => {
+    const found = best([...videos(), ...frames()]);
+    if (!found) return;
+    const known = found.e.tagName === "VIDEO" ? { playing: !found.e.paused, muted: found.e.muted } : inFrames.get(found.e.contentWindow);
+    toParent({ nxVideo: true, playing: !!known.playing, muted: !!known.muted });
+  };
 
   setInterval(() => {
     if (!document.body) return;
+    introduce();
     css();
     if (nx.state.fill) fill();
     update();

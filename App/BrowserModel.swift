@@ -475,7 +475,8 @@ final class BrowserModel: NSObject, ObservableObject {
     }
 
     private func command(_ call: String) {
-        runEverywhere("window.__nx && window.__nx.\(call);", in: current)
+        // The page passes it on when its main video is inside a frame.
+        current.evaluateJavaScript("window.__nx && window.__nx.\(call); true", in: nil, in: .page, completionHandler: nil)
     }
 
     func playPause() { command("playPause()") }
