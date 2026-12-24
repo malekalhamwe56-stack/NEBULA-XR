@@ -6,7 +6,7 @@
   const none = { external: false, fill: false, css: "", look: "", upscale: false, maxEdge: 1920,
     sharpness: 0, denoise: 0, deblock: 0, clarity: 0, vignette: 0, grain: 0, halation: 0,
     compare: 0, divider: 0.5, original: false,
-    lensEdge: 0, lensStart: 0.55, lensRed: 0, lensBlue: 0, lensTop: 0, lensSpan: 1, lensX: 0, lensY: 0,
+    lensEdge: 0, lensStart: 0.55, lensRed: 0, lensBlue: 0, lensRedIn: 0, lensBlueIn: 0, lensTop: 0, lensSpan: 1, lensX: 0, lensY: 0,
     stereo: 0, stereoSize: 1, screenW: 1920, screenH: 1200 };
   // Two pictures side by side, one per eye, for glasses in 3D mode.
   const in3D = () => nx.state.stereo > 0 && nx.state.fill && nx.state.external;
@@ -122,6 +122,8 @@
     // The same as nx_fringe in ColorMath.h.
     vec2 fringe(vec2 q) { float w = 1.0 + (smoothstep(-0.6, 0.0, q.y) - 1.0) * lensTop;
       return vec2(q.x, q.y + 0.25 * lensTop) * w; }
+    // The same as nx_rim: 0 in the inner part of the screen, 1 at its edge.
+    float rim(vec2 q) { return smoothstep(0.4, 0.9, max(abs(q.x), abs(q.y) / 0.6)); }
     float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }`;
 
   // Noise reduction and compression repair, at the video's own resolution.
@@ -177,7 +179,7 @@
   const finishSource = head + `
     uniform sampler2D plain; uniform sampler3D look; uniform bool hasLook;
     uniform float sharpness, clarity, vignette, grain, halation, time, divider, scale; uniform int compare;
-    uniform float lensEdge, lensStart, lensRed, lensBlue, lensWidth; uniform vec2 lensCentre, lensBox;
+    uniform float lensEdge, lensStart, lensRed, lensBlue, lensRedIn, lensBlueIn, lensWidth; uniform vec2 lensCentre, lensBox;
     vec3 at(vec2 p) { return texture(src, p).rgb; }
     bool outside(vec2 p) { return p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0; }
     vec3 ring(vec2 p, vec2 r) { vec2 d = r * 0.7071;
@@ -206,14 +208,15 @@
         c = clamp(c, 0.0, 1.0); }
       vec2 far = vec2(0.012, 0.012 * size.x / size.y);
       if (clarity != 0.0) c = clamp(c + (luma(c) - luma(ring(p, far))) * 0.8 * clarity, 0.0, 1.0);
-      if (lensRed != 0.0 || lensBlue != 0.0) {
+      float red = mix(lensRedIn, lensRed, rim(q)), blue = mix(lensBlueIn, lensBlue, rim(q));
+      if (red != 0.0 || blue != 0.0) {
         vec2 shift = fringe(q) * 2.0 / (lensWidth * lensBox); vec3 here = at(p);
-        c.r = clamp(c.r + at(p - shift * lensRed).r - here.r, 0.0, 1.0);
-        c.b = clamp(c.b + at(p - shift * lensBlue).b - here.b, 0.0, 1.0); }
+        c.r = clamp(c.r + at(p - shift * red).r - here.r, 0.0, 1.0);
+        c.b = clamp(c.b + at(p - shift * blue).b - here.b, 0.0, 1.0); }
       if (hasLook) c = texture(look, c * (16.0 / 17.0) + 0.5 / 17.0).rgb;
       // Past the picture's border there is no light of that colour.
-      if (lensRed != 0.0 && outside(p - fringe(q) * 2.0 * lensRed / (lensWidth * lensBox))) c.r = 0.0;
-      if (lensBlue != 0.0 && outside(p - fringe(q) * 2.0 * lensBlue / (lensWidth * lensBox))) c.b = 0.0;
+      if (red != 0.0 && outside(p - fringe(q) * 2.0 * red / (lensWidth * lensBox))) c.r = 0.0;
+      if (blue != 0.0 && outside(p - fringe(q) * 2.0 * blue / (lensWidth * lensBox))) c.b = 0.0;
       if (halation > 0.0) c += vec3(0.9, 0.35, 0.15) * max(luma(ring(p, far)) - 0.6, 0.0) * halation;
       if (vignette > 0.0) { vec2 v = p - 0.5; c *= 1.0 - 0.8 * vignette * smoothstep(0.15, 0.5, dot(v, v)); }
       if (grain > 0.0) { vec2 q = floor(p * size) + floor(time * 24.0) * vec2(17.0, 29.0);
@@ -224,7 +227,7 @@
   // A screen narrower than two eyes side by side is stretched by the glasses, so there it is drawn squeezed.
   const stereoSource = head + `
     uniform sampler2D depth; uniform bool hasDepth;
-    uniform float stereo, eyeAspect, content, room, lensEdge, lensStart, lensRed, lensBlue, lensWidth;
+    uniform float stereo, eyeAspect, content, room, lensEdge, lensStart, lensRed, lensBlue, lensRedIn, lensBlueIn, lensWidth;
     float near(vec2 p) { return texture(depth, clamp(p, 0.0, 1.0)).r - 0.35; }
     vec2 place(vec2 q, vec2 box) { return q / box * 0.5 + 0.5; }
     vec3 at(vec2 p) { return p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 ? vec3(0.0)
@@ -244,9 +247,10 @@
         move.x = near(p) * k; move.x = near(p + move) * k; move.x = near(p + move) * k; }
       p.x = clamp(p.x + move.x, 0.0, 1.0);
       vec3 c = at(p);
-      if (lensRed != 0.0 || lensBlue != 0.0) {
+      float red = mix(lensRedIn, lensRed, rim(q)), blue = mix(lensBlueIn, lensBlue, rim(q));
+      if (red != 0.0 || blue != 0.0) {
         vec2 shift = fringe(q) / box / lensWidth;
-        c.r = at(p - shift * lensRed).r; c.b = at(p - shift * lensBlue).b; }
+        c.r = at(p - shift * red).r; c.b = at(p - shift * blue).b; }
       o = vec4(c, 1.0); }`;
 
   // A small upright copy of the video. Averages 16 points, so fine detail does not flicker in it.
@@ -470,7 +474,8 @@
         lensBox: [w * contain * unit, h * contain * unit], lensTop: s.lensTop,
         lensCentre: [s.lensX + (s.fill ? 0 : midX * unit), s.lensY + (s.fill ? 0 : midY * unit)],
         lensWidth: window.innerWidth * (window.devicePixelRatio || 1) / Math.max(s.lensSpan, 0.1), lensStart: s.lensStart,
-        lensEdge: lens && s.fill ? s.lensEdge : 0, lensRed: lens ? s.lensRed : 0, lensBlue: lens ? s.lensBlue : 0, size: [outW, outH], plain: 1, look: 2, hasLook: s.look ? 1 : 0, scale,
+        lensEdge: lens && s.fill ? s.lensEdge : 0, lensRed: lens ? s.lensRed : 0, lensBlue: lens ? s.lensBlue : 0,
+        lensRedIn: lens ? s.lensRedIn : 0, lensBlueIn: lens ? s.lensBlueIn : 0, size: [outW, outH], plain: 1, look: 2, hasLook: s.look ? 1 : 0, scale,
         sharpness: s.sharpness, clarity: s.clarity, vignette: s.vignette, grain: s.grain, halation: s.halation,
         time: (performance.now() / 1000) % 600, compare: s.original ? 3 : s.compare, divider: s.divider });
       if (two) {
@@ -478,7 +483,8 @@
         gl.bindTexture(gl.TEXTURE_2D, this.depth);
         this.pass(3, this.targets[2].texture, null, canW, canH, { depth: 1, hasDepth: this.hasDepth ? 1 : 0,
           stereo: s.stereo, eyeAspect: eyeW / s.screenH, content: w / h, room: s.stereoSize,
-          lensTop: s.lensTop, lensEdge: s.lensEdge, lensStart: s.lensStart, lensRed: s.lensRed, lensBlue: s.lensBlue, lensWidth: eyeW });
+          lensTop: s.lensTop, lensEdge: s.lensEdge, lensStart: s.lensStart, lensRed: s.lensRed, lensBlue: s.lensBlue,
+          lensRedIn: s.lensRedIn, lensBlueIn: s.lensBlueIn, lensWidth: eyeW });
         this.askDepth();
       }
       this.canvas.style.visibility = "visible";
@@ -522,7 +528,8 @@
     const s = nx.state;
     return s.upscale || s.look || s.sharpness > 0 || s.denoise > 0 || s.deblock > 0 || s.clarity !== 0 ||
       s.vignette > 0 || s.grain > 0 || s.halation > 0 || in3D() ||
-      (s.external && ((s.fill && s.lensEdge !== 0) || s.lensRed !== 0 || s.lensBlue !== 0));
+      (s.external && ((s.fill && s.lensEdge !== 0) || s.lensRed !== 0 || s.lensBlue !== 0 ||
+        s.lensRedIn !== 0 || s.lensBlueIn !== 0));
   };
 
   const update = () => {

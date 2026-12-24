@@ -77,6 +77,8 @@ final class AppModel: ObservableObject {
         var correctPages: Bool?
         /// The colour correction measured with the glasses has been put in once.
         var measured: Bool?
+        /// The inner part and the edge have been set apart once.
+        var zones: Bool?
         var keepFilm: Bool?
     }
 
@@ -200,7 +202,8 @@ final class AppModel: ObservableObject {
         defaults = saved.defaults
         _adjustments = Published(initialValue: saved.defaults)
         _screen = Published(initialValue: saved.screen)
-        _correction = Published(initialValue: saved.measured == true ? saved.correction : .beast)
+        _correction = Published(initialValue: saved.measured != true ? .beast
+            : saved.zones == true ? saved.correction : saved.correction.setApart)
         _correctPages = Published(initialValue: saved.correctPages ?? true)
         _profiles = Published(initialValue: saved.profiles)
         _enhancementOn = Published(initialValue: saved.enhancementOn)
@@ -306,7 +309,7 @@ final class AppModel: ObservableObject {
                            grade: grade, lutName: lutName, lutAmount: lutAmount, space: space,
                            sound: sound, spatialAudio: spatialAudio, hud: hud,
                            breakReminders: breakReminders, convert3D: convert3D,
-                           superResolution: superResolution, detail: detail, lens: lens, correctPages: correctPages, measured: true, keepFilm: keepFilm), "settings.json")
+                           superResolution: superResolution, detail: detail, lens: lens, correctPages: correctPages, measured: true, zones: true, keepFilm: keepFilm), "settings.json")
     }
 
     // MARK: Profiles
@@ -405,6 +408,8 @@ final class AppModel: ObservableObject {
     func removeBlueEdge(_ level: Float) {
         correction.blueRadial = level
         correction.redRadial = -level / 2   // the red line is the fainter one
+        correction.redInner = correction.redRadial
+        correction = correction.setApart
         if level != 0, lens.fade == 0 { lens.fade = 0.012 }
     }
 
@@ -478,6 +483,8 @@ final class AppModel: ObservableObject {
         p.curvature = Float(screen.curvature)
         p.ambient = Float(screen.ambient)
         p.fringeTop = correction.top
+        p.redInner = correction.redInner
+        p.blueInner = correction.blueInner
         p.lensEdge = lens.edge
         p.lensStart = lens.start
         p.redX = correction.redX
@@ -503,7 +510,17 @@ extension ChannelCorrection {
         var value = ChannelCorrection()
         value.blueRadial = -2
         value.redRadial = 1
+        value.redInner = 1
         value.top = 1
-        return value
+        return value.setApart
     }()
+
+    /// As seen on the glasses: with one strength everywhere, blue went too far in on the inner part, and red
+    /// too far out at the edge. The other two were right.
+    var setApart: ChannelCorrection {
+        var value = self
+        value.blueInner = blueRadial * 0.5
+        value.redRadial = redRadial * 0.4
+        return value
+    }
 }

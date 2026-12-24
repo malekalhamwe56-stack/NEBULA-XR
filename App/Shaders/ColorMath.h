@@ -163,6 +163,12 @@ static inline float2 nx_fringe(float2 q, float top) {
     return NX_F2(q.x * weight, (q.y + 0.25f * top) * weight);
 }
 
+// 0 in the inner part of the screen, 1 at its edge; the colours are corrected apart in both.
+static inline float nx_rim(float2 q) {
+    float t = clamp((max(abs(q.x), abs(q.y) / 0.6f) - 0.4f) / 0.5f, 0.0f, 1.0f);
+    return t * t * (3.0f - 2.0f * t);
+}
+
 // Calibration patterns, drawn in exact display pixels around the lens centre.
 static inline float3 nx_pattern(float2 pixel, NXParams p) {
     float u = clamp((pixel.x - p.lensCenterX) / (p.lensHalfWidth * 2.0f) + 0.5f, 0.0f, 0.999f);

@@ -93,11 +93,15 @@ struct LensFitView: View {
             }
             Section {
                 BlueEdgePicker()
+                slider("Blue, inner part", $model.correction.blueInner, ChannelCorrection.range,
+                       String(format: "%.1f px", model.correction.blueInner))
+                slider("Blue at edges", $model.correction.blueRadial, ChannelCorrection.range,
+                       String(format: "%.1f px", model.correction.blueRadial))
+                slider("Red, inner part", $model.correction.redInner, ChannelCorrection.range,
+                       String(format: "%.1f px", model.correction.redInner))
                 slider("Red at edges", $model.correction.redRadial, ChannelCorrection.range,
                        String(format: "%.1f px", model.correction.redRadial))
                 slider("Less at the top", $model.correction.top, 0...1, percent(model.correction.top))
-                slider("Blue at edges", $model.correction.blueRadial, ChannelCorrection.range,
-                       String(format: "%.1f px", model.correction.blueRadial))
             } header: {
                 Text("Colour fringes at the edges")
             } footer: {
@@ -117,6 +121,8 @@ struct LensFitView: View {
                 model.lens = LensFit()
                 model.correction.redRadial = 0
                 model.correction.blueRadial = 0
+                model.correction.redInner = 0
+                model.correction.blueInner = 0
             }
             Button("Use the values measured on The Beast") { model.correction = .beast }
         }

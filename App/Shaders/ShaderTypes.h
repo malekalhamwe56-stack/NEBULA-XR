@@ -37,6 +37,7 @@ typedef struct NXParams {
     float depth3D;         // 0 off; otherwise strength of the 2D-to-3D shift, texture 2 holds depth
     float lensEdge, lensStart;   // rim correction; lensEdge 0 is off
     float fringeTop;       // 1: no colour fringe at the top of the glasses, see nx_fringe
+    float redInner, blueInner;   // like redRadial and blueRadial, for the inner part of the screen
 } NXParams;
 
 // The room or sphere around the viewer.

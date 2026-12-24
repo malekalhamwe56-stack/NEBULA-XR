@@ -26,6 +26,8 @@ enum WebScript {
         var lensStart: Float = 0.55
         var lensRed: Float = 0
         var lensBlue: Float = 0
+        var lensRedIn: Float = 0
+        var lensBlueIn: Float = 0
         var lensTop: Float = 0
         var lensSpan = 1.0
         var lensX = 0.0

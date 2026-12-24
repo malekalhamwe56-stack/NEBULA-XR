@@ -402,6 +402,17 @@ int main() {
         p.blueRadial = -3;
         Image less = render(white, p, 128, 72);
         expect(less.at(127, 36).b == 0 && less.at(127, 36).g > 0.9f && less.at(64, 36).b > 0.9f, "blue ends inside the border");
+        // Set apart: only the inner part, then only the edge.
+        Image ramp(128, 72);
+        for (int y = 0; y < 72; ++y) for (int x = 0; x < 128; ++x) { float v = x / 127.0f; ramp.at(x, y) = (float4){v, v, v, 1}; }
+        NXParams z = neutral(128, 72);
+        z.lensCenterX = 64; z.lensCenterY = 36; z.lensHalfWidth = 64;
+        z.blueInner = -6;
+        Image in = render(ramp, z, 128, 72);
+        z.blueInner = 0; z.redRadial = 6;
+        Image out = render(ramp, z, 128, 72);
+        expect(in.at(84, 36).b > ramp.at(84, 36).b + 0.005f && near(in.at(124, 36).b, ramp.at(124, 36).b), "blue moves in the inner part only");
+        expect(near(out.at(84, 36).r, ramp.at(84, 36).r) && out.at(120, 36).r < ramp.at(120, 36).r - 0.01f, "red moves at the edge only");
         p.fringeTop = 1;
         p.lensHalfWidth = 64;
         Image uneven = render(white, p, 128, 72);

@@ -727,7 +727,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "الأزرق عند الحواف"
+            "value": "الأزرق عند الأطراف"
           }
         },
         "en": {
@@ -766,6 +766,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Blue vertical"
+          }
+        }
+      }
+    },
+    "Blue, inner part": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الأزرق جوا"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blue, inner part"
           }
         }
       }
@@ -4919,7 +4935,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "الأحمر عند الحواف"
+            "value": "الأحمر عند الأطراف"
           }
         },
         "en": {
@@ -4958,6 +4974,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Red vertical"
+          }
+        }
+      }
+    },
+    "Red, inner part": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الأحمر جوا"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Red, inner part"
           }
         }
       }
