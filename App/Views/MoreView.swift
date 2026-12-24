@@ -112,8 +112,7 @@ struct StudioView: View {
                 channelSlider("Red vertical", $model.correction.redY)
                 channelSlider("Blue horizontal", $model.correction.blueX)
                 channelSlider("Blue vertical", $model.correction.blueY)
-                channelSlider("Red at edges", $model.correction.redRadial)
-                channelSlider("Blue at edges", $model.correction.blueRadial)
+                NavigationLink("Set each side apart") { FringeStudioView() }
                 Button("Reset correction") { model.correction = ChannelCorrection() }
             } header: {
                 Text("Colour fringe correction")

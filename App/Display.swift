@@ -250,6 +250,7 @@ final class ExternalViewController: UIViewController {
     private var fade: Task<Void, Never>?
     private let noteLabel = UILabel()
     private let rim = RimFadeView()
+    private let guide = TriangleGuide()
     private var content = GlassesContent.mirror
     private var renderer: VideoRenderer?
     private var metalView: MTKView?
@@ -534,6 +535,12 @@ final class ExternalViewController: UIViewController {
         rim.frame = content == .web || content == .home || content == .system ? container.frame : screenArea
         rim.width = CGFloat(AppModel.shared.lens.fade)
         view.bringSubviewToFront(rim)
+        if guide.superview !== view { view.addSubview(guide) }
+        guide.frame = view.bounds
+        guide.isHidden = isStereo || AppModel.shared.guideSide == nil
+        guide.show(AppModel.shared.guideSide, centre: CGPoint(x: CGFloat(AppModel.shared.correction.centreX),
+                                                              y: CGFloat(AppModel.shared.correction.centreY)))
+        view.bringSubviewToFront(guide)
         rim.alpha = isStereo ? 0 : 1
         layoutStereo()
         layoutCorrector()
@@ -621,7 +628,7 @@ final class ExternalViewController: UIViewController {
         cursorView.transform = .identity
         let point = CGPoint(x: container.frame.minX + browser.cursor.x * container.frame.width,
                             y: container.frame.minY + browser.cursor.y * container.frame.height)
-        let half = max(view.bounds.width / 2, 1), fix = AppModel.shared.correction
+        let half = max(view.bounds.width / 2, 1), fix = AppModel.shared.fringe
         let x = Float((point.x - half) / half), y = Float((point.y - view.bounds.midY) / half)
         let red = fix.red(x: x, y: y), blue = fix.blue(x: x, y: y)
         let point1 = 1 / max(view.window?.screen.nativeScale ?? 1, 1)   // settings are in display pixels
@@ -724,7 +731,7 @@ final class PointerView: UIView {
 
     /// Draws red and blue a little beside the rest, so the lens brings them together again.
     func spread(red: CGPoint, blue: CGPoint) {
-        func far(_ a: CGPoint, _ b: CGPoint) -> Bool { hypot(a.x - b.x, a.y - b.y) > 0.15 }
+        func far(_ a: CGPoint, _ b: CGPoint) -> Bool { hypot(a.x - b.x, a.y - b.y) > 0.03 }
         guard far(red, self.red) || far(blue, self.blue) else { return }
         self.red = red
         self.blue = blue

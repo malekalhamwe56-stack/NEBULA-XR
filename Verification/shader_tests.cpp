@@ -32,6 +32,8 @@ static NXParams neutral(int w, int h) {
     p.lensCenterX = w / 2.0f;
     p.lensCenterY = h / 2.0f;
     p.lensHalfWidth = w / 2.0f;
+    p.topMiddle = p.rightMiddle = p.bottomMiddle = p.leftMiddle = 0.5f;
+    p.fringeBlend = 0.35f;
     return p;
 }
 
@@ -399,25 +401,48 @@ int main() {
         Image white(128, 72);
         for (auto &pixel : white.px) pixel = (float4){1, 1, 1, 1};
         p.lensEdge = 0;
-        p.blueRadial = -3;
+        p.leftBlueEdge = -3;
         Image less = render(white, p, 128, 72);
-        expect(less.at(127, 36).b == 0 && less.at(127, 36).g > 0.9f && less.at(64, 36).b > 0.9f, "blue ends inside the border");
-        // Set apart: only the inner part, then only the edge.
-        Image ramp(128, 72);
-        for (int y = 0; y < 72; ++y) for (int x = 0; x < 128; ++x) { float v = x / 127.0f; ramp.at(x, y) = (float4){v, v, v, 1}; }
-        NXParams z = neutral(128, 72);
-        z.lensCenterX = 64; z.lensCenterY = 36; z.lensHalfWidth = 64;
-        z.blueInner = -6;
-        Image in = render(ramp, z, 128, 72);
-        z.blueInner = 0; z.redRadial = 6;
-        Image out = render(ramp, z, 128, 72);
-        expect(in.at(84, 36).b > ramp.at(84, 36).b + 0.005f && near(in.at(124, 36).b, ramp.at(124, 36).b), "blue moves in the inner part only");
-        expect(near(out.at(84, 36).r, ramp.at(84, 36).r) && out.at(120, 36).r < ramp.at(120, 36).r - 0.01f, "red moves at the edge only");
-        p.fringeTop = 1;
-        p.lensHalfWidth = 64;
-        Image uneven = render(white, p, 128, 72);
-        expect(uneven.at(127, 0).b > 0.9f && uneven.at(64, 0).b > 0.9f && uneven.at(127, 36).b == 0 && uneven.at(64, 71).b == 0,
-               "no fringe correction at the top, full at the sides and bottom");
+        expect(less.at(0, 36).b == 0 && less.at(0, 36).g > 0.9f && less.at(127, 36).b > 0.9f && less.at(64, 36).b > 0.9f
+               && less.at(64, 0).b > 0.9f && less.at(64, 71).b > 0.9f, "blue ends inside the left border only");
+        NXParams k = neutral(128, 72);
+        k.topBlueIn = 0.5f;
+        k.topBlueEdge = -1.0f;
+        k.topRedIn = 0.25f;
+        k.topRedEdge = 2.0f;
+        k.topMiddle = 0.4f;
+        k.rightBlueIn = -1.0f;
+        k.rightBlueEdge = -3.0f;
+        k.rightRedIn = 1.0f;
+        k.rightRedEdge = 0.5f;
+        k.rightMiddle = 0.5f;
+        k.bottomBlueIn = 2.0f;
+        k.bottomBlueEdge = 1.0f;
+        k.bottomRedIn = -1.0f;
+        k.bottomRedEdge = -2.0f;
+        k.bottomMiddle = 0.6f;
+        k.leftBlueIn = -0.5f;
+        k.leftBlueEdge = -2.0f;
+        k.leftRedIn = 0.75f;
+        k.leftRedEdge = 1.5f;
+        k.leftMiddle = 0.3f;
+        k.fringeBlend = 0.5f; k.fringeX = 0.1f; k.fringeY = -0.05f;
+        const float known[][6] = {
+            {0.9000f, 0.1000f, 0.9829f, 0.1843f, 0.6111f, -2.5556f},
+            {-0.8000f, -0.5000f, -0.8944f, -0.4472f, 1.3866f, -1.0837f},
+            {0.0000f, 0.6000f, -0.1521f, 0.9884f, -1.9074f, 1.0926f},
+            {0.2000f, -0.6000f, 0.1789f, -0.9839f, 1.8732f, -0.8913f},
+            {0.7000f, 0.5000f, 0.7372f, 0.6757f, -0.6224f, -0.0690f},
+            {0.1500f, 0.0000f, 0.7071f, 0.7071f, -0.0329f, 0.1152f},
+            {-1.0000f, 0.6250f, -0.8523f, 0.5230f, -0.2500f, -0.5000f},
+        };
+        bool same = true;
+        for (auto &row : known) {
+            float4 got = nx_spread((float2){row[0], row[1]}, k);
+            same = same && std::fabs(got.x - row[2]) < 0.002f && std::fabs(got.y - row[3]) < 0.002f
+                && std::fabs(got.z - row[4]) < 0.002f && std::fabs(got.w - row[5]) < 0.002f;
+        }
+        expect(same, "four triangles give the known amounts");
         expect(bent.at(127, 0).r == 0, "corners outside the picture are black");
     }
     std::printf("%d of %d shader checks passed\n", checks - failures, checks);

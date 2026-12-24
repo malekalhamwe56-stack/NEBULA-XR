@@ -132,6 +132,14 @@ final class AppModel: ObservableObject {
             DisplayCoordinator.shared.relayout()
         }
     }
+    /// While true the glasses show what it looks like without the colour correction.
+    @Published var fringePaused = false { didSet { if fringePaused != oldValue { DisplayCoordinator.shared.relayout() } } }
+    var fringe: ChannelCorrection { fringePaused ? ChannelCorrection() : correction }
+    /// The side being set, drawn on the glasses while its page is open.
+    @Published var guideSide: ChannelCorrection.Side? {
+        didSet { if guideSide != oldValue { DisplayCoordinator.shared.relayout() } }
+    }
+
     /// Lens correction and picture settings over whole web pages and the home screen.
     @Published var correctPages = true {
         didSet {
@@ -405,11 +413,17 @@ final class AppModel: ObservableObject {
 
     /// The lens throws blue further out than the other colours, which leaves a blue line around bright
     /// pictures. Drawing blue a little further in brings it back, and a thin fade hides what is left.
+    /// The ready-made strength in use, or nil when the sides were set by hand.
+    var blueLevel: Float? {
+        EdgeLevel.blue.map(\.value).first { level in
+            zip(correction.sides, ChannelCorrection.beast.sides).allSatisfy { mine, beast in
+                level == 0 ? mine.isOff : mine == beast.scaled(level / -2)
+            }
+        }
+    }
+
     func removeBlueEdge(_ level: Float) {
-        correction.blueRadial = level
-        correction.redRadial = -level / 2   // the red line is the fainter one
-        correction.redInner = correction.redRadial
-        correction = correction.setApart
+        correction.sides = ChannelCorrection.beast.sides.map { $0.scaled(level / -2) }
         if level != 0, lens.fade == 0 { lens.fade = 0.012 }
     }
 
@@ -423,7 +437,7 @@ final class AppModel: ObservableObject {
     /// Whether pages and the home screen need any work at all.
     var pagesNeedWork: Bool {
         guard correctPages else { return false }
-        if lens.edge != 0 || !correction.isOff { return true }
+        if lens.edge != 0 || !fringe.isOff { return true }
         return pagesHaveLook && (table.texture != nil || adjustments != ColorAdjustments())
     }
 
@@ -482,17 +496,36 @@ final class AppModel: ObservableObject {
         }
         p.curvature = Float(screen.curvature)
         p.ambient = Float(screen.ambient)
-        p.fringeTop = correction.top
-        p.redInner = correction.redInner
-        p.blueInner = correction.blueInner
         p.lensEdge = lens.edge
         p.lensStart = lens.start
-        p.redX = correction.redX
-        p.redY = correction.redY
-        p.blueX = correction.blueX
-        p.blueY = correction.blueY
-        p.redRadial = correction.redRadial
-        p.blueRadial = correction.blueRadial
+        let fringe = self.fringe
+        p.redX = fringe.redX
+        p.redY = fringe.redY
+        p.blueX = fringe.blueX
+        p.blueY = fringe.blueY
+        p.topBlueIn = fringe[.top].blueInner
+        p.topBlueEdge = fringe[.top].blueEdge
+        p.topRedIn = fringe[.top].redInner
+        p.topRedEdge = fringe[.top].redEdge
+        p.topMiddle = fringe[.top].middle
+        p.rightBlueIn = fringe[.right].blueInner
+        p.rightBlueEdge = fringe[.right].blueEdge
+        p.rightRedIn = fringe[.right].redInner
+        p.rightRedEdge = fringe[.right].redEdge
+        p.rightMiddle = fringe[.right].middle
+        p.bottomBlueIn = fringe[.bottom].blueInner
+        p.bottomBlueEdge = fringe[.bottom].blueEdge
+        p.bottomRedIn = fringe[.bottom].redInner
+        p.bottomRedEdge = fringe[.bottom].redEdge
+        p.bottomMiddle = fringe[.bottom].middle
+        p.leftBlueIn = fringe[.left].blueInner
+        p.leftBlueEdge = fringe[.left].blueEdge
+        p.leftRedIn = fringe[.left].redInner
+        p.leftRedEdge = fringe[.left].redEdge
+        p.leftMiddle = fringe[.left].middle
+        p.fringeBlend = fringe.blend
+        p.fringeX = fringe.centreX
+        p.fringeY = fringe.centreY
         if holdingOriginal {
             p.compareMode = 3
         } else if compare == .vertical || compare == .horizontal {
@@ -508,19 +541,18 @@ extension ChannelCorrection {
     /// bottom, and nothing at the top.
     static let beast: ChannelCorrection = {
         var value = ChannelCorrection()
-        value.blueRadial = -2
-        value.redRadial = 1
-        value.redInner = 1
-        value.top = 1
-        return value.setApart
+        value.sides = ChannelCorrection.sides(blueInner: -1, blueEdge: -2, redInner: 1, redEdge: 0.4, lessAtTop: 1)
+        return value
     }()
 
     /// As seen on the glasses: with one strength everywhere, blue went too far in on the inner part, and red
     /// too far out at the edge. The other two were right.
     var setApart: ChannelCorrection {
         var value = self
-        value.blueInner = blueRadial * 0.5
-        value.redRadial = redRadial * 0.4
+        for side in Side.allCases {
+            value[side].blueInner *= 0.5
+            value[side].redEdge *= 0.4
+        }
         return value
     }
 }

@@ -85,13 +85,11 @@ fragment float4 nx_fragment(NXVertexOut in [[stage_in]],
 
     float2 fromCentre = NX_F2((pixel.x - p.lensCenterX) / p.lensHalfWidth,
                               (pixel.y - p.lensCenterY) / p.lensHalfWidth);
-    float rim = nx_rim(fromCentre);
-    fromCentre = nx_fringe(fromCentre, p.fringeTop);
-    float2 redShift = NX_F2(p.redX, p.redY) + fromCentre * (p.redInner + (p.redRadial - p.redInner) * rim);
-    float2 blueShift = NX_F2(p.blueX, p.blueY) + fromCentre * (p.blueInner + (p.blueRadial - p.blueInner) * rim);
-    bool shifted = !original && (p.redX != 0.0f || p.redY != 0.0f || p.blueX != 0.0f
-        || p.blueY != 0.0f || p.redRadial != 0.0f || p.blueRadial != 0.0f
-        || p.redInner != 0.0f || p.blueInner != 0.0f);
+    bool spreads = nx_has_spread(p);
+    float4 way = spreads ? nx_spread(fromCentre, p) : NX_F4(0.0f, 0.0f, 0.0f, 0.0f);
+    float2 redShift = NX_F2(p.redX + way.x * way.z, p.redY + way.y * way.z);
+    float2 blueShift = NX_F2(p.blueX + way.x * way.w, p.blueY + way.y * way.w);
+    bool shifted = !original && (spreads || p.redX != 0.0f || p.redY != 0.0f || p.blueX != 0.0f || p.blueY != 0.0f);
 
     if (p.pattern > 0.5f) {
         float3 c = nx_pattern(pixel, p);

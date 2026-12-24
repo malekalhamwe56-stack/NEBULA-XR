@@ -223,12 +223,8 @@ final class BrowserModel: NSObject, ObservableObject {
         var state = WebScript.State(external: onGlasses, fill: videoFill)
         if onGlasses {
             state.lensEdge = videoFill ? model.lens.edge : 0
-            state.lensTop = model.correction.top
-            state.lensRedIn = model.correction.redInner
-            state.lensBlueIn = model.correction.blueInner
             state.lensStart = model.lens.start
-            state.lensRed = model.correction.redRadial
-            state.lensBlue = model.correction.blueRadial
+            state.fringe = model.fringe.isOff ? [] : model.fringe.numbers
             if videoFill, model.glassesStereoOutput, let screen = DisplayCoordinator.shared.info {
                 state.stereo = max(model.convert3D, 0.01)
                 state.stereoSize = model.screen.size

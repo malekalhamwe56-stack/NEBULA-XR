@@ -6,7 +6,7 @@ typedef struct NXParams {
     float exposure, brightness, contrast, saturation, vibrance;
     float temperature, tint, highlights, shadows, whites, blacks;
     float gamma, hue, sharpness, denoise;
-    float redX, redY, blueX, blueY, redRadial, blueRadial;   // display pixels
+    float redX, redY, blueX, blueY;   // display pixels
     float compareMode;     // 0 off, 1 vertical divider, 2 horizontal divider, 3 original
     float divider;         // 0...1
     float stereo;          // 0 mono, 1 side by side, 2 top and bottom
@@ -36,8 +36,12 @@ typedef struct NXParams {
     float screenX, screenY, screenW, screenH;  // picture rectangle, in pixels of one eye's surface
     float depth3D;         // 0 off; otherwise strength of the 2D-to-3D shift, texture 2 holds depth
     float lensEdge, lensStart;   // rim correction; lensEdge 0 is off
-    float fringeTop;       // 1: no colour fringe at the top of the glasses, see nx_fringe
-    float redInner, blueInner;   // like redRadial and blueRadial, for the inner part of the screen
+    // Colour correction per triangle, see nx_spread. Amounts in display pixels, above 0 outwards.
+    float topBlueIn, topBlueEdge, topRedIn, topRedEdge, topMiddle;
+    float rightBlueIn, rightBlueEdge, rightRedIn, rightRedEdge, rightMiddle;
+    float bottomBlueIn, bottomBlueEdge, bottomRedIn, bottomRedEdge, bottomMiddle;
+    float leftBlueIn, leftBlueEdge, leftRedIn, leftRedEdge, leftMiddle;
+    float fringeBlend, fringeX, fringeY;
 } NXParams;
 
 // The room or sphere around the viewer.

@@ -338,6 +338,22 @@
         }
       }
     },
+    "All four triangles": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المثلثات الأربعة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All four triangles"
+          }
+        }
+      }
+    },
     "Allow": {
       "localizations": {
         "ar": {
@@ -562,6 +578,22 @@
         }
       }
     },
+    "At 0% each triangle ends sharply at its border. Higher values let it flow over into the ones beside it.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عند 0% ينتهي كل مثلث عند حدّه تمامًا. كلما زادت القيمة امتد تأثيره إلى المثلثات المجاورة."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At 0% each triangle ends sharply at its border. Higher values let it flow over into the ones beside it."
+          }
+        }
+      }
+    },
     "Audio output": {
       "localizations": {
         "ar": {
@@ -638,6 +670,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Back to NEBULA's picture"
+          }
+        }
+      }
+    },
+    "Back to how it was when I came in": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الرجوع لما كان عليه عند الدخول"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to how it was when I came in"
           }
         }
       }
@@ -1138,6 +1186,22 @@
         }
       }
     },
+    "Colour by side": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الألوان حسب الجهة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colour by side"
+          }
+        }
+      }
+    },
     "Colour fringe correction": {
       "localizations": {
         "ar": {
@@ -1310,6 +1374,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Contrast"
+          }
+        }
+      }
+    },
+    "Copy to all sides": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نسخ إلى كل الجهات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy to all sides"
+          }
+        }
+      }
+    },
+    "Copy to the opposite side": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نسخ إلى الجهة المقابلة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy to the opposite side"
           }
         }
       }
@@ -2290,6 +2386,22 @@
         }
       }
     },
+    "Four triangles, each with its own blue and red. Put the pointer at the edge of the glasses and change the values until its colours come together.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أربعة مثلثات، لكل واحد أزرقه وأحمره. ضع المؤشر عند طرف الشاشة وغيّر القيم حتى تجتمع ألوانه."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four triangles, each with its own blue and red. Put the pointer at the edge of the glasses and change the values until its colours come together."
+          }
+        }
+      }
+    },
     "From": {
       "localizations": {
         "ar": {
@@ -3074,6 +3186,22 @@
         }
       }
     },
+    "Influence of the neighbours": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تأثير المثلثات المجاورة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Influence of the neighbours"
+          }
+        }
+      }
+    },
     "Join a friend nearby": {
       "localizations": {
         "ar": {
@@ -3282,18 +3410,18 @@
         }
       }
     },
-    "Less at the top": {
+    "Less": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "أقل من الأعلى"
+            "value": "أقل"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Less at the top"
+            "value": "Less"
           }
         }
       }
@@ -3618,6 +3746,38 @@
         }
       }
     },
+    "Middle, left and right": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المركز: يمين ويسار"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Middle, left and right"
+          }
+        }
+      }
+    },
+    "Middle, up and down": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المركز: فوق وتحت"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Middle, up and down"
+          }
+        }
+      }
+    },
     "Minimal": {
       "localizations": {
         "ar": {
@@ -3630,6 +3790,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Minimal"
+          }
+        }
+      }
+    },
+    "More": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أكثر"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More"
+          }
+        }
+      }
+    },
+    "Move the pointer here": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حرّك المؤشر من هنا"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move the pointer here"
           }
         }
       }
@@ -4530,6 +4722,22 @@
         }
       }
     },
+    "Plus moves the colour outwards and minus inwards. In the middle of the glasses the effect is always zero.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+ يحرّك اللون لبرا و − لجوا. بنص الشاشة التأثير دائمًا صفر."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus moves the colour outwards and minus inwards. In the middle of the glasses the effect is always zero."
+          }
+        }
+      }
+    },
     "Pointer": {
       "localizations": {
         "ar": {
@@ -4814,22 +5022,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Put the iPhone where it sees your hand. Hold an open palm to play or pause; sweep it sideways to skip. Nothing is recorded."
-          }
-        }
-      }
-    },
-    "Put the pointer at the edge of the glasses and change the sliders until its colours come together. If a line gets wider, move that slider the other way.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ضع المؤشر عند طرف الشاشة وحرّك الأشرطة حتى تجتمع ألوانه. إذا زاد عرض خط فحرّك شريطه بالاتجاه الآخر."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Put the pointer at the edge of the glasses and change the sliders until its colours come together. If a line gets wider, move that slider the other way."
           }
         }
       }
@@ -5602,6 +5794,38 @@
         }
       }
     },
+    "Set each side apart": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ضبط كل جهة على حدة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set each side apart"
+          }
+        }
+      }
+    },
+    "Set this side to zero": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تصفير هذه الجهة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set this side to zero"
+          }
+        }
+      }
+    },
     "Settings": {
       "localizations": {
         "ar": {
@@ -5758,6 +5982,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Show the translation"
+          }
+        }
+      }
+    },
+    "Show the triangles on the glasses": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إظهار المثلثات على النظارة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the triangles on the glasses"
+          }
+        }
+      }
+    },
+    "Show without correction": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "العرض بدون تصحيح"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show without correction"
           }
         }
       }
@@ -7074,6 +7330,70 @@
         }
       }
     },
+    "Triangle 1: top": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المثلث 1: فوق"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triangle 1: top"
+          }
+        }
+      }
+    },
+    "Triangle 2: right": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المثلث 2: يمين"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triangle 2: right"
+          }
+        }
+      }
+    },
+    "Triangle 3: bottom": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المثلث 3: تحت"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triangle 3: bottom"
+          }
+        }
+      }
+    },
+    "Triangle 4: left": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المثلث 4: يسار"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triangle 4: left"
+          }
+        }
+      }
+    },
     "Try again": {
       "localizations": {
         "ar": {
@@ -7582,6 +7902,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Website address"
+          }
+        }
+      }
+    },
+    "Where the inner part is": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مكان منطقة «جوا»"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where the inner part is"
           }
         }
       }

@@ -18,7 +18,7 @@ struct BlueEdgePicker: View {
     var body: some View {
         VStack(alignment: .leading) {
             Text("Remove the blue edge")
-            Picker("Remove the blue edge", selection: Binding(get: { model.correction.blueRadial },
+            Picker("Remove the blue edge", selection: Binding(get: { model.blueLevel ?? .nan },
                                                               set: { model.removeBlueEdge($0) })) {
                 ForEach(EdgeLevel.blue, id: \.self) { Text(L($0.title)).tag($0.value) }
             }
@@ -93,19 +93,11 @@ struct LensFitView: View {
             }
             Section {
                 BlueEdgePicker()
-                slider("Blue, inner part", $model.correction.blueInner, ChannelCorrection.range,
-                       String(format: "%.1f px", model.correction.blueInner))
-                slider("Blue at edges", $model.correction.blueRadial, ChannelCorrection.range,
-                       String(format: "%.1f px", model.correction.blueRadial))
-                slider("Red, inner part", $model.correction.redInner, ChannelCorrection.range,
-                       String(format: "%.1f px", model.correction.redInner))
-                slider("Red at edges", $model.correction.redRadial, ChannelCorrection.range,
-                       String(format: "%.1f px", model.correction.redRadial))
-                slider("Less at the top", $model.correction.top, 0...1, percent(model.correction.top))
+                NavigationLink("Set each side apart") { FringeStudioView() }
             } header: {
                 Text("Colour fringes at the edges")
             } footer: {
-                Text("Put the pointer at the edge of the glasses and change the sliders until its colours come together. If a line gets wider, move that slider the other way.")
+                Text("Four triangles, each with its own blue and red. Put the pointer at the edge of the glasses and change the values until its colours come together.")
             }
             Section {
                 slider("Soft edges", $model.lens.fade, 0...0.2, percent(model.lens.fade))
@@ -119,10 +111,7 @@ struct LensFitView: View {
             }
             Button("Reset the lens edges", role: .destructive) {
                 model.lens = LensFit()
-                model.correction.redRadial = 0
-                model.correction.blueRadial = 0
-                model.correction.redInner = 0
-                model.correction.blueInner = 0
+                model.removeBlueEdge(0)
             }
             Button("Use the values measured on The Beast") { model.correction = .beast }
         }

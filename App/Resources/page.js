@@ -6,8 +6,12 @@
   const none = { external: false, fill: false, css: "", look: "", upscale: false, maxEdge: 1920,
     sharpness: 0, denoise: 0, deblock: 0, clarity: 0, vignette: 0, grain: 0, halation: 0,
     compare: 0, divider: 0.5, original: false,
-    lensEdge: 0, lensStart: 0.55, lensRed: 0, lensBlue: 0, lensRedIn: 0, lensBlueIn: 0, lensTop: 0, lensSpan: 1, lensX: 0, lensY: 0,
+    lensEdge: 0, lensStart: 0.55, fringe: [], lensSpan: 1, lensX: 0, lensY: 0,
     stereo: 0, stereoSize: 1, screenW: 1920, screenH: 1200 };
+  // Colour correction for each side of the glasses.
+  const spreads = () => nx.state.fringe.length === 23 && nx.state.fringe.some((n, i) => i < 20 && i % 5 !== 4 && n !== 0);
+  const evenly = new Float32Array(23).fill(0.5);
+  const fringeNumbers = () => nx.state.fringe.length === 23 ? new Float32Array(nx.state.fringe) : evenly;
   // Two pictures side by side, one per eye, for glasses in 3D mode.
   const in3D = () => nx.state.stereo > 0 && nx.state.fill && nx.state.external;
   const nx = window.__nx = { state: Object.assign({}, none, window.__nxInitial || {}) };
@@ -118,12 +122,22 @@
   const head = `#version 300 es
     precision highp float; precision highp sampler3D; in vec2 uv; out vec4 o;
     uniform sampler2D src; uniform vec2 size;
-    uniform float lensTop;
-    // The same as nx_fringe in ColorMath.h.
-    vec2 fringe(vec2 q) { float w = 1.0 + (smoothstep(-0.6, 0.0, q.y) - 1.0) * lensTop;
-      return vec2(q.x, q.y + 0.25 * lensTop) * w; }
-    // The same as nx_rim: 0 in the inner part of the screen, 1 at its edge.
-    float rim(vec2 q) { return smoothstep(0.4, 0.9, max(abs(q.x), abs(q.y) / 0.6)); }
+    // Five numbers for each triangle, top, right, bottom, left, then the blend and the centre.
+    uniform float fringe[23];
+    // The way outwards, and how far red and blue go along it. The same as nx_spread in ColorMath.h.
+    vec4 spread(vec2 q) {
+      vec2 d = q - vec2(fringe[21], fringe[22]);
+      float along[4] = float[4](-d.y / (0.625 + fringe[22]), d.x / (1.0 - fringe[21]),
+        d.y / (0.625 - fringe[22]), -d.x / (1.0 + fringe[21]));
+      float far = max(max(along[0], along[1]), max(along[2], along[3])), away = length(d), at = min(far, 1.0);
+      if (far <= 0.0001 || away <= 0.0001) return vec4(0.0);
+      vec3 sum = vec3(0.0);
+      for (int i = 0; i < 4; i++) {
+        int k = i * 5; float middle = fringe[k + 4];
+        float t = clamp(1.0 - (far - along[i]) / (max(fringe[20], 0.01) * far), 0.0, 1.0), w = t * t * (3.0 - 2.0 * t);
+        vec2 inner = vec2(fringe[k + 2], fringe[k]), edge = vec2(fringe[k + 3], fringe[k + 1]);
+        sum += vec3(at < middle ? inner * at / middle : mix(inner, edge, (at - middle) / (1.0 - middle)), 1.0) * w; }
+      return vec4(d / away, sum.xy / sum.z); }
     float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }`;
 
   // Noise reduction and compression repair, at the video's own resolution.
@@ -179,7 +193,7 @@
   const finishSource = head + `
     uniform sampler2D plain; uniform sampler3D look; uniform bool hasLook;
     uniform float sharpness, clarity, vignette, grain, halation, time, divider, scale; uniform int compare;
-    uniform float lensEdge, lensStart, lensRed, lensBlue, lensRedIn, lensBlueIn, lensWidth; uniform vec2 lensCentre, lensBox;
+    uniform float lensEdge, lensStart, lensWidth; uniform bool spreads; uniform vec2 lensCentre, lensBox;
     vec3 at(vec2 p) { return texture(src, p).rgb; }
     bool outside(vec2 p) { return p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0; }
     vec3 ring(vec2 p, vec2 r) { vec2 d = r * 0.7071;
@@ -208,15 +222,15 @@
         c = clamp(c, 0.0, 1.0); }
       vec2 far = vec2(0.012, 0.012 * size.x / size.y);
       if (clarity != 0.0) c = clamp(c + (luma(c) - luma(ring(p, far))) * 0.8 * clarity, 0.0, 1.0);
-      float red = mix(lensRedIn, lensRed, rim(q)), blue = mix(lensBlueIn, lensBlue, rim(q));
+      vec4 way = spreads ? spread(q) : vec4(0.0); float red = way.z, blue = way.w;
       if (red != 0.0 || blue != 0.0) {
-        vec2 shift = fringe(q) * 2.0 / (lensWidth * lensBox); vec3 here = at(p);
+        vec2 shift = way.xy * 2.0 / (lensWidth * lensBox); vec3 here = at(p);
         c.r = clamp(c.r + at(p - shift * red).r - here.r, 0.0, 1.0);
         c.b = clamp(c.b + at(p - shift * blue).b - here.b, 0.0, 1.0); }
       if (hasLook) c = texture(look, c * (16.0 / 17.0) + 0.5 / 17.0).rgb;
       // Past the picture's border there is no light of that colour.
-      if (red != 0.0 && outside(p - fringe(q) * 2.0 * red / (lensWidth * lensBox))) c.r = 0.0;
-      if (blue != 0.0 && outside(p - fringe(q) * 2.0 * blue / (lensWidth * lensBox))) c.b = 0.0;
+      if (red != 0.0 && outside(p - way.xy * 2.0 * red / (lensWidth * lensBox))) c.r = 0.0;
+      if (blue != 0.0 && outside(p - way.xy * 2.0 * blue / (lensWidth * lensBox))) c.b = 0.0;
       if (halation > 0.0) c += vec3(0.9, 0.35, 0.15) * max(luma(ring(p, far)) - 0.6, 0.0) * halation;
       if (vignette > 0.0) { vec2 v = p - 0.5; c *= 1.0 - 0.8 * vignette * smoothstep(0.15, 0.5, dot(v, v)); }
       if (grain > 0.0) { vec2 q = floor(p * size) + floor(time * 24.0) * vec2(17.0, 29.0);
@@ -227,7 +241,7 @@
   // A screen narrower than two eyes side by side is stretched by the glasses, so there it is drawn squeezed.
   const stereoSource = head + `
     uniform sampler2D depth; uniform bool hasDepth;
-    uniform float stereo, eyeAspect, content, room, lensEdge, lensStart, lensRed, lensBlue, lensRedIn, lensBlueIn, lensWidth;
+    uniform float stereo, eyeAspect, content, room, lensEdge, lensStart, lensWidth; uniform bool spreads;
     float near(vec2 p) { return texture(depth, clamp(p, 0.0, 1.0)).r - 0.35; }
     vec2 place(vec2 q, vec2 box) { return q / box * 0.5 + 0.5; }
     vec3 at(vec2 p) { return p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 ? vec3(0.0)
@@ -247,9 +261,9 @@
         move.x = near(p) * k; move.x = near(p + move) * k; move.x = near(p + move) * k; }
       p.x = clamp(p.x + move.x, 0.0, 1.0);
       vec3 c = at(p);
-      float red = mix(lensRedIn, lensRed, rim(q)), blue = mix(lensBlueIn, lensBlue, rim(q));
+      vec4 way = spreads ? spread(q) : vec4(0.0); float red = way.z, blue = way.w;
       if (red != 0.0 || blue != 0.0) {
-        vec2 shift = fringe(q) / box / lensWidth;
+        vec2 shift = way.xy / box / lensWidth;
         c.r = at(p - shift * red).r; c.b = at(p - shift * blue).b; }
       o = vec4(c, 1.0); }`;
 
@@ -326,8 +340,9 @@
       gl.uniform1i(names.src, 0);
       for (const [k, v] of Object.entries(values)) {
         if (!names[k]) continue;
-        if (Array.isArray(v)) gl.uniform2f(names[k], v[0], v[1]);
-        else if (k === "compare" || k === "hasLook" || k === "plain" || k === "look" || k === "depth" || k === "hasDepth") gl.uniform1i(names[k], v);
+        if (v instanceof Float32Array) gl.uniform1fv(names[k], v);
+        else if (Array.isArray(v)) gl.uniform2f(names[k], v[0], v[1]);
+        else if (k === "compare" || k === "hasLook" || k === "spreads" || k === "plain" || k === "look" || k === "depth" || k === "hasDepth") gl.uniform1i(names[k], v);
         else gl.uniform1f(names[k], v);
       }
       gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -471,11 +486,10 @@
       // A video inside a page is only a part of the glasses, so its own place counts.
       const midX = box.left + box.width / 2 - window.innerWidth / 2, midY = box.top + box.height / 2 - window.innerHeight / 2;
       this.pass(2, current, two ? this.targets[2] : null, outW, outH, {
-        lensBox: [w * contain * unit, h * contain * unit], lensTop: s.lensTop,
+        lensBox: [w * contain * unit, h * contain * unit], spreads: lens && spreads() ? 1 : 0, "fringe[0]": fringeNumbers(),
         lensCentre: [s.lensX + (s.fill ? 0 : midX * unit), s.lensY + (s.fill ? 0 : midY * unit)],
         lensWidth: window.innerWidth * (window.devicePixelRatio || 1) / Math.max(s.lensSpan, 0.1), lensStart: s.lensStart,
-        lensEdge: lens && s.fill ? s.lensEdge : 0, lensRed: lens ? s.lensRed : 0, lensBlue: lens ? s.lensBlue : 0,
-        lensRedIn: lens ? s.lensRedIn : 0, lensBlueIn: lens ? s.lensBlueIn : 0, size: [outW, outH], plain: 1, look: 2, hasLook: s.look ? 1 : 0, scale,
+        lensEdge: lens && s.fill ? s.lensEdge : 0, size: [outW, outH], plain: 1, look: 2, hasLook: s.look ? 1 : 0, scale,
         sharpness: s.sharpness, clarity: s.clarity, vignette: s.vignette, grain: s.grain, halation: s.halation,
         time: (performance.now() / 1000) % 600, compare: s.original ? 3 : s.compare, divider: s.divider });
       if (two) {
@@ -483,8 +497,7 @@
         gl.bindTexture(gl.TEXTURE_2D, this.depth);
         this.pass(3, this.targets[2].texture, null, canW, canH, { depth: 1, hasDepth: this.hasDepth ? 1 : 0,
           stereo: s.stereo, eyeAspect: eyeW / s.screenH, content: w / h, room: s.stereoSize,
-          lensTop: s.lensTop, lensEdge: s.lensEdge, lensStart: s.lensStart, lensRed: s.lensRed, lensBlue: s.lensBlue,
-          lensRedIn: s.lensRedIn, lensBlueIn: s.lensBlueIn, lensWidth: eyeW });
+          spreads: spreads() ? 1 : 0, "fringe[0]": fringeNumbers(), lensEdge: s.lensEdge, lensStart: s.lensStart, lensWidth: eyeW });
         this.askDepth();
       }
       this.canvas.style.visibility = "visible";
@@ -528,8 +541,7 @@
     const s = nx.state;
     return s.upscale || s.look || s.sharpness > 0 || s.denoise > 0 || s.deblock > 0 || s.clarity !== 0 ||
       s.vignette > 0 || s.grain > 0 || s.halation > 0 || in3D() ||
-      (s.external && ((s.fill && s.lensEdge !== 0) || s.lensRed !== 0 || s.lensBlue !== 0 ||
-        s.lensRedIn !== 0 || s.lensBlueIn !== 0));
+      (s.external && ((s.fill && s.lensEdge !== 0) || spreads()));
   };
 
   const update = () => {
