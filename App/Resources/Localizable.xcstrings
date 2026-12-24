@@ -194,6 +194,54 @@
         }
       }
     },
+    "Add": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إضافة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add"
+          }
+        }
+      }
+    },
+    "Add an app or website": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إضافة تطبيق أو موقع"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add an app or website"
+          }
+        }
+      }
+    },
+    "Add this page to the apps": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إضافة هذه الصفحة إلى التطبيقات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add this page to the apps"
+          }
+        }
+      }
+    },
     "Add to favorites": {
       "localizations": {
         "ar": {
@@ -718,6 +766,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Brightness"
+          }
+        }
+      }
+    },
+    "Bring back the removed apps": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استرجاع التطبيقات المحذوفة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bring back the removed apps"
           }
         }
       }
@@ -2930,6 +2994,22 @@
         }
       }
     },
+    "Keep the film on the glasses when I leave the app": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إبقاء الفيلم على النظارة عند الخروج من التطبيق"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep the film on the glasses when I leave the app"
+          }
+        }
+      }
+    },
     "Keyboard": {
       "localizations": {
         "ar": {
@@ -3458,6 +3538,22 @@
         }
       }
     },
+    "Name (optional)": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الاسم (اختياري)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name (optional)"
+          }
+        }
+      }
+    },
     "Name the profile": {
       "localizations": {
         "ar": {
@@ -3874,18 +3970,18 @@
         }
       }
     },
-    "One finger moves and taps, two fingers scroll": {
+    "One finger moves and taps, two fingers scroll. Push the pointer to the top for the controls.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "إصبع واحد للتحريك والنقر، وإصبعان للتمرير"
+            "value": "إصبع واحد للتحريك والنقر، وإصبعان للتمرير. ادفع المؤشر إلى أعلى الشاشة لتظهر الأزرار."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "One finger moves and taps, two fingers scroll"
+            "value": "One finger moves and taps, two fingers scroll. Push the pointer to the top for the controls."
           }
         }
       }
@@ -5458,6 +5554,22 @@
         }
       }
     },
+    "Small floating window": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نافذة عائمة صغيرة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Small floating window"
+          }
+        }
+      }
+    },
     "Smart features": {
       "localizations": {
         "ar": {
@@ -6690,6 +6802,22 @@
         }
       }
     },
+    "Type the website's address, then press return": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اكتب عنوان الموقع ثم اضغط زر الإدخال"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type the website's address, then press return"
+          }
+        }
+      }
+    },
     "Under the stars": {
       "localizations": {
         "ar": {
@@ -7070,6 +7198,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Web pages"
+          }
+        }
+      }
+    },
+    "Website address": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عنوان الموقع"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Website address"
           }
         }
       }

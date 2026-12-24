@@ -105,6 +105,13 @@ final class PlayerEngine: ObservableObject {
 
     private init() {
         player.usesExternalPlaybackWhileExternalScreenIsActive = false
+        let centre = NotificationCenter.default
+        centre.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { PlayerEngine.shared.handOver(true) }
+        }
+        centre.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { PlayerEngine.shared.handOver(false) }
+        }
         statusObservation = player.observe(\.timeControlStatus) { [weak self] player, _ in
             let playing = player.timeControlStatus != .paused
             let waiting = player.timeControlStatus == .waitingToPlayAtSpecifiedRate
@@ -306,6 +313,16 @@ final class PlayerEngine: ObservableObject {
             lastFrame = buffer
         }
         return lastFrame
+    }
+
+    /// iPhone apps cannot draw in the background, but iOS can go on playing a film on a connected display
+    /// by itself. Our own picture settings do not apply meanwhile.
+    private func handOver(_ leaving: Bool) {
+        let content = DisplayCoordinator.shared.content
+        let wanted = leaving && AppModel.shared.keepFilm && isPlaying && (content == .enhanced || content == .system)
+        guard wanted || !leaving else { return }
+        player.audiovisualBackgroundPlaybackPolicy = wanted ? .continuesIfPossible : .automatic
+        player.usesExternalPlaybackWhileExternalScreenIsActive = wanted
     }
 
     func togglePlay() {

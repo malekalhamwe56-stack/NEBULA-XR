@@ -39,7 +39,7 @@ struct CinemaView: View {
             if let video = player.video { nowPlaying(video) }
         }
         .sheet(isPresented: $showingPlayer) { PlayerSheet() }
-        .onChange(of: player.video?.id) { _, id in if id != nil { showingPlayer = true } }
+        .onChange(of: player.video?.id) { _, id in if id != nil, AppModel.shared.tab == .cinema { showingPlayer = true } }
     }
 
     private func nowPlaying(_ video: LibraryVideo) -> some View {

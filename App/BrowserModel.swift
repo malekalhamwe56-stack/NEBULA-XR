@@ -479,6 +479,16 @@ final class BrowserModel: NSObject, ObservableObject {
         current.evaluateJavaScript("window.__nx && window.__nx.\(call); true", in: nil, in: .page, completionHandler: nil)
     }
 
+    /// "playing", "paused", or empty when the page has no video of a real size.
+    func mainVideo(_ reply: @escaping (String) -> Void) {
+        current.evaluateJavaScript("window.__nx ? window.__nx.main() : ''", in: nil, in: .page) { result in
+            if case .success(let value) = result { reply(value as? String ?? "") } else { reply("") }
+        }
+    }
+
+    /// Picture in picture: the video floats over the iPhone's other apps, and iOS mirrors both to the glasses.
+    func floatVideo() { command("float()") }
+
     func playPause() { command("playPause()") }
     func skip(_ seconds: Int) { command("skip(\(seconds))") }
     func toggleMute() { command("mute()") }
@@ -546,6 +556,11 @@ final class BrowserModel: NSObject, ObservableObject {
         if let home { pointerKind = home.move(to: cursor) ? .link : .arrow }
         DisplayCoordinator.shared.pointerMoved()
         guard home == nil else { return }
+        if GlassesBar.shared.move(to: cursor) {
+            if pointerKind != .arrow { pointerKind = .arrow }
+            return
+        }
+        guard DisplayCoordinator.shared.content == .web else { return }
         guard Date().timeIntervalSince(lastHover) > 0.05, let target = target(), let web = views[target.id] else { return }
         lastHover = Date()
         point("move", target.point, in: web) { [weak self] answer in
@@ -564,7 +579,16 @@ final class BrowserModel: NSObject, ObservableObject {
             home.click()
             return
         }
-        guard let target = target() else { return }
+        if GlassesBar.shared.isOverBar {
+            GlassesBar.shared.map.click()
+            return
+        }
+        let content = DisplayCoordinator.shared.content
+        if content == .enhanced || content == .system {
+            PlayerEngine.shared.togglePlay()
+            return
+        }
+        guard content == .web, let target = target() else { return }
         if target.id != state.selectedID { select(target.id) }
         DisplayCoordinator.shared.pointerMoved()
         point("click", target.point, in: view(for: target.id)) { [weak self] answer in
@@ -684,7 +708,10 @@ extension BrowserModel: WKNavigationDelegate, WKUIDelegate {
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         frames[ObjectIdentifier(webView)] = nil
-        if webView === views[state.selectedID] { videoStatus = VideoStatus() }
+        if webView === views[state.selectedID] {
+            videoStatus = VideoStatus()
+            GlassesBar.shared.newPage()
+        }
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }

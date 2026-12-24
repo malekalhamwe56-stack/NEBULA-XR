@@ -12,14 +12,12 @@ final class GlassesHome: ObservableObject {
         case series(MediaItem)
     }
 
-    /// Kept apart from the rest, so moving the pointer does not redraw every panel.
-    final class Hover: ObservableObject { @Published fileprivate(set) var spot: UUID? }
     /// 0 shows the left end of the wide canvas and 1 the right end.
     final class Pan: ObservableObject { @Published fileprivate(set) var value = GlassesHome.middle }
 
     nonisolated static let middle: CGFloat = 0.427
 
-    let hover = Hover()
+    let map = SpotMap()
     let pan = Pan()
 
     @Published var page = Page.start { didSet { sheet = 0 } }
@@ -37,42 +35,12 @@ final class GlassesHome: ObservableObject {
     var sheets = 1
     var categoryCount = 2
 
-    /// The visible size, and how much wider the canvas is, in points.
-    var size = CGSize.zero
-    var extra: CGFloat = 0
-
-    private struct Spot {
-        var frame: CGRect
-        var fixed: Bool
-        var action: (CGFloat) -> Void
-    }
-    private var spots: [UUID: Spot] = [:]
-    private var pointer = CGPoint(x: 0.5, y: 0.5)
+    /// How much wider the canvas is than the display, in points.
+    var extra: CGFloat = 0 { didSet { map.slid = pan.value * extra } }
     private var scrolled: CGFloat = 0
 
-    func place(_ id: UUID, frame: CGRect, fixed: Bool, action: @escaping (CGFloat) -> Void) {
-        spots[id] = Spot(frame: frame, fixed: fixed, action: action)
-    }
-
-    func remove(_ id: UUID) {
-        spots[id] = nil
-        if hover.spot == id { hover.spot = nil }
-    }
-
-    private func hit() -> (id: UUID, along: CGFloat)? {
-        let seen = CGPoint(x: pointer.x * size.width, y: pointer.y * size.height)
-        let inside = CGPoint(x: seen.x + pan.value * extra, y: seen.y)
-        // The dock lies over the canvas, so it is asked first.
-        for fixed in [true, false] {
-            let point = fixed ? seen : inside
-            let found = spots.filter { $0.value.fixed == fixed && $0.value.frame.contains(point) }
-                .min { $0.value.frame.width * $0.value.frame.height < $1.value.frame.width * $1.value.frame.height }
-            if let found, found.value.frame.width > 0 {
-                return (found.key, (point.x - found.value.frame.minX) / found.value.frame.width)
-            }
-        }
-        return nil
-    }
+    /// The search box takes the address of a new app instead.
+    @Published var adding = false
 
     /// Still in the middle half of the view, so aiming is easy; the canvas slides near the sides.
     nonisolated static func slide(at x: CGFloat) -> CGFloat {
@@ -83,18 +51,15 @@ final class GlassesHome: ObservableObject {
 
     /// Returns whether something that can be clicked is under the pointer.
     func move(to point: CGPoint) -> Bool {
-        pointer = point
         let next = Self.slide(at: point.x)
-        if abs(next - pan.value) > 0.0005 { pan.value = next }
-        let found = hit()?.id
-        if found != hover.spot { hover.spot = found }
-        return found != nil
+        if abs(next - pan.value) > 0.0005 {
+            pan.value = next
+            map.slid = next * extra
+        }
+        return map.move(to: point)
     }
 
-    func click() {
-        guard let found = hit() else { return }
-        spots[found.id]?.action(min(max(found.along, 0), 1))
-    }
+    func click() { map.click() }
 
     /// Two fingers turn the page of a long list.
     func scroll(_ dy: CGFloat) {
@@ -119,9 +84,32 @@ final class GlassesHome: ObservableObject {
     /// In the cinema the words filter the list; elsewhere they are an address or a web search.
     func enter() {
         BrowserModel.shared.typing = false
+        if adding {
+            if AppShelf.shared.add(name: "", address: query) { stopAdding() }
+            return
+        }
         guard page != .cinema, let url = AddressResolver.resolve(query) else { return }
         query = ""
         open(url)
+    }
+
+    func search() {
+        DisplayCoordinator.shared.showHome = true
+        page = .start
+        stopAdding()
+        BrowserModel.shared.typing = true
+    }
+
+    func beginAdding() {
+        page = .start
+        query = ""
+        adding = true
+        BrowserModel.shared.typing = true
+    }
+
+    private func stopAdding() {
+        adding = false
+        query = ""
     }
 
     // MARK: Opening things
@@ -136,7 +124,7 @@ final class GlassesHome: ObservableObject {
             page = .series(item)
             return
         }
-        AppModel.shared.tab = .cinema   // the iPhone shows the player's controls
+        // The iPhone stays a trackpad; the film has its own bar at the top of the glasses.
         Task { await IPTVStore.shared.play(item, episode: episode) }
     }
 

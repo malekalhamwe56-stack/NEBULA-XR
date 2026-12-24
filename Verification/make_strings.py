@@ -11,6 +11,16 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "App/Resources/Localizable.xcstrings"
 
 AR = {
+    "Add": "إضافة",
+    "Add an app or website": "إضافة تطبيق أو موقع",
+    "Website address": "عنوان الموقع",
+    "Name (optional)": "الاسم (اختياري)",
+    "Bring back the removed apps": "استرجاع التطبيقات المحذوفة",
+    "Type the website's address, then press return": "اكتب عنوان الموقع ثم اضغط زر الإدخال",
+    "Small floating window": "نافذة عائمة صغيرة",
+    "Add this page to the apps": "إضافة هذه الصفحة إلى التطبيقات",
+    "One finger moves and taps, two fingers scroll. Push the pointer to the top for the controls.": "إصبع واحد للتحريك والنقر، وإصبعان للتمرير. ادفع المؤشر إلى أعلى الشاشة لتظهر الأزرار.",
+    "Keep the film on the glasses when I leave the app": "إبقاء الفيلم على النظارة عند الخروج من التطبيق",
     "Real touch": "لمسة حقيقية",
     "Tap the button with your finger": "المس الزر بإصبعك",
     "Home screen": "الشاشة الرئيسية",
@@ -269,7 +279,6 @@ AR = {
     "XR Studio": "استوديو XR",
     "iPhone mirror": "مرآة الآيفون",
     "Browser": "المتصفح",
-    "One finger moves and taps, two fingers scroll": "إصبع واحد للتحريك والنقر، وإصبعان للتمرير",
     "Zoom out": "تصغير",
     "Zoom in": "تكبير",
     "Full-screen video": "فيديو ملء الشاشة",

@@ -190,60 +190,26 @@ struct BrowserView: View {
 struct RemotePanel: View {
     @ObservedObject private var browser = BrowserModel.shared
     @State private var dark = false
-    /// The home screen needs only the trackpad and the keyboard.
-    var controlsPages = true
+    var showsPage = true
+    var types = true
 
     var body: some View {
         VStack(spacing: 12) {
             trackpad
-            if controlsPages { pageControls } else {
-                HStack(spacing: 8) {
-                    key("keyboard", "Keyboard") { browser.typing.toggle() }
-                    key("moon.fill", "Dark trackpad") { dark = true }
+            // Everything else is in the bar at the top of the glasses.
+            HStack(spacing: 8) {
+                if types { key("keyboard", "Keyboard") { browser.typing.toggle() } }
+                if showsPage {
+                    key("hand.tap.fill", "Real touch") { browser.beginTouch() }
+                    key(browser.videoFill ? "arrow.down.right.and.arrow.up.left" : "f.square.fill",
+                        "Full-screen video") { browser.videoFill.toggle() }
                 }
+                key("moon.fill", "Dark trackpad") { dark = true }
             }
         }
         .padding(.horizontal, 16)
         .environment(\.layoutDirection, .leftToRight)
         .fullScreenCover(isPresented: $dark) { DarkTrackpad() }
-    }
-
-    private var pageControls: some View {
-        VStack(spacing: 12) {
-            HStack(spacing: 8) {
-                key("chevron.backward", "Back") { browser.goBack() }.disabled(!browser.canGoBack)
-                key("arrow.clockwise", "Reload") { browser.reload() }
-                key("keyboard", "Keyboard") { browser.typing.toggle() }
-                key("minus.magnifyingglass", "Zoom out") { browser.zoomBy(-0.1) }
-                key("plus.magnifyingglass", "Zoom in") { browser.zoomBy(0.1) }
-                key("hand.tap.fill", "Real touch") { browser.beginTouch() }
-                key("moon.fill", "Dark trackpad") { dark = true }
-            }
-            HStack(spacing: 8) {
-                key("gobackward.10", "Back 10 seconds") { browser.skip(-10) }
-                key("playpause.fill", "Play or pause") { browser.playPause() }
-                key("goforward.10", "Forward 10 seconds") { browser.skip(10) }
-                key("speaker.slash.fill", "Mute") { browser.toggleMute() }
-                Menu {
-                    ForEach([0.75, 1, 1.25, 1.5, 2], id: \.self) { rate in
-                        Button { browser.setSpeed(rate) } label: { Text(verbatim: "\(rate.formatted())×") }
-                    }
-                } label: {
-                    KeyFace(symbol: "gauge.with.needle")
-                }
-                .accessibilityLabel(Text("Playback speed"))
-                key(browser.videoFill ? "arrow.down.right.and.arrow.up.left" : "f.square.fill",
-                    "Full-screen video") { browser.videoFill.toggle() }
-            }
-            Picker("Layout", selection: Binding(get: { browser.state.layout }, set: { browser.setLayout($0) })) {
-                Image(systemName: "rectangle").tag(PaneLayout.single)
-                Image(systemName: "rectangle.split.2x1").tag(PaneLayout.columns)
-                Image(systemName: "rectangle.leadinghalf.inset.filled").tag(PaneLayout.focus)
-                Image(systemName: "rectangle.split.2x2").tag(PaneLayout.grid)
-                Image(systemName: "rectangle.split.3x1").tag(PaneLayout.six)
-            }
-            .pickerStyle(.segmented)
-        }
     }
 
     private func key(_ symbol: String, _ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
@@ -256,7 +222,7 @@ struct RemotePanel: View {
         ZStack {
             RoundedRectangle(cornerRadius: 26).fill(Theme.card)
                 .overlay(RoundedRectangle(cornerRadius: 26).strokeBorder(Theme.line))
-            Text("One finger moves and taps, two fingers scroll")
+            Text("One finger moves and taps, two fingers scroll. Push the pointer to the top for the controls.")
                 .font(.footnote)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.tertiary)

@@ -80,3 +80,17 @@ final class IPTVTests: XCTestCase {
         XCTAssertTrue(shelf.watching.isEmpty)
     }
 }
+
+final class WebAppTests: XCTestCase {
+    func testOwnAppGetsANameAndAStableColour() {
+        let url = URL(string: "https://www.example.com/a")!
+        let first = WebApp(name: " ", url: url), second = WebApp(name: "Mine", url: url)
+        XCTAssertEqual(first.name, "example.com")
+        XCTAssertEqual(second.name, "Mine")
+        XCTAssertEqual(first.colour, second.colour)
+        XCTAssertNotEqual(first.id, second.id)
+        XCTAssertTrue(first.isOwn)
+        XCTAssertFalse(WebApp.builtIn.contains { $0.isOwn })
+        XCTAssertEqual(Set(WebApp.builtIn.map(\.id)).count, WebApp.builtIn.count)
+    }
+}

@@ -14,7 +14,8 @@ struct HomeView: View {
     @State private var showingBrowser = false
     @State private var showingApps = false
 
-    private var onGlasses: Bool { display.content == .web || display.content == .home }
+    /// Everything we draw on the glasses is worked with the pointer.
+    private var onGlasses: Bool { display.content != .mirror && display.content != .pattern }
 
     var body: some View {
         VStack(spacing: 14) {
@@ -25,7 +26,7 @@ struct HomeView: View {
                 }
                 .padding(.horizontal, 16)
                 if display.content == .web { WindowStrip() }
-                RemotePanel(controlsPages: display.content == .web)
+                RemotePanel(showsPage: display.content == .web, types: display.content == .web || display.content == .home)
             } else {
                 AppGrid(open: visit)
             }
@@ -153,6 +154,10 @@ struct WindowStrip: View {
 
 struct AppGrid: View {
     @ObservedObject private var browser = BrowserModel.shared
+    @ObservedObject private var shelf = AppShelf.shared
+    @State private var adding = false
+    @State private var name = ""
+    @State private var address = ""
     /// Nil opens the pages that are already there.
     let open: (URL?) -> Void
 
@@ -164,17 +169,26 @@ struct AppGrid: View {
                 AddressBar { if let url = AddressResolver.resolve($0) { open(url) } }
                 if browser.state.tabs.contains(where: { $0.url != nil }) { resume }
                 section("Apps") {
-                    ForEach(WebApp.builtIn) { app in
-                        Button { open(app.url) } label: {
-                            tile(symbol: app.symbol, colour: Color(rgb: app.colour)) { Text(verbatim: app.name) }
-                        }
+                    ForEach(shelf.apps) { app in
+                        Button { open(app.url) } label: { tile(AppIcon(app: app, size: 64)) { Text(verbatim: app.name) } }
+                            .contextMenu { Button("Remove", role: .destructive) { shelf.remove(app) } }
                     }
+                    Button {
+                        name = ""
+                        address = ""
+                        adding = true
+                    } label: {
+                        tile(symbol("plus", Theme.accent)) { Text("Add") }
+                    }
+                }
+                if shelf.hasHidden {
+                    Button("Bring back the removed apps") { shelf.restoreBuiltIn() }.font(.footnote)
                 }
                 if !browser.state.bookmarks.isEmpty {
                     section("Favorites") {
                         ForEach(browser.state.bookmarks) { page in
                             Button { open(page.url) } label: {
-                                tile(symbol: "star.fill", colour: Theme.raised) {
+                                tile(symbol("star.fill", .white)) {
                                     Text(verbatim: page.title.isEmpty ? page.url.host ?? "" : page.title)
                                 }
                             }
@@ -185,6 +199,12 @@ struct AppGrid: View {
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 24)
+        }
+        .alert("Add an app or website", isPresented: $adding) {
+            TextField("Website address", text: $address).keyboardType(.URL).textInputAutocapitalization(.never)
+            TextField("Name (optional)", text: $name)
+            Button("Add") { shelf.add(name: name, address: address) }
+            Button("Cancel", role: .cancel) {}
         }
     }
 
@@ -210,14 +230,17 @@ struct AppGrid: View {
         }
     }
 
-    private func tile<Title: View>(symbol: String, colour: Color, @ViewBuilder title: () -> Title) -> some View {
+    private func symbol(_ name: String, _ colour: Color) -> some View {
+        Image(systemName: name)
+            .font(.title2)
+            .foregroundStyle(colour)
+            .frame(width: 64, height: 64)
+            .background(Theme.raised, in: RoundedRectangle(cornerRadius: 19))
+    }
+
+    private func tile<Icon: View, Title: View>(_ icon: Icon, @ViewBuilder title: () -> Title) -> some View {
         VStack(spacing: 7) {
-            Image(systemName: symbol)
-                .font(.title2)
-                .foregroundStyle(.white)
-                .frame(width: 64, height: 64)
-                .background(colour.gradient, in: RoundedRectangle(cornerRadius: 19))
-                .overlay(RoundedRectangle(cornerRadius: 19).strokeBorder(.white.opacity(0.1)))
+            icon.overlay(RoundedRectangle(cornerRadius: 19).strokeBorder(.white.opacity(0.1)))
             title().font(.caption).foregroundStyle(.secondary).lineLimit(1)
         }
         .contentShape(Rectangle())

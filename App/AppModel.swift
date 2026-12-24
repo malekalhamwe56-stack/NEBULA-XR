@@ -74,6 +74,7 @@ final class AppModel: ObservableObject {
         var superResolution: Bool?
         var detail: Float?
         var lens: LensFit?
+        var keepFilm: Bool?
     }
 
     @Published var tab = AppTab.home
@@ -106,6 +107,8 @@ final class AppModel: ObservableObject {
     @Published var detail: Float = 0.6 { didSet { scheduleSave() } }
     /// What the enlargement last did, source size and new size. Empty when it was not needed.
     @Published private(set) var upscaled = ""
+    /// Ask iOS to go on showing a cinema film on the glasses while another app is open.
+    @Published var keepFilm = true { didSet { scheduleSave() } }
     @Published var breakReminders = false {
         didSet {
             scheduleSave()
@@ -174,6 +177,7 @@ final class AppModel: ObservableObject {
         _superResolution = Published(initialValue: saved.superResolution ?? true)
         _detail = Published(initialValue: saved.detail ?? 0.6)
         _lens = Published(initialValue: (saved.lens ?? LensFit()).repaired)
+        _keepFilm = Published(initialValue: saved.keepFilm ?? true)
         _breakReminders = Published(initialValue: saved.breakReminders ?? false)
     }
 
@@ -264,7 +268,7 @@ final class AppModel: ObservableObject {
                            grade: grade, lutName: lutName, lutAmount: lutAmount, space: space,
                            sound: sound, spatialAudio: spatialAudio, hud: hud,
                            breakReminders: breakReminders, convert3D: convert3D,
-                           superResolution: superResolution, detail: detail, lens: lens), "settings.json")
+                           superResolution: superResolution, detail: detail, lens: lens, keepFilm: keepFilm), "settings.json")
     }
 
     // MARK: Profiles

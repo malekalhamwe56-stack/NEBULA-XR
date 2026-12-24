@@ -541,7 +541,12 @@
     playPause: (v) => { if (v.paused) { const p = v.play(); if (p) p.catch(() => {}); } else v.pause(); },
     skip: (v, n) => { v.currentTime = Math.max(0, v.currentTime + n); },
     mute: (v) => { v.muted = !v.muted; },
-    speed: (v, r) => { v.playbackRate = r; }
+    speed: (v, r) => { v.playbackRate = r; },
+    float: (v) => {
+      const now = v.webkitPresentationMode === "picture-in-picture";
+      if (v.webkitSetPresentationMode) v.webkitSetPresentationMode(now ? "inline" : "picture-in-picture");
+      else if (v.requestPictureInPicture) v.requestPictureInPicture().catch(() => {});
+    }
   };
   const run = (name, value) => {
     const target = fillTarget();
@@ -567,6 +572,14 @@
     // The request can arrive after full screen has begun with another video.
     if (nx.state.fill && filled && filled.video !== frame) { unmark(); fill(); update(); }
   });
+  // For the bar on the glasses: is a video the point of this page, and is it running?
+  nx.main = () => {
+    const found = best([...videos(), ...frames()]);
+    if (!found || (!locked() && visible(found.e) < innerWidth * innerHeight * 0.12)) return "";
+    const known = found.e.tagName === "VIDEO" ? !found.e.paused && !found.e.ended : inFrames.get(found.e.contentWindow).playing;
+    return known ? "playing" : "paused";
+  };
+
   const introduce = () => {
     const found = best([...videos(), ...frames()]);
     if (!found) return;

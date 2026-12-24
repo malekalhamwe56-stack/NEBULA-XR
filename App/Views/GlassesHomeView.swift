@@ -1,11 +1,37 @@
 import NebulaCore
 import SwiftUI
 
+private struct SpotMapKey: EnvironmentKey {
+    static let defaultValue: SpotMap? = nil
+}
+
+extension EnvironmentValues {
+    /// The surface that a clickable view belongs to. Nil means the home screen.
+    var spotMap: SpotMap? {
+        get { self[SpotMapKey.self] }
+        set { self[SpotMapKey.self] = newValue }
+    }
+}
+
 /// Makes a view clickable with the glasses' pointer. The action gets how far along the view it was clicked.
-private struct Clickable: ViewModifier {
-    @ObservedObject private var hover = GlassesHome.shared.hover
+struct Clickable: ViewModifier {
+    @Environment(\.spotMap) private var map
+    let fixed: Bool
+    let grows: Bool
+    let radius: CGFloat
+    let action: (CGFloat) -> Void
+
+    func body(content: Content) -> some View {
+        let map = map ?? GlassesHome.shared.map
+        content.modifier(Spot(hover: map.hover, map: map, fixed: fixed, grows: grows, radius: radius, action: action))
+    }
+}
+
+private struct Spot: ViewModifier {
+    @ObservedObject var hover: SpotMap.Hover
     @State private var id = UUID()
     @State private var frame = CGRect.zero
+    let map: SpotMap
     let fixed: Bool
     let grows: Bool
     let radius: CGFloat
@@ -21,25 +47,53 @@ private struct Clickable: ViewModifier {
             .animation(.easeOut(duration: 0.12), value: active)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(fixed ? "screen" : "canvas")) } action: { next in
                 frame = next
-                GlassesHome.shared.place(id, frame: next, fixed: fixed, action: action)
+                map.place(id, frame: next, fixed: fixed, action: action)
             }
             .onAppear {
-                if frame != .zero { GlassesHome.shared.place(id, frame: frame, fixed: fixed, action: action) }
+                if frame != .zero { map.place(id, frame: frame, fixed: fixed, action: action) }
             }
-            .onDisappear { GlassesHome.shared.remove(id) }
+            .onDisappear { map.remove(id) }
     }
 }
 
-private extension View {
+extension View {
     func clickable(fixed: Bool = false, grows: Bool = true, radius: CGFloat = 18,
                    _ action: @escaping () -> Void) -> some View {
         modifier(Clickable(fixed: fixed, grows: grows, radius: radius) { _ in action() })
     }
 
-    func clickableBar(radius: CGFloat, _ action: @escaping (CGFloat) -> Void) -> some View {
-        modifier(Clickable(fixed: false, grows: false, radius: radius, action: action))
+    func clickableBar(fixed: Bool = false, radius: CGFloat, _ action: @escaping (CGFloat) -> Void) -> some View {
+        modifier(Clickable(fixed: fixed, grows: false, radius: radius, action: action))
     }
+}
 
+/// An app's symbol, or the icon or first letter of one that the person added. It fills its frame.
+struct AppIcon: View {
+    let app: WebApp
+    let size: CGFloat
+
+    var body: some View {
+        Group {
+            if app.isOwn {
+                AsyncImage(url: app.icon) { phase in
+                    if let image = phase.image {
+                        image.resizable().aspectRatio(contentMode: .fill)
+                    } else {
+                        Text(verbatim: String(app.name.prefix(1)).uppercased()).font(.system(size: size * 0.45, weight: .bold))
+                    }
+                }
+            } else {
+                Image(systemName: app.symbol).font(.system(size: size * 0.39))
+            }
+        }
+        .foregroundStyle(.white)
+        .frame(width: size, height: size)
+        .background(Color(rgb: app.colour).gradient)
+        .clipShape(RoundedRectangle(cornerRadius: size * 0.29))
+    }
+}
+
+private extension View {
     func panel(_ u: CGFloat) -> some View {
         padding(22 * u)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -62,7 +116,7 @@ struct GlassesHomeView: View {
                 HStack(alignment: .top, spacing: 32 * u) {
                     HomeSettings(u: u).environment(\.layoutDirection, direction).frame(width: 430 * u)
                     HomeCentre(u: u).environment(\.layoutDirection, direction).frame(width: 1400 * u)
-                    HomeApps(u: u).environment(\.layoutDirection, direction).frame(width: 520 * u)
+                    HomeApps(u: u, rows: height > 1150 * u ? 5 : 4).environment(\.layoutDirection, direction).frame(width: 520 * u)
                 }
                 .padding(.horizontal, 60 * u)
                 .padding(.top, 56 * u)
@@ -77,7 +131,7 @@ struct GlassesHomeView: View {
             .clipped()
             .coordinateSpace(.named("screen"))
             .onChange(of: space.size, initial: true) { _, size in
-                GlassesHome.shared.size = size
+                GlassesHome.shared.map.size = size
                 GlassesHome.shared.extra = Self.width * size.width / 1920 - size.width
             }
         }
@@ -104,10 +158,7 @@ private struct HomeDock: View {
             item("house.fill", "Home", 0xB07A2A) { GlassesHome.shared.page = .start }
             item("globe", "Browser", 0x2F7FB8) { GlassesHome.shared.open(nil) }
             item("play.tv.fill", "Cinema", 0x8E1B22) { GlassesHome.shared.page = .cinema }
-            item("magnifyingglass", "Search", 0x4A5260) {
-                GlassesHome.shared.page = .start
-                BrowserModel.shared.typing = true
-            }
+            item("magnifyingglass", "Search", 0x4A5260) { GlassesHome.shared.search() }
             item("macwindow.on.rectangle", "Open pages", 0x167A6B) { GlassesHome.shared.page = .pages }
             item("sparkles", "Claude", 0xB5603F) { GlassesHome.shared.open(URL(string: "https://claude.ai")) }
             item("iphone", "iPhone mirror", 0x4B57B8) { DisplayCoordinator.shared.mirrorPhone = true }
@@ -132,21 +183,40 @@ private struct HomeDock: View {
 
 private struct HomeApps: View {
     @ObservedObject private var browser = BrowserModel.shared
+    @ObservedObject private var shelf = AppShelf.shared
+    @State private var sheet = 0
     let u: CGFloat
+    let rows: Int
 
     var body: some View {
+        // The last place on every sheet is the add button.
+        let perSheet = rows * 4 - 1
+        let sheets = max((shelf.apps.count + perSheet - 1) / perSheet, 1)
+        let now = min(sheet, sheets - 1)
         VStack(alignment: .leading, spacing: 20 * u) {
-            Text("Apps").font(.system(size: 26 * u, weight: .bold))
+            HStack {
+                Text("Apps").font(.system(size: 26 * u, weight: .bold))
+                Spacer()
+                if sheets > 1 {
+                    RoundKey(symbol: "chevron.up", u: u * 0.8) { sheet = max(now - 1, 0) }
+                    RoundKey(symbol: "chevron.down", u: u * 0.8) { sheet = min(now + 1, sheets - 1) }
+                }
+            }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8 * u), count: 4), spacing: 18 * u) {
-                ForEach(WebApp.builtIn) { app in
+                ForEach(shelf.apps.dropFirst(now * perSheet).prefix(perSheet)) { app in
                     VStack(spacing: 8 * u) {
-                        Image(systemName: app.symbol)
-                            .font(.system(size: 32 * u))
-                            .frame(width: 82 * u, height: 82 * u)
-                            .background(Color(rgb: app.colour).gradient, in: RoundedRectangle(cornerRadius: 24 * u))
+                        AppIcon(app: app, size: 82 * u)
                             .clickable(radius: 24 * u) { GlassesHome.shared.open(app.url) }
                         Text(verbatim: app.name).font(.system(size: 18 * u)).lineLimit(1).foregroundStyle(.secondary)
                     }
+                }
+                VStack(spacing: 8 * u) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 34 * u, weight: .semibold)).foregroundStyle(Theme.accent)
+                        .frame(width: 82 * u, height: 82 * u)
+                        .background(Theme.raised, in: RoundedRectangle(cornerRadius: 24 * u))
+                        .clickable(radius: 24 * u) { GlassesHome.shared.beginAdding() }
+                    Text("Add").font(.system(size: 18 * u)).lineLimit(1).foregroundStyle(.secondary)
                 }
             }
             if !browser.state.bookmarks.isEmpty {
@@ -331,7 +401,11 @@ private struct SearchPill: View {
     var body: some View {
         HStack(spacing: 14 * u) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-            if home.query.isEmpty { Text(hint).foregroundStyle(.secondary) } else { Text(verbatim: home.query) }
+            if home.query.isEmpty {
+                Text(home.adding ? "Type the website's address, then press return" : hint).foregroundStyle(.secondary)
+            } else {
+                Text(verbatim: home.query)
+            }
             if browser.typing { Rectangle().fill(Theme.accent).frame(width: 3 * u, height: 28 * u) }
             Spacer(minLength: 0)
         }

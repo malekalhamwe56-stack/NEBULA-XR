@@ -112,6 +112,7 @@ struct PlaybackOptions: View {
     var body: some View {
         Section("Playback") {
             Toggle("Show on glasses", isOn: $display.showVideo)
+            Toggle("Keep the film on the glasses when I leave the app", isOn: $model.keepFilm)
             Picker("3D format", selection: Binding(
                 get: { player.video?.stereo ?? .mono },
                 set: { value in player.changeVideo { $0.stereo = value } })) {

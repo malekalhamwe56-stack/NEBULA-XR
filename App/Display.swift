@@ -194,6 +194,7 @@ final class ExternalViewController: UIViewController {
     private var renderer: VideoRenderer?
     private var metalView: MTKView?
     private var layerView: PlayerLayerUIView?
+    private var barHost: UIHostingController<GlassesBarView>?
     private var homeHost: UIHostingController<GlassesHomeView>?
     private let subtitleLabel: UILabel = {
         let label = UILabel()
@@ -253,6 +254,10 @@ final class ExternalViewController: UIViewController {
             homeHost?.willMove(toParent: nil)
             homeHost?.removeFromParent()
             homeHost = nil
+            barHost?.willMove(toParent: nil)
+            barHost?.removeFromParent()
+            barHost = nil
+            GlassesBar.shared.hide()
             switch next {
             case .home:
                 let host = UIHostingController(rootView: GlassesHomeView())
@@ -286,6 +291,18 @@ final class ExternalViewController: UIViewController {
             }
             if next == .enhanced || next == .system {
                 view.addSubview(subtitleLabel)
+            }
+            if next == .web || next == .enhanced || next == .system {
+                let host = UIHostingController(rootView: GlassesBarView())
+                host.safeAreaRegions = []
+                host.view.backgroundColor = .clear
+                host.view.isUserInteractionEnabled = false
+                addChild(host)
+                view.addSubview(host.view)
+                host.didMove(toParent: self)
+                barHost = host
+                view.addSubview(cursorView)
+                cursorView.alpha = 0
             }
         }
         view.addSubview(rim)
@@ -322,6 +339,12 @@ final class ExternalViewController: UIViewController {
             container.frame = screenArea
             homeHost?.view.frame = container.bounds
             placePointer()
+        }
+        if content == .enhanced { container.frame = screenArea }
+        if let bar = barHost?.view {
+            bar.frame = container.frame
+            view.bringSubviewToFront(bar)
+            view.bringSubviewToFront(cursorView)
         }
         // The fade follows the picture's own border, also when the screen is made smaller.
         rim.frame = content == .web || content == .home || content == .system ? container.frame : screenArea
@@ -390,7 +413,7 @@ final class ExternalViewController: UIViewController {
 
     /// Moves only the pointer, without laying out the pages again. It fades when left alone.
     func placePointer() {
-        guard content == .web || content == .home else { return }
+        guard content != .mirror, content != .pattern else { return }
         let browser = BrowserModel.shared
         let height = max(view.bounds.height / 1080, 0.5) * 24 * browser.pointerSize
         cursorView.show(style: browser.pointerStyle, kind: browser.pointerKind)
