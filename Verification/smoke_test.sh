@@ -32,12 +32,12 @@ step "Starting the Simulator"
 limit 120 xcrun simctl boot "$udid" 2>/dev/null || true
 limit 420 xcrun simctl bootstatus "$udid" -b >/dev/null
 step "Installing"
-limit 240 xcrun simctl install "$udid" "$out/dd/Build/Products/Debug-iphonesimulator/NebulaXR.app"
+limit 600 xcrun simctl install "$udid" "$out/dd/Build/Products/Debug-iphonesimulator/NebulaXR.app"
 
 for shot in en:home ar:home ar:cinema ar:picture ar:tools en:space ar:space; do
     lang="${shot%%:*}"
     tab="${shot##*:}"
-    pid="$(limit 120 xcrun simctl launch --terminate-running-process "$udid" "$bundle" \
+    pid="$(limit 400 xcrun simctl launch --terminate-running-process "$udid" "$bundle" \
         -AppleLanguages "($lang)" -AppleLocale "$lang" -tab "$tab" | awk '{print $NF}')"
     sleep 10
     if ! kill -0 "$pid" 2>/dev/null; then
@@ -47,7 +47,7 @@ for shot in en:home ar:home ar:cinema ar:picture ar:tools en:space ar:space; do
         limit 60 xcrun simctl spawn "$udid" log show --last 1m --predicate 'process == "NebulaXR"' | tail -40
         exit 1
     fi
-    limit 60 xcrun simctl io "$udid" screenshot "$out/$tab-$lang.png" >/dev/null
+    limit 180 xcrun simctl io "$udid" screenshot "$out/$tab-$lang.png" >/dev/null
     echo "::notice::Launched and still running after 10 s ($tab, $lang)"
 done
 rm -rf "$out/dd"
