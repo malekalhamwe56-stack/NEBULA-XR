@@ -17,7 +17,12 @@
     const original = proto && proto[name];
     if (!original) return;
     proto[name] = function () {
-      if (nx.state.external) { post({ kind: message }); return Promise.resolve(); }
+      if (nx.state.external) {
+        // The player the site wanted to enlarge, with its own buttons.
+        if (message === "fill" && this instanceof Element) nx.asked = this;
+        post({ kind: message });
+        return Promise.resolve();
+      }
       return original.apply(this, arguments);
     };
   };
@@ -33,6 +38,21 @@
         return original && original.get ? original.get.call(this) : false;
       } });
     } catch (e) {}
+  };
+  // While a player fills the glasses the site is told it is in full screen, so it lays out its buttons for that.
+  let shown = null;
+  for (const name of ["fullscreenElement", "webkitFullscreenElement", "webkitCurrentFullScreenElement"]) {
+    const original = Object.getOwnPropertyDescriptor(Document.prototype, name);
+    try {
+      Object.defineProperty(Document.prototype, name, { configurable: true, get() {
+        return shown || (original && original.get ? original.get.call(this) : null);
+      } });
+    } catch (e) {}
+  }
+  const tell = (element) => {
+    const target = element && element.isConnected ? element : document;
+    for (const name of ["fullscreenchange", "webkitfullscreenchange"]) target.dispatchEvent(new Event(name, { bubbles: true }));
+    window.dispatchEvent(new Event("resize"));
   };
   supported(Document.prototype, "fullscreenEnabled");
   supported(Document.prototype, "webkitFullscreenEnabled");
@@ -363,18 +383,34 @@
   const css = () => {
     const filter = nx.state.original ? "" : nx.state.css;
     const plain = (v) => filter && !isProtected(v) && !(enhancer && enhancer.video === v);
-    const big = `position: fixed !important; left: 0 !important; top: 0 !important; right: auto !important; bottom: auto !important;
-      width: 100vw !important; height: 100vh !important; max-width: none !important; max-height: none !important;
-      margin: 0 !important; z-index: 2147483647 !important; object-fit: contain !important; background: #000 !important; border: 0 !important;`;
+    // The doubled id outranks the page's own !important rules.
+    const on = "html[data-nx-fill]:not(#nx#nx)";
+    const canvas = "canvas[data-nx-canvas]";
+    // Anything here on an ancestor would trap or cut a full-screen child.
+    const free = `transform: none !important; translate: none !important; rotate: none !important; scale: none !important;
+      filter: none !important; backdrop-filter: none !important; perspective: none !important; contain: none !important;
+      container-type: normal !important; content-visibility: visible !important; will-change: auto !important;
+      clip-path: none !important; mask: none !important; border-radius: 0 !important; opacity: 1 !important;
+      overflow: visible !important; animation: none !important; transition: none !important;`;
+    const whole = `left: var(--nx-x, 0px) !important; top: var(--nx-y, 0px) !important; right: auto !important; bottom: auto !important;
+      width: 100vw !important; height: 100vh !important; min-width: 0 !important; min-height: 0 !important;
+      max-width: none !important; max-height: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important;
+      border-radius: 0 !important; transform: none !important; translate: none !important; clip-path: none !important;`;
     const text = `
-      canvas[data-nx-canvas] { position: absolute; visibility: hidden; pointer-events: none !important; margin: 0 !important;
+      ${canvas} { position: absolute; visibility: hidden; pointer-events: none !important; margin: 0 !important;
         max-width: none !important; max-height: none !important; min-width: 0 !important; min-height: 0 !important; }
-      html[data-nx-fill], html[data-nx-fill] body { background: #000 !important; overflow: hidden !important; }
-      html[data-nx-fill] body * { visibility: hidden !important; }
-      html[data-nx-fill] [data-nx="chain"] { visibility: visible !important; transform: none !important;
-        filter: none !important; contain: none !important; will-change: auto !important; perspective: none !important; }
-      html[data-nx-fill] [data-nx="video"], html[data-nx-fill] [data-nx="video"] + canvas[data-nx-canvas] {
-        visibility: visible !important; ${big} }`;
+      ${on}, ${on} body { background: #000 !important; overflow: hidden !important; }
+      ${on} [data-nx="chain"] { ${free} background: transparent !important; box-shadow: none !important; }
+      ${on} [data-nx="chain"] > :not([data-nx]):not(${canvas}),
+      ${on} [data-nx="chain"] > :not([data-nx]):not(${canvas}) * { visibility: hidden !important; }
+      ${on} [data-nx="chain"]::before, ${on} [data-nx="chain"]::after { display: none !important; }
+      ${on} [data-nx="video"], ${on} [data-nx="video"] + ${canvas} { visibility: visible !important; position: fixed !important;
+        ${whole} z-index: 2147483647 !important; object-fit: contain !important; background: #000 !important; }
+      ${on} [data-nx="player"] { ${free} ${whole} position: fixed !important; z-index: 2147483647 !important;
+        visibility: visible !important; overflow: hidden !important; background: #000 !important; }
+      ${on} [data-nx="inner"] { ${free} }
+      ${on} [data-nx="main"], ${on} [data-nx="main"] + ${canvas} { position: absolute !important; ${whole}
+        visibility: visible !important; object-fit: contain !important; }`;
     if (sheet && document.adoptedStyleSheets) {
       sheet.replaceSync(text);
       if (!document.adoptedStyleSheets.includes(sheet)) document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
@@ -387,22 +423,80 @@
     });
   };
 
-  const unmark = () => document.querySelectorAll("[data-nx]").forEach((e) => e.removeAttribute("data-nx"));
+  const parentOf = (e) => e.parentElement || (e.getRootNode() instanceof ShadowRoot ? e.getRootNode().host : null);
+  const knownPlayers = "#movie_player, .html5-video-player, .video-js, .jwplayer, .plyr, .shaka-video-container, .bmpui-ui-uicontainer, [data-testid=videoPlayer]";
+  // The box that holds a video together with its buttons, or null.
+  const playerOf = (v) => {
+    const fits = (e) => e && e !== v && e !== document.body && e !== document.documentElement && e.contains(v);
+    if (fits(nx.asked)) return nx.asked;
+    const known = v.closest(knownPlayers);
+    if (fits(known)) return known;
+    const box = v.getBoundingClientRect();
+    let best = null;
+    for (let e = parentOf(v); fits(e); e = parentOf(e)) {
+      const r = e.getBoundingClientRect();
+      if (r.width > box.width * 1.1 + 4 || r.height > box.height * 1.25 + 4) break;
+      if (r.width >= box.width * 0.9 && r.height >= box.height * 0.9) best = e;
+    }
+    return best;
+  };
+
+  let filled = null;
+  const unmark = () => {
+    document.querySelectorAll("[data-nx]").forEach((e) => {
+      e.removeAttribute("data-nx");
+      e.style.removeProperty("--nx-x");
+      e.style.removeProperty("--nx-y");
+    });
+    filled = null;
+  };
+  // If something unforeseen still holds the box away from the corner, move it by what is missing.
+  const align = (element, measured) => {
+    const r = measured.getBoundingClientRect();
+    if (Math.abs(r.left) < 1.5 && Math.abs(r.top) < 1.5) return;
+    const read = (name) => parseFloat(element.style.getPropertyValue(name)) || 0;
+    element.style.setProperty("--nx-x", read("--nx-x") - r.left + "px");
+    element.style.setProperty("--nx-y", read("--nx-y") - r.top + "px");
+  };
   const fill = () => {
-    unmark();
     const v = fillTarget();
-    if (!v) return;
-    v.setAttribute("data-nx", "video");
-    for (let e = v.parentElement; e && e !== document.documentElement; e = e.parentElement) e.setAttribute("data-nx", "chain");
+    if (!v) { unmark(); return; }
+    if (!filled || filled.video !== v || !v.isConnected || !v.hasAttribute("data-nx")) {
+      const player = v.tagName === "VIDEO" ? playerOf(v) : null;
+      unmark();
+      filled = { video: v, player };
+      v.setAttribute("data-nx", player ? "main" : "video");
+      let inside = !!player;
+      for (let e = parentOf(v); e && e !== document.documentElement; e = parentOf(e)) {
+        if (e === player) { e.setAttribute("data-nx", "player"); inside = false; }
+        else e.setAttribute("data-nx", inside ? "inner" : "chain");
+      }
+    }
+    if (filled.player) align(filled.player, filled.player);
+    align(v, v);
+    const c = enhancer && enhancer.video === v ? enhancer.canvas : null;
+    if (c) for (const name of ["--nx-x", "--nx-y"]) c.style.setProperty(name, v.style.getPropertyValue(name));
   };
 
   nx.set = (state) => {
+    const was = nx.state.fill && !!filled;
     nx.state = Object.assign({}, none, state);
     if (!document.documentElement || !document.body) return;
-    if (nx.state.fill) { document.documentElement.setAttribute("data-nx-fill", ""); fill(); }
-    else { document.documentElement.removeAttribute("data-nx-fill"); unmark(); }
     css();
+    if (nx.state.fill) {
+      document.documentElement.setAttribute("data-nx-fill", "");
+      fill();
+      if (!was && filled) { shown = filled.player || filled.video; tell(shown); }
+    } else {
+      const old = shown;
+      document.documentElement.removeAttribute("data-nx-fill");
+      unmark();
+      shown = null;
+      nx.asked = null;
+      if (old) tell(old);
+    }
     update();
+    if (nx.state.fill) fill();
   };
 
   // Remote control. Each returns whether this page had a video to act on.
@@ -414,11 +508,8 @@
 
   setInterval(() => {
     if (!document.body) return;
-    if (nx.state.fill) {
-      const tagged = document.querySelector('[data-nx="video"]');
-      if (!tagged || tagged !== fillTarget()) fill();
-    }
     css();
+    if (nx.state.fill) fill();
     update();
   }, 1000);
   for (const name of ["playing", "loadeddata", "seeked", "resize"]) document.addEventListener(name, () => update(), true);
