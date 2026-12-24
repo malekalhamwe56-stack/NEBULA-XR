@@ -130,6 +130,22 @@
         }
       }
     },
+    "3D": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3D"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3D"
+          }
+        }
+      }
+    },
     "3D format": {
       "localizations": {
         "ar": {
@@ -1646,6 +1662,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Double the resolution"
+          }
+        }
+      }
+    },
+    "Down one screen": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شاشة لتحت"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Down one screen"
           }
         }
       }
@@ -3810,6 +3842,22 @@
         }
       }
     },
+    "Next page": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الصفحة التالية"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next page"
+          }
+        }
+      }
+    },
     "Night Cinema": {
       "localizations": {
         "ar": {
@@ -4002,6 +4050,22 @@
         }
       }
     },
+    "Now press the R1 button on the glasses twice for 3D mode": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اضغط زر R1 على النظارة مرتين لتشغيل وضع 3D"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Now press the R1 button on the glasses twice for 3D mode"
+          }
+        }
+      }
+    },
     "OK": {
       "localizations": {
         "ar": {
@@ -4098,18 +4162,18 @@
         }
       }
     },
-    "One finger moves and taps, two fingers scroll. Push the pointer to the top for the controls.": {
+    "One finger moves and taps. Slide on the strip at the right to scroll, or tap its arrows for a whole screen.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "إصبع واحد للتحريك والنقر، وإصبعان للتمرير. ادفع المؤشر إلى أعلى الشاشة لتظهر الأزرار."
+            "value": "إصبع واحد للتحريك والضغط. مرّر على الشريط اليمين للنزول والطلوع، أو اضغط أسهمه لشاشة كاملة."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "One finger moves and taps, two fingers scroll. Push the pointer to the top for the controls."
+            "value": "One finger moves and taps. Slide on the strip at the right to scroll, or tap its arrows for a whole screen."
           }
         }
       }
@@ -4462,6 +4526,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pointer speed"
+          }
+        }
+      }
+    },
+    "Press the R1 button on the glasses twice to go back to 2D": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اضغط زر R1 على النظارة مرتين للرجوع إلى 2D"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press the R1 button on the glasses twice to go back to 2D"
+          }
+        }
+      }
+    },
+    "Previous page": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الصفحة السابقة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous page"
           }
         }
       }
@@ -6914,6 +7010,22 @@
         }
       }
     },
+    "Turn the video into 3D": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحويل الفيديو إلى 3D"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn the video into 3D"
+          }
+        }
+      }
+    },
     "Turns on enhancement, the auto director, ambient glow and subtitles in one step.": {
       "localizations": {
         "ar": {
@@ -6958,6 +7070,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Under the stars"
+          }
+        }
+      }
+    },
+    "Up one screen": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شاشة لفوق"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up one screen"
           }
         }
       }
