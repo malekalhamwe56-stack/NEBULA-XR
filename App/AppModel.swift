@@ -79,6 +79,8 @@ final class AppModel: ObservableObject {
         var measured: Bool?
         /// The inner part and the edge have been set apart once.
         var zones: Bool?
+        /// Every side has been turned the other way once.
+        var turned: Bool?
         var keepFilm: Bool?
     }
 
@@ -211,7 +213,8 @@ final class AppModel: ObservableObject {
         _adjustments = Published(initialValue: saved.defaults)
         _screen = Published(initialValue: saved.screen)
         _correction = Published(initialValue: saved.measured != true ? .beast
-            : saved.zones == true ? saved.correction : saved.correction.setApart)
+            : saved.turned == true ? saved.correction
+            : (saved.zones == true ? saved.correction : saved.correction.setApart).reversed)
         _correctPages = Published(initialValue: saved.correctPages ?? true)
         _profiles = Published(initialValue: saved.profiles)
         _enhancementOn = Published(initialValue: saved.enhancementOn)
@@ -317,7 +320,7 @@ final class AppModel: ObservableObject {
                            grade: grade, lutName: lutName, lutAmount: lutAmount, space: space,
                            sound: sound, spatialAudio: spatialAudio, hud: hud,
                            breakReminders: breakReminders, convert3D: convert3D,
-                           superResolution: superResolution, detail: detail, lens: lens, correctPages: correctPages, measured: true, zones: true, keepFilm: keepFilm), "settings.json")
+                           superResolution: superResolution, detail: detail, lens: lens, correctPages: correctPages, measured: true, zones: true, turned: true, keepFilm: keepFilm), "settings.json")
     }
 
     // MARK: Profiles
@@ -541,12 +544,12 @@ final class AppModel: ObservableObject {
 }
 
 extension ChannelCorrection {
-    /// Measured by eye on a VITURE Beast: blue outwards and a fainter red inwards at the sides and the
-    /// bottom, and nothing at the top.
+    /// Judged by eye on a VITURE Beast: blue goes outwards and red, less, inwards at the sides and the
+    /// bottom, and nothing moves at the top. The other way round was tried first and looked wrong.
     static let beast: ChannelCorrection = {
         var value = ChannelCorrection()
         value.sides = ChannelCorrection.sides(blueInner: -1, blueEdge: -2, redInner: 1, redEdge: 0.4, lessAtTop: 1)
-        return value
+        return value.reversed
     }()
 
     /// As seen on the glasses: with one strength everywhere, blue went too far in on the inner part, and red

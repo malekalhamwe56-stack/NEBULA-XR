@@ -37,6 +37,8 @@ AR = {
     "Open pages": "الصفحات المفتوحة",
     "Home": "الرئيسية",
     "3D": "3D",
+    "Reverse this side": "عكس اتجاه هذه الجهة",
+    "Reverse all four sides": "عكس اتجاه الجهات الأربع",
     "Plus moves the colour outwards and minus inwards.": "+ يحرّك اللون لبرا و − لجوا.",
     "Even change from the edge to the middle": "تدرّج متساوٍ من الطرف للنص",
     "Effect at the edge": "التأثير عند الطرف",

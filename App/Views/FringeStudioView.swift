@@ -51,6 +51,7 @@ struct FringeStudioView: View {
                 Button("Copy to all sides") {
                     for other in ChannelCorrection.Side.allCases { model.correction[other] = model.correction[side] }
                 }
+                Button("Reverse this side") { model.correction[side] = model.correction[side].scaled(-1) }
                 Button("Set this side to zero", role: .destructive) { model.correction[side] = FringeSide() }
             }
             Section {
@@ -96,6 +97,7 @@ struct FringeStudioView: View {
                 Toggle("Show without correction", isOn: $model.fringePaused)
             }
             Section {
+                Button("Reverse all four sides") { model.correction = model.correction.reversed }
                 Button("Back to how it was when I came in") { if let before { model.correction = before } }
                     .disabled(before == nil || before == model.correction)
                 Button("Use the values measured on The Beast") { model.correction = .beast }

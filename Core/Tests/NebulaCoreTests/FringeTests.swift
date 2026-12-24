@@ -65,6 +65,23 @@ final class FringeTests: XCTestCase {
         XCTAssertEqual(fringe.spread(x: 0.01, y: 0).blue, 0.824, accuracy: 0.001)
     }
 
+    func testReversedGoesTheOtherWayEverywhere() {
+        var fringe = ChannelCorrection()
+        for side in ChannelCorrection.Side.allCases {
+            fringe[side] = FringeSide(blueInner: -1, blueEdge: -2, redInner: 0.5, redEdge: 0.4, middle: 0.4)
+        }
+        for even in [true, false] {
+            fringe.even = even
+            for (x, y) in [(0.9, 0.1), (-0.9, 0.2), (0.1, 0.6), (0, -0.6), (0.4, 0)] as [(Float, Float)] {
+                let one = fringe.spread(x: x, y: y), other = fringe.reversed.spread(x: x, y: y)
+                XCTAssertEqual(one.red, -other.red, accuracy: 0.0001)
+                XCTAssertEqual(one.blue, -other.blue, accuracy: 0.0001)
+                XCTAssertNotEqual(one.blue, 0)
+            }
+        }
+        XCTAssertEqual(fringe.reversed.reversed, fringe)
+    }
+
     func testBrightColoursGetMore() {
         var fringe = ChannelCorrection()
         XCTAssertEqual(fringe.share(brightness: 0), 0)

@@ -5666,6 +5666,38 @@
         }
       }
     },
+    "Reverse all four sides": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عكس اتجاه الجهات الأربع"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reverse all four sides"
+          }
+        }
+      }
+    },
+    "Reverse this side": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عكس اتجاه هذه الجهة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reverse this side"
+          }
+        }
+      }
+    },
     "Room": {
       "localizations": {
         "ar": {

@@ -90,6 +90,13 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
     /// The amount in the middle, compared with the one at the edge.
     private var middleShare: Float { even ? atMiddle / max(atEdge, 0.01) : 0 }
 
+    /// Every side the other way: what went outwards goes inwards by the same amount.
+    public var reversed: ChannelCorrection {
+        var value = self
+        value.sides = sides.map { $0.scaled(-1) }
+        return value
+    }
+
     public subscript(side: Side) -> FringeSide {
         get { sides[side.rawValue] }
         set { sides[side.rawValue] = newValue }
