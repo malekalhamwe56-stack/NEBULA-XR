@@ -6,7 +6,7 @@
   const none = { external: false, fill: false, css: "", look: "", upscale: false, maxEdge: 1920,
     sharpness: 0, denoise: 0, deblock: 0, clarity: 0, vignette: 0, grain: 0, halation: 0,
     compare: 0, divider: 0.5, original: false,
-    lensEdge: 0, lensStart: 0.55, lensRed: 0, lensBlue: 0, lensSpan: 1, lensX: 0, lensY: 0,
+    lensEdge: 0, lensStart: 0.55, lensRed: 0, lensBlue: 0, lensTop: 0, lensSpan: 1, lensX: 0, lensY: 0,
     stereo: 0, stereoSize: 1, screenW: 1920, screenH: 1200 };
   // Two pictures side by side, one per eye, for glasses in 3D mode.
   const in3D = () => nx.state.stereo > 0 && nx.state.fill && nx.state.external;
@@ -118,6 +118,10 @@
   const head = `#version 300 es
     precision highp float; precision highp sampler3D; in vec2 uv; out vec4 o;
     uniform sampler2D src; uniform vec2 size;
+    uniform float lensTop;
+    // The same as nx_fringe in ColorMath.h.
+    vec2 fringe(vec2 q) { float w = 1.0 + (smoothstep(-0.6, 0.0, q.y) - 1.0) * lensTop;
+      return vec2(q.x, q.y + 0.25 * lensTop) * w; }
     float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }`;
 
   // Noise reduction and compression repair, at the video's own resolution.
@@ -203,13 +207,13 @@
       vec2 far = vec2(0.012, 0.012 * size.x / size.y);
       if (clarity != 0.0) c = clamp(c + (luma(c) - luma(ring(p, far))) * 0.8 * clarity, 0.0, 1.0);
       if (lensRed != 0.0 || lensBlue != 0.0) {
-        vec2 shift = q * 2.0 / (lensWidth * lensBox); vec3 here = at(p);
+        vec2 shift = fringe(q) * 2.0 / (lensWidth * lensBox); vec3 here = at(p);
         c.r = clamp(c.r + at(p - shift * lensRed).r - here.r, 0.0, 1.0);
         c.b = clamp(c.b + at(p - shift * lensBlue).b - here.b, 0.0, 1.0); }
       if (hasLook) c = texture(look, c * (16.0 / 17.0) + 0.5 / 17.0).rgb;
       // Past the picture's border there is no light of that colour.
-      if (lensRed != 0.0 && outside(p - q * 2.0 * lensRed / (lensWidth * lensBox))) c.r = 0.0;
-      if (lensBlue != 0.0 && outside(p - q * 2.0 * lensBlue / (lensWidth * lensBox))) c.b = 0.0;
+      if (lensRed != 0.0 && outside(p - fringe(q) * 2.0 * lensRed / (lensWidth * lensBox))) c.r = 0.0;
+      if (lensBlue != 0.0 && outside(p - fringe(q) * 2.0 * lensBlue / (lensWidth * lensBox))) c.b = 0.0;
       if (halation > 0.0) c += vec3(0.9, 0.35, 0.15) * max(luma(ring(p, far)) - 0.6, 0.0) * halation;
       if (vignette > 0.0) { vec2 v = p - 0.5; c *= 1.0 - 0.8 * vignette * smoothstep(0.15, 0.5, dot(v, v)); }
       if (grain > 0.0) { vec2 q = floor(p * size) + floor(time * 24.0) * vec2(17.0, 29.0);
@@ -241,7 +245,7 @@
       p.x = clamp(p.x + move.x, 0.0, 1.0);
       vec3 c = at(p);
       if (lensRed != 0.0 || lensBlue != 0.0) {
-        vec2 shift = q / box / lensWidth;
+        vec2 shift = fringe(q) / box / lensWidth;
         c.r = at(p - shift * lensRed).r; c.b = at(p - shift * lensBlue).b; }
       o = vec4(c, 1.0); }`;
 
@@ -407,11 +411,14 @@
       gl.bindTexture(gl.TEXTURE_3D, this.table);
       // The picture's size on the glasses, in half screen widths, and the glasses' width in pixels.
       const contain = Math.min(box.width / w, box.height / h), unit = 2 * s.lensSpan / Math.max(window.innerWidth, 1);
-      const lens = s.fill && s.external && !two;
+      const lens = s.external && !two;
+      // A video inside a page is only a part of the glasses, so its own place counts.
+      const midX = box.left + box.width / 2 - window.innerWidth / 2, midY = box.top + box.height / 2 - window.innerHeight / 2;
       this.pass(2, current, two ? this.targets[2] : null, outW, outH, {
-        lensBox: [w * contain * unit, h * contain * unit], lensCentre: [s.lensX, s.lensY],
+        lensBox: [w * contain * unit, h * contain * unit], lensTop: s.lensTop,
+        lensCentre: [s.lensX + (s.fill ? 0 : midX * unit), s.lensY + (s.fill ? 0 : midY * unit)],
         lensWidth: window.innerWidth * (window.devicePixelRatio || 1) / Math.max(s.lensSpan, 0.1), lensStart: s.lensStart,
-        lensEdge: lens ? s.lensEdge : 0, lensRed: lens ? s.lensRed : 0, lensBlue: lens ? s.lensBlue : 0, size: [outW, outH], plain: 1, look: 2, hasLook: s.look ? 1 : 0, scale,
+        lensEdge: lens && s.fill ? s.lensEdge : 0, lensRed: lens ? s.lensRed : 0, lensBlue: lens ? s.lensBlue : 0, size: [outW, outH], plain: 1, look: 2, hasLook: s.look ? 1 : 0, scale,
         sharpness: s.sharpness, clarity: s.clarity, vignette: s.vignette, grain: s.grain, halation: s.halation,
         time: (performance.now() / 1000) % 600, compare: s.original ? 3 : s.compare, divider: s.divider });
       if (two) {
@@ -419,7 +426,7 @@
         gl.bindTexture(gl.TEXTURE_2D, this.depth);
         this.pass(3, this.targets[2].texture, null, canW, canH, { depth: 1, hasDepth: this.hasDepth ? 1 : 0,
           stereo: s.stereo, eyeAspect: eyeW / s.screenH, content: w / h, room: s.stereoSize,
-          lensEdge: s.lensEdge, lensStart: s.lensStart, lensRed: s.lensRed, lensBlue: s.lensBlue, lensWidth: eyeW });
+          lensTop: s.lensTop, lensEdge: s.lensEdge, lensStart: s.lensStart, lensRed: s.lensRed, lensBlue: s.lensBlue, lensWidth: eyeW });
         this.askDepth();
       }
       this.canvas.style.visibility = "visible";
@@ -462,7 +469,7 @@
     const s = nx.state;
     return s.upscale || s.look || s.sharpness > 0 || s.denoise > 0 || s.deblock > 0 || s.clarity !== 0 ||
       s.vignette > 0 || s.grain > 0 || s.halation > 0 || in3D() ||
-      (s.fill && s.external && (s.lensEdge !== 0 || s.lensRed !== 0 || s.lensBlue !== 0));
+      (s.external && ((s.fill && s.lensEdge !== 0) || s.lensRed !== 0 || s.lensBlue !== 0));
   };
 
   const update = () => {
@@ -651,6 +658,24 @@
     return known ? "playing" : "paused";
   };
 
+  // The app corrects the page around a video; the video corrects itself, so the app must know where it is.
+  let lastPlace = "", watching = false;
+  const place = () => {
+    if (window !== window.top) return false;
+    const found = nx.state.external && !nx.state.fill && document.body ? best([...videos(), ...frames()]) : null;
+    const big = found && visible(found.e) > innerWidth * innerHeight * 0.06;
+    const r = big ? found.e.getBoundingClientRect() : null;
+    const text = r ? [r.left / innerWidth, r.top / innerHeight, r.width / innerWidth, r.height / innerHeight].map((n) => n.toFixed(4)).join() : "";
+    if (text !== lastPlace) { lastPlace = text; post({ kind: "place", at: text }); }
+    return !!r;
+  };
+  const watch = () => {
+    if (watching) return;
+    watching = true;
+    const step = () => { if (place()) requestAnimationFrame(step); else watching = false; };
+    requestAnimationFrame(step);
+  };
+
   const introduce = () => {
     const found = best([...videos(), ...frames()]);
     if (!found) return;
@@ -661,6 +686,7 @@
   setInterval(() => {
     if (!document.body) return;
     introduce();
+    watch();
     css();
     if (nx.state.fill) fill();
     update();

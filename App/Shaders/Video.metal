@@ -85,6 +85,7 @@ fragment float4 nx_fragment(NXVertexOut in [[stage_in]],
 
     float2 fromCentre = NX_F2((pixel.x - p.lensCenterX) / p.lensHalfWidth,
                               (pixel.y - p.lensCenterY) / p.lensHalfWidth);
+    fromCentre = nx_fringe(fromCentre, p.fringeTop);
     float2 redShift = NX_F2(p.redX, p.redY) + fromCentre * p.redRadial;
     float2 blueShift = NX_F2(p.blueX, p.blueY) + fromCentre * p.blueRadial;
     bool shifted = !original && (p.redX != 0.0f || p.redY != 0.0f || p.blueX != 0.0f

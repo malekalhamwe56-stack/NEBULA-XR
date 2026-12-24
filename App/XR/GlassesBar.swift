@@ -145,7 +145,7 @@ final class GlassesBar: ObservableObject {
     }
 
     var isOverBar: Bool {
-        let point = BrowserModel.shared.cursor
+        let point = DisplayCoordinator.shared.aim(BrowserModel.shared.cursor)
         return onTop(point) || onDock(point)
     }
 

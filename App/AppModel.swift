@@ -74,6 +74,9 @@ final class AppModel: ObservableObject {
         var superResolution: Bool?
         var detail: Float?
         var lens: LensFit?
+        var correctPages: Bool?
+        /// The colour correction measured with the glasses has been put in once.
+        var measured: Bool?
         var keepFilm: Bool?
     }
 
@@ -121,7 +124,19 @@ final class AppModel: ObservableObject {
             DisplayCoordinator.shared.relayout()
         }
     }
-    @Published var correction = ChannelCorrection() { didSet { scheduleSave() } }
+    @Published var correction = ChannelCorrection.beast {
+        didSet {
+            scheduleSave()
+            DisplayCoordinator.shared.relayout()
+        }
+    }
+    /// Lens correction and picture settings over whole web pages and the home screen.
+    @Published var correctPages = true {
+        didSet {
+            scheduleSave()
+            DisplayCoordinator.shared.relayout()
+        }
+    }
     /// Straightens and softens what the lenses do near their rim.
     @Published var lens = LensFit() {
         didSet {
@@ -185,7 +200,8 @@ final class AppModel: ObservableObject {
         defaults = saved.defaults
         _adjustments = Published(initialValue: saved.defaults)
         _screen = Published(initialValue: saved.screen)
-        _correction = Published(initialValue: saved.correction)
+        _correction = Published(initialValue: saved.measured == true ? saved.correction : .beast)
+        _correctPages = Published(initialValue: saved.correctPages ?? true)
         _profiles = Published(initialValue: saved.profiles)
         _enhancementOn = Published(initialValue: saved.enhancementOn)
         if let value = saved.grade, value.isValid { _grade = Published(initialValue: value) }
@@ -290,7 +306,7 @@ final class AppModel: ObservableObject {
                            grade: grade, lutName: lutName, lutAmount: lutAmount, space: space,
                            sound: sound, spatialAudio: spatialAudio, hud: hud,
                            breakReminders: breakReminders, convert3D: convert3D,
-                           superResolution: superResolution, detail: detail, lens: lens, keepFilm: keepFilm), "settings.json")
+                           superResolution: superResolution, detail: detail, lens: lens, correctPages: correctPages, measured: true, keepFilm: keepFilm), "settings.json")
     }
 
     // MARK: Profiles
@@ -388,6 +404,7 @@ final class AppModel: ObservableObject {
     /// pictures. Drawing blue a little further in brings it back, and a thin fade hides what is left.
     func removeBlueEdge(_ level: Float) {
         correction.blueRadial = level
+        correction.redRadial = -level / 2   // the red line is the fainter one
         if level != 0, lens.fade == 0 { lens.fade = 0.012 }
     }
 
@@ -395,9 +412,38 @@ final class AppModel: ObservableObject {
         if text != upscaled { upscaled = text }
     }
 
-    func shaderParams() -> NXParams {
+    /// The colours of pages follow the picture settings only when those are meant for the web too.
+    private var pagesHaveLook: Bool { enhancementOn && BrowserModel.shared.lookOnWeb }
+
+    /// Whether pages and the home screen need any work at all.
+    var pagesNeedWork: Bool {
+        guard correctPages else { return false }
+        if lens.edge != 0 || !correction.isOff { return true }
+        return pagesHaveLook && (table.texture != nil || adjustments != ColorAdjustments())
+    }
+
+    /// Settings for pages: everything for the lens and the colours, without what only repairs video.
+    func pageParams() -> NXParams {
+        var p = shaderParams(plain: pagesHaveLook ? adjustments : ColorAdjustments())
+        if !pagesHaveLook { p.useLUT = 0 }
+        p.sharpness = min(p.sharpness, 0.4)
+        p.denoise = 0
+        p.deblock = 0
+        p.faceDetail = 0
+        p.grain = 0
+        p.halation = 0
+        p.shiftX = 0
+        p.shiftY = 0
+        p.zoom = 0
+        p.curvature = 0
+        p.ambient = 0
+        p.compareMode = 0
+        return p
+    }
+
+    func shaderParams(plain: ColorAdjustments? = nil) -> NXParams {
         let directed = SceneDirector.apply(SceneAnalyzer.shared.offsets, to: adjustments)
-        let values = enhancementOn ? tier.apply(to: picture(directed)) : ColorAdjustments()
+        let values = plain ?? (enhancementOn ? tier.apply(to: picture(directed)) : ColorAdjustments())
         var p = NXParams()
         p.exposure = values.exposure
         p.brightness = values.brightness
@@ -431,6 +477,7 @@ final class AppModel: ObservableObject {
         }
         p.curvature = Float(screen.curvature)
         p.ambient = Float(screen.ambient)
+        p.fringeTop = correction.top
         p.lensEdge = lens.edge
         p.lensStart = lens.start
         p.redX = correction.redX
@@ -447,4 +494,16 @@ final class AppModel: ObservableObject {
         p.divider = Float(divider)
         return p
     }
+}
+
+extension ChannelCorrection {
+    /// Measured by eye on a VITURE Beast: blue outwards and a fainter red inwards at the sides and the
+    /// bottom, and nothing at the top.
+    static let beast: ChannelCorrection = {
+        var value = ChannelCorrection()
+        value.blueRadial = -2
+        value.redRadial = 1
+        value.top = 1
+        return value
+    }()
 }

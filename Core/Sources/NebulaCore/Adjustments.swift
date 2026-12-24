@@ -184,6 +184,44 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
     public var blueY: Float = 0
     public var redRadial: Float = 0
     public var blueRadial: Float = 0
+    /// 0 treats all sides alike. 1 is for lenses that show nothing at the top and more towards the sides and bottom.
+    public var top: Float = 0
 
     public init() {}
+
+    private enum CodingKeys: String, CodingKey { case redX, redY, blueX, blueY, redRadial, blueRadial, top }
+
+    /// Settings saved by earlier versions do not have every value.
+    public init(from decoder: Decoder) throws {
+        let saved = try decoder.container(keyedBy: CodingKeys.self)
+        redX = try saved.decodeIfPresent(Float.self, forKey: .redX) ?? 0
+        redY = try saved.decodeIfPresent(Float.self, forKey: .redY) ?? 0
+        blueX = try saved.decodeIfPresent(Float.self, forKey: .blueX) ?? 0
+        blueY = try saved.decodeIfPresent(Float.self, forKey: .blueY) ?? 0
+        redRadial = try saved.decodeIfPresent(Float.self, forKey: .redRadial) ?? 0
+        blueRadial = try saved.decodeIfPresent(Float.self, forKey: .blueRadial) ?? 0
+        top = try saved.decodeIfPresent(Float.self, forKey: .top) ?? 0
+    }
+
+    /// Which way, and how much, the lens spreads colours at a place on the glasses, in half screen widths from
+    /// the middle with y downwards. Same formula as nx_fringe in ColorMath.h and fringe in page.js.
+    public func direction(x: Float, y: Float) -> (x: Float, y: Float) {
+        let t = min(max((y + 0.6) / 0.6, 0), 1)
+        let weight = 1 + (t * t * (3 - 2 * t) - 1) * top
+        return (x * weight, (y + 0.25 * top) * weight)
+    }
+
+    public func red(x: Float, y: Float) -> (x: Float, y: Float) {
+        let way = direction(x: x, y: y)
+        return (redX + way.x * redRadial, redY + way.y * redRadial)
+    }
+
+    public func blue(x: Float, y: Float) -> (x: Float, y: Float) {
+        let way = direction(x: x, y: y)
+        return (blueX + way.x * blueRadial, blueY + way.y * blueRadial)
+    }
+
+    public var isOff: Bool {
+        redX == 0 && redY == 0 && blueX == 0 && blueY == 0 && redRadial == 0 && blueRadial == 0
+    }
 }

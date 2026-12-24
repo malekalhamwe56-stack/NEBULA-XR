@@ -402,6 +402,11 @@ int main() {
         p.blueRadial = -3;
         Image less = render(white, p, 128, 72);
         expect(less.at(127, 36).b == 0 && less.at(127, 36).g > 0.9f && less.at(64, 36).b > 0.9f, "blue ends inside the border");
+        p.fringeTop = 1;
+        p.lensHalfWidth = 64;
+        Image uneven = render(white, p, 128, 72);
+        expect(uneven.at(127, 0).b > 0.9f && uneven.at(64, 0).b > 0.9f && uneven.at(127, 36).b == 0 && uneven.at(64, 71).b == 0,
+               "no fringe correction at the top, full at the sides and bottom");
         expect(bent.at(127, 0).r == 0, "corners outside the picture are black");
     }
     std::printf("%d of %d shader checks passed\n", checks - failures, checks);

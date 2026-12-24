@@ -27,6 +27,19 @@ struct BlueEdgePicker: View {
     }
 }
 
+struct PageCorrectionToggle: View {
+    @ObservedObject private var model = AppModel.shared
+    @ObservedObject private var display = DisplayCoordinator.shared
+
+    var body: some View {
+        Toggle("Correct web pages and the home screen too", isOn: $model.correctPages)
+        if display.pagesRefused {
+            Text("Whole pages could not be corrected smoothly on this iPhone, so they are shown as they are.")
+                .font(.footnote).foregroundStyle(.secondary)
+        }
+    }
+}
+
 struct LensPresetPicker: View {
     @ObservedObject private var model = AppModel.shared
 
@@ -67,24 +80,28 @@ struct LensFitView: View {
                 Text("First move the glasses on your nose until the edges are as sharp as they get. Then change the settings until the grid lines look straight.")
             }
             Section {
+                PageCorrectionToggle()
+            }
+            Section {
                 LensPresetPicker()
                 slider("Correction strength", $model.lens.edge, LensFit.edgeRange, percent(model.lens.edge))
                 slider("Starts at", $model.lens.start, LensFit.startRange, percent(model.lens.start))
             } header: {
                 Text("Straighten the edges")
             } footer: {
-                Text("The middle stays as it is. This works in the cinema and for web videos in full screen (F). iOS does not let apps bend whole web pages or protected videos.")
+                Text("The middle stays as it is. This works in the cinema, on web pages, on the home screen and for full-screen web videos (F). Protected videos stay as they are.")
             }
             Section {
                 BlueEdgePicker()
                 slider("Red at edges", $model.correction.redRadial, ChannelCorrection.range,
                        String(format: "%.1f px", model.correction.redRadial))
+                slider("Less at the top", $model.correction.top, 0...1, percent(model.correction.top))
                 slider("Blue at edges", $model.correction.blueRadial, ChannelCorrection.range,
                        String(format: "%.1f px", model.correction.blueRadial))
             } header: {
                 Text("Colour fringes at the edges")
             } footer: {
-                Text("If the blue line gets wider, move the blue slider the other way. Web pages get only the thin soft edge.")
+                Text("Put the pointer at the edge of the glasses and change the sliders until its colours come together. If a line gets wider, move that slider the other way.")
             }
             Section {
                 slider("Soft edges", $model.lens.fade, 0...0.2, percent(model.lens.fade))
@@ -101,6 +118,7 @@ struct LensFitView: View {
                 model.correction.redRadial = 0
                 model.correction.blueRadial = 0
             }
+            Button("Use the values measured on The Beast") { model.correction = .beast }
         }
         .nebulaList()
         .navigationTitle("Lens edges")

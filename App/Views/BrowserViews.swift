@@ -639,6 +639,7 @@ private struct BrowserQuickSettings: View {
                 Toggle("Block ads and trackers", isOn: $browser.blockAds)
             }
             Section {
+                PageCorrectionToggle()
                 LensPresetPicker()
                 BlueEdgePicker()
                 NavigationLink { LensFitView() } label: { Label("Adjust the lens edges", systemImage: "eyeglasses") }

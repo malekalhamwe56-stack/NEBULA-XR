@@ -155,6 +155,14 @@ static inline float nx_lens_scale(float radius, float edge, float start) {
     return 1.0f + edge * t * t;
 }
 
+// Which way and how much the lens spreads colours, from a place in half screen widths. With top 1 there is
+// nothing at the upper border and it grows towards the sides and the bottom.
+static inline float2 nx_fringe(float2 q, float top) {
+    float t = clamp((q.y + 0.6f) / 0.6f, 0.0f, 1.0f);
+    float weight = 1.0f + (t * t * (3.0f - 2.0f * t) - 1.0f) * top;
+    return NX_F2(q.x * weight, (q.y + 0.25f * top) * weight);
+}
+
 // Calibration patterns, drawn in exact display pixels around the lens centre.
 static inline float3 nx_pattern(float2 pixel, NXParams p) {
     float u = clamp((pixel.x - p.lensCenterX) / (p.lensHalfWidth * 2.0f) + 0.5f, 0.0f, 0.999f);

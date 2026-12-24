@@ -215,12 +215,13 @@ final class BrowserModel: NSObject, ObservableObject {
     private var pageState: WebScript.State {
         let model = AppModel.shared
         var state = WebScript.State(external: onGlasses, fill: videoFill)
-        if onGlasses && videoFill {
-            state.lensEdge = model.lens.edge
+        if onGlasses {
+            state.lensEdge = videoFill ? model.lens.edge : 0
+            state.lensTop = model.correction.top
             state.lensStart = model.lens.start
             state.lensRed = model.correction.redRadial
             state.lensBlue = model.correction.blueRadial
-            if model.glassesStereoOutput, let screen = DisplayCoordinator.shared.info {
+            if videoFill, model.glassesStereoOutput, let screen = DisplayCoordinator.shared.info {
                 state.stereo = max(model.convert3D, 0.01)
                 state.stereoSize = model.screen.size
                 state.screenW = screen.width
@@ -334,6 +335,11 @@ final class BrowserModel: NSObject, ObservableObject {
                 let script = "window.__nx && window.__nx.depth('\(map.values.base64EncodedString())', \(map.width), \(map.height)); true"
                 web.evaluateJavaScript(script, in: frame, in: .page, completionHandler: nil)
             }
+        case "place":
+            guard message.frameInfo.isMainFrame, message.webView === views[state.selectedID] else { return }
+            let parts = (body["at"] as? String ?? "").split(separator: ",").compactMap { Double($0) }.filter(\.isFinite)
+            DisplayCoordinator.shared.videoPlace = parts.count == 4
+                ? CGRect(x: parts[0], y: parts[1], width: parts[2], height: parts[3]) : nil
         case "fill": videoFill = true
         case "unfill": videoFill = false
         case "frame":
@@ -394,6 +400,7 @@ final class BrowserModel: NSObject, ObservableObject {
     }
 
     private func changed() {
+        DisplayCoordinator.shared.videoPlace = nil
         videoStatus = VideoStatus()
         refreshNavigation()
         trim()
@@ -549,12 +556,16 @@ final class BrowserModel: NSObject, ObservableObject {
     /// The home screen on the glasses, while it has the pointer and the keyboard.
     private var home: GlassesHome? { DisplayCoordinator.shared.content == .home ? GlassesHome.shared : nil }
 
+    /// What the pointer is on. Straightening the rim moves the page a little under the pointer there.
+    private var aim: CGPoint { DisplayCoordinator.shared.aim(cursor) }
+
     /// The page under the pointer, and the pointer's place inside it.
     private func target() -> (id: UUID, point: CGPoint)? {
         if videoFill { return (state.selectedID, cursor) }
         let areas = state.layout.frames(in: CGRect(x: 0, y: 0, width: 1, height: 1))
-        for (tab, area) in zip(state.paneTabs(), areas) where area.contains(cursor) {
-            return (tab.id, CGPoint(x: (cursor.x - area.minX) / area.width, y: (cursor.y - area.minY) / area.height))
+        let aim = self.aim
+        for (tab, area) in zip(state.paneTabs(), areas) where area.contains(aim) {
+            return (tab.id, CGPoint(x: (aim.x - area.minX) / area.width, y: (aim.y - area.minY) / area.height))
         }
         return nil
     }
@@ -603,10 +614,10 @@ final class BrowserModel: NSObject, ObservableObject {
         let distance = hypot(dx, dy)
         let gain = CGFloat(pointerSpeed) * (0.8 + min(distance / 14, 1.6)) / 1000
         cursor = CGPoint(x: min(max(cursor.x + dx * gain, 0), 0.999), y: min(max(cursor.y + dy * gain * 1.6, 0), 0.999))
-        if let home { pointerKind = home.move(to: cursor) ? .link : .arrow }
+        if let home { pointerKind = home.move(to: aim) ? .link : .arrow }
         DisplayCoordinator.shared.pointerMoved()
         guard home == nil else { return }
-        if GlassesBar.shared.move(to: cursor) {
+        if GlassesBar.shared.move(to: aim) {
             if pointerKind != .arrow { pointerKind = .arrow }
             return
         }
@@ -624,8 +635,9 @@ final class BrowserModel: NSObject, ObservableObject {
     }
 
     func click() {
+        DisplayCoordinator.shared.poke()
         if let home {
-            _ = home.move(to: cursor)
+            _ = home.move(to: aim)
             home.click()
             return
         }
@@ -683,6 +695,7 @@ final class BrowserModel: NSObject, ObservableObject {
 
     /// Scrolls whatever is under the pointer, by points.
     func scroll(dx: CGFloat, dy: CGFloat) {
+        DisplayCoordinator.shared.poke()
         if let home {
             home.scroll(dy)
             return
@@ -700,6 +713,7 @@ final class BrowserModel: NSObject, ObservableObject {
     /// Types into the focused text box. With none focused the key is a shortcut:
     /// F (also the same key on an Arabic keyboard) is full-screen video, the rest go to the page.
     func type(_ text: String) {
+        DisplayCoordinator.shared.poke()
         if let home {
             home.type(text)
             return

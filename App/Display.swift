@@ -1,4 +1,5 @@
 import AVFoundation
+import Combine
 import MetalKit
 import NebulaCore
 import SwiftUI
@@ -73,6 +74,7 @@ final class DisplayCoordinator: ObservableObject {
     /// Changing the glasses between 2D and 3D can look like unplugging them. The page comes back after it.
     private var before: (time: Date, fill: Bool, stereo: Bool)?
 
+    private var settingsWatch: AnyCancellable?
     private weak var scene: UIWindowScene?
     private var window: UIWindow?
     private var controller: ExternalViewController?
@@ -92,6 +94,10 @@ final class DisplayCoordinator: ObservableObject {
         // Compensation would rescale the picture and blur 1:1 pixels.
         scene.screen.overscanCompensation = UIScreen.OverscanCompensation.none
         updateInfo()
+        // A changed colour setting can be the first or the last reason to correct whole pages.
+        settingsWatch = settingsWatch ?? AppModel.shared.objectWillChange
+            .throttle(for: .milliseconds(150), scheduler: RunLoop.main, latest: true)
+            .sink { [weak self] _ in Task { @MainActor in self?.relayout() } }
         let kept = before
         before = nil
         refresh()
@@ -199,6 +205,20 @@ final class DisplayCoordinator: ObservableObject {
 
     func freeze(_ web: UIView) { controller?.freeze(web) }
 
+    /// The page's main video, as part of its page, 0...1.
+    var videoPlace: CGRect? { didSet { if videoPlace != oldValue { controller?.placeHole() } } }
+    /// Set when the correction of whole pages is too slow, or iOS gives no picture of them.
+    @Published private(set) var pagesRefused = false
+
+    func pagesNotCorrected() {
+        pagesRefused = true
+        relayout()
+    }
+
+    func poke() { controller?.poke() }
+
+    func aim(_ point: CGPoint) -> CGPoint { controller?.aim(point) ?? point }
+
     func pointerMoved() { controller?.placePointer() }
 
     func showSubtitle(_ text: String) {
@@ -234,6 +254,49 @@ final class ExternalViewController: UIViewController {
     private var renderer: VideoRenderer?
     private var metalView: MTKView?
     private var layerView: PlayerLayerUIView?
+    /// Holds everything that is shown live. A corrected picture of it may lie on top.
+    private let stage = UIView()
+    private let corrector = SurfaceCorrector()
+
+    func poke() { corrector.poke() }
+
+    private func layoutCorrector() {
+        corrector.view.frame = view.bounds
+        let wanted = AppModel.shared.pagesNeedWork && !corrector.gaveUp && !isStereo
+            && (content == .home || (content == .web && !BrowserModel.shared.videoFill && BrowserModel.shared.touch == nil))
+        guard wanted else {
+            if corrector.isRunning { corrector.stop() }
+            return
+        }
+        corrector.start(stage, web: content == .web ? BrowserModel.shared.current : nil)
+        corrector.poke()
+        placeHole()
+    }
+
+    func placeHole() {
+        guard content == .web, let part = DisplayCoordinator.shared.videoPlace, view.bounds.width > 0,
+              let web = container.subviews.first(where: { $0 === BrowserModel.shared.current }) else {
+            corrector.hole = nil
+            return
+        }
+        let page = web.convert(web.bounds, to: view)
+        let video = CGRect(x: page.minX + part.minX * page.width, y: page.minY + part.minY * page.height,
+                           width: part.width * page.width, height: part.height * page.height).intersection(page)
+        corrector.hole = video.isNull ? nil : CGRect(
+            x: video.minX / view.bounds.width, y: video.minY / view.bounds.height,
+            width: video.width / view.bounds.width, height: video.height / view.bounds.height)
+    }
+
+    /// The place in the live picture that is seen at this place, both as parts of the screen area.
+    func aim(_ point: CGPoint) -> CGPoint {
+        let lens = AppModel.shared.lens, area = container.frame, half = view.bounds.width / 2
+        guard corrector.isRunning, !corrector.view.isHidden, lens.edge != 0, half > 0, area.width > 0 else { return point }
+        let x = area.minX + point.x * area.width - half, y = area.minY + point.y * area.height - view.bounds.midY
+        let scale = CGFloat(lens.scale(at: Float(hypot(x, y) / half)))
+        return CGPoint(x: min(max((half + x * scale - area.minX) / area.width, 0), 0.999),
+                       y: min(max((view.bounds.midY + y * scale - area.minY) / area.height, 0), 0.999))
+    }
+
     private var barHost: UIHostingController<GlassesBarView>?
     // The same things again for the right eye, while the glasses are in 3D mode.
     private var secondBar: UIHostingController<GlassesBarView>?
@@ -280,7 +343,7 @@ final class ExternalViewController: UIViewController {
             host.view.backgroundColor = .clear
             host.view.isUserInteractionEnabled = false
             addChild(host)
-            view.addSubview(host.view)
+            stage.addSubview(host.view)
             host.didMove(toParent: self)
             secondBar = host
         }
@@ -288,7 +351,7 @@ final class ExternalViewController: UIViewController {
         for (eye, bar) in [first, secondBar?.view].enumerated() {
             guard let bar else { continue }
             place(bar, at: CGRect(origin: .zero, size: size), eye: eye)
-            view.bringSubviewToFront(bar)
+            stage.bringSubviewToFront(bar)
         }
         if content == .enhanced {
             secondSubtitle.numberOfLines = 3
@@ -357,6 +420,8 @@ final class ExternalViewController: UIViewController {
         if next != content {
             content = next
             container.subviews.forEach { $0.removeFromSuperview() }
+            stage.subviews.forEach { $0.removeFromSuperview() }
+            corrector.stop()
             view.subviews.forEach { $0.removeFromSuperview() }
             metalView = nil
             renderer = nil
@@ -380,8 +445,7 @@ final class ExternalViewController: UIViewController {
                 container.addSubview(host.view)
                 host.didMove(toParent: self)
                 homeHost = host
-                view.addSubview(container)
-                view.addSubview(cursorView)
+                stage.addSubview(container)
             case .enhanced, .pattern:
                 let renderer = VideoRenderer(role: .glasses)
                 let metal = VideoRenderer.makeView(delegate: renderer)
@@ -393,14 +457,18 @@ final class ExternalViewController: UIViewController {
                 layerView.playerLayer.player = PlayerEngine.shared.player
                 self.layerView = layerView
                 container.addSubview(layerView)
-                view.addSubview(container)
+                stage.addSubview(container)
             case .web:
-                view.addSubview(container)
-                view.addSubview(dimView)
-                view.addSubview(noteLabel)
-                view.addSubview(cursorView)
+                stage.addSubview(container)
+                stage.addSubview(dimView)
+                stage.addSubview(noteLabel)
             case .mirror:
                 break
+            }
+            if next != .mirror, next != .pattern {
+                view.addSubview(stage)
+                view.addSubview(corrector.view)
+                view.addSubview(cursorView)
             }
             if next == .enhanced || next == .system {
                 view.addSubview(subtitleLabel)
@@ -411,7 +479,7 @@ final class ExternalViewController: UIViewController {
                 host.view.backgroundColor = .clear
                 host.view.isUserInteractionEnabled = false
                 addChild(host)
-                view.addSubview(host.view)
+                stage.addSubview(host.view)
                 host.didMove(toParent: self)
                 barHost = host
                 view.addSubview(cursorView)
@@ -428,6 +496,7 @@ final class ExternalViewController: UIViewController {
         let surface = view.bounds.size
         guard surface.width > 0, surface.height > 0 else { return }
         [subtitleLabel, cursorView].forEach { $0.transform = .identity }
+        stage.frame = view.bounds
         barHost?.view.transform = .identity
 
         if let metalView, let screen = view.window?.windowScene?.screen {
@@ -458,7 +527,7 @@ final class ExternalViewController: UIViewController {
         if content == .enhanced { container.frame = screenArea }
         if let bar = barHost?.view {
             bar.frame = container.frame
-            view.bringSubviewToFront(bar)
+            stage.bringSubviewToFront(bar)
             view.bringSubviewToFront(cursorView)
         }
         // The fade follows the picture's own border, also when the screen is made smaller.
@@ -467,6 +536,7 @@ final class ExternalViewController: UIViewController {
         view.bringSubviewToFront(rim)
         rim.alpha = isStereo ? 0 : 1
         layoutStereo()
+        layoutCorrector()
     }
 
     private func layoutSystemVideo(_ surface: CGSize) {
@@ -524,7 +594,7 @@ final class ExternalViewController: UIViewController {
         let noteHeight = min(fit.height + surface.height * 0.03, surface.height * 0.4)
         noteLabel.frame = CGRect(x: surface.width * 0.18, y: surface.height * 0.96 - noteHeight,
                                  width: surface.width * 0.64, height: noteHeight)
-        view.bringSubviewToFront(noteLabel)
+        stage.bringSubviewToFront(noteLabel)
         placePointer()
     }
 
@@ -537,6 +607,7 @@ final class ExternalViewController: UIViewController {
         if isStereo {
             let size = eyeSize
             let point = CGPoint(x: browser.cursor.x * size.width, y: browser.cursor.y * size.height)
+            [cursorView, secondCursor].forEach { $0.spread(red: .zero, blue: .zero) }
             secondCursor.show(style: browser.pointerStyle, kind: browser.pointerKind)
             for (eye, cursor) in [cursorView, secondCursor].enumerated() {
                 if cursor.superview !== view { view.addSubview(cursor) }
@@ -550,6 +621,12 @@ final class ExternalViewController: UIViewController {
         cursorView.transform = .identity
         let point = CGPoint(x: container.frame.minX + browser.cursor.x * container.frame.width,
                             y: container.frame.minY + browser.cursor.y * container.frame.height)
+        let half = max(view.bounds.width / 2, 1), fix = AppModel.shared.correction
+        let x = Float((point.x - half) / half), y = Float((point.y - view.bounds.midY) / half)
+        let red = fix.red(x: x, y: y), blue = fix.blue(x: x, y: y)
+        let point1 = 1 / max(view.window?.screen.nativeScale ?? 1, 1)   // settings are in display pixels
+        cursorView.spread(red: CGPoint(x: CGFloat(red.x) * point1, y: CGFloat(red.y) * point1),
+                          blue: CGPoint(x: CGFloat(blue.x) * point1, y: CGFloat(blue.y) * point1))
         cursorView.frame = cursorView.frame(at: point, height: height)
         view.bringSubviewToFront(cursorView)
         fadePointer()
@@ -642,7 +719,41 @@ final class PointerView: UIView {
         return CGRect(x: point.x - height * 0.06, y: point.y - height * 0.06, width: height * 0.8, height: height)
     }
 
+    private var red = CGPoint.zero
+    private var blue = CGPoint.zero
+
+    /// Draws red and blue a little beside the rest, so the lens brings them together again.
+    func spread(red: CGPoint, blue: CGPoint) {
+        func far(_ a: CGPoint, _ b: CGPoint) -> Bool { hypot(a.x - b.x, a.y - b.y) > 0.15 }
+        guard far(red, self.red) || far(blue, self.blue) else { return }
+        self.red = red
+        self.blue = blue
+        setNeedsDisplay()
+    }
+
     override func draw(_ rect: CGRect) {
+        guard red != .zero || blue != .zero else {
+            drawShape()
+            return
+        }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = contentScaleFactor
+        let renderer = UIGraphicsImageRenderer(size: bounds.size, format: format)
+        let shape = renderer.image { _ in drawShape() }
+        for (tint, move) in [(UIColor(red: 1, green: 0, blue: 0, alpha: 1), red),
+                             (UIColor(red: 0, green: 1, blue: 0, alpha: 1), .zero),
+                             (UIColor(red: 0, green: 0, blue: 1, alpha: 1), blue)] {
+            let part = renderer.image { _ in
+                shape.draw(at: .zero)
+                tint.setFill()
+                UIRectFillUsingBlendMode(bounds, .multiply)
+                shape.draw(at: .zero, blendMode: .destinationIn, alpha: 1)
+            }
+            part.draw(at: move, blendMode: .plusLighter, alpha: 1)
+        }
+    }
+
+    private func drawShape() {
         let accent = UIColor(Theme.accent)
         let w = bounds.width, h = bounds.height
         if kind == .text {
