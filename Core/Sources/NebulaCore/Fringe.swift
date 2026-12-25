@@ -92,7 +92,12 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
     /// The brightness, 0...1, from which a colour is bright.
     public var brightFrom: Float = 0.6
 
-    /// Squares on top of the triangles, five in a row and four rows, from the top left.
+    /// Four quarters of the screen: top left, top right, bottom left, bottom right.
+    public var quarters = [Quarter](repeating: Quarter(), count: 4)
+    /// How softly a quarter goes over into the ones beside it. 0 keeps each to itself.
+    public var quarterBlend: Float = 0
+
+    /// Squares on top of the quarters, five in a row and four rows, from the top left.
     public static let columns = 5
     public static let rows = 4
     public var cells = [FringeCell](repeating: FringeCell(), count: columns * rows)
@@ -126,23 +131,47 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
     /// The amount in the middle, compared with the one at the edge.
     private var middleShare: Float { even ? atMiddle / max(atEdge, 0.01) : 0 }
 
-    /// Blue and red along the line from the middle, the same towards every side: nothing in the middle and all
-    /// of it at the edge. Above 0 is outwards. They are added to the squares.
-    public var radialBlue: Float {
-        get { sides[0].blueEdge }
-        set { setRadial(blue: newValue, red: radialRed) }
-    }
-    public var radialRed: Float {
-        get { sides[0].redEdge }
-        set { setRadial(blue: radialBlue, red: newValue) }
+    /// Blue and red along the line from the middle, for each quarter of the screen: nothing in the middle and
+    /// all of it at the edge. Above 0 is outwards. They are added to the squares.
+    public struct Quarter: Codable, Equatable, Sendable {
+        public var blue: Float = 0
+        public var red: Float = 0
+        public var green: Float = 0
+
+        public init(blue: Float = 0, red: Float = 0, green: Float = 0) {
+            self.blue = blue
+            self.red = red
+            self.green = green
+        }
     }
 
-    private mutating func setRadial(blue: Float, red: Float) {
-        sides = [FringeSide](repeating: FringeSide(blueInner: blue / 2, blueEdge: blue, redInner: red / 2, redEdge: red),
-                             count: 4)
-        even = true
-        atEdge = 1
-        atMiddle = 0
+    /// The first one for all four quarters.
+    public var radialBlue: Float {
+        get { quarters[0].blue }
+        set { for index in quarters.indices { quarters[index].blue = newValue } }
+    }
+    public var radialRed: Float {
+        get { quarters[0].red }
+        set { for index in quarters.indices { quarters[index].red = newValue } }
+    }
+
+    /// The way outwards at a place, and how many pixels the quarters move red and blue along it.
+    /// Same formula as nx_radial in ColorMath.h and radial in page.js.
+    public func radial(x: Float, y: Float) -> (x: Float, y: Float, red: Float, blue: Float, green: Float) {
+        let away = (x * x + y * y).squareRoot()
+        guard away > 0.0001 else { return (0, 0, 0, 0, 0) }
+        let far = min(max(abs(x), abs(y) / Self.height), 1)
+        func side(_ value: Float) -> Float {
+            guard quarterBlend > 0.001 else { return value >= 0 ? 1 : 0 }
+            let t = min(max((value / quarterBlend + 1) / 2, 0), 1)
+            return t * t * (3 - 2 * t)
+        }
+        let right = side(x), below = side(y / Self.height)
+        func mixed(_ value: (Quarter) -> Float) -> Float {
+            ((value(quarters[0]) * (1 - right) + value(quarters[1]) * right) * (1 - below)
+                + (value(quarters[2]) * (1 - right) + value(quarters[3]) * right) * below) * far
+        }
+        return (x / away, y / away, mixed(\.red), mixed(\.blue), mixed(\.green))
     }
 
     /// Without values that are no numbers, which cannot be saved.
@@ -164,6 +193,8 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
         value.quiet = fine(quiet, 0.15)
         value.offsetX = 0
         value.offsetY = 0
+        value.quarterBlend = fine(quarterBlend)
+        value.quarters = quarters.map { Quarter(blue: fine($0.blue), red: fine($0.red), green: fine($0.green)) }
         value.cells = cells.map {
             FringeCell(blueX: fine($0.blueX), blueY: fine($0.blueY), redX: fine($0.redX), redY: fine($0.redY))
         }
@@ -205,7 +236,7 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
         set { sides[side.rawValue] = newValue }
     }
 
-    private enum CodingKeys: String, CodingKey { case redX, redY, blueX, blueY, sides, blend, centreX, centreY, even, atEdge, atMiddle, onDark, brightFrom, cells, cellBlend, quiet }
+    private enum CodingKeys: String, CodingKey { case redX, redY, blueX, blueY, sides, blend, centreX, centreY, even, atEdge, atMiddle, onDark, brightFrom, cells, cellBlend, quiet, quarters, quarterBlend }
     private enum OldKeys: String, CodingKey { case redRadial, blueRadial, redInner, blueInner, top }
 
     public init(from decoder: Decoder) throws {
@@ -227,7 +258,15 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
         if let all = try saved.decodeIfPresent([FringeCell].self, forKey: .cells), all.count == Self.columns * Self.rows {
             cells = all
         }
+        quarterBlend = try saved.decodeIfPresent(Float.self, forKey: .quarterBlend) ?? 0
+        let kept = try saved.decodeIfPresent([Quarter].self, forKey: .quarters)
+        if let kept, kept.count == 4 { quarters = kept }
         if let four = try saved.decodeIfPresent([FringeSide].self, forKey: .sides), four.count == 4 {
+            // Before there were quarters, one radial value stood in all four sides.
+            if kept == nil, let one = four.first, !one.isOff, four.allSatisfy({ $0 == one }) {
+                quarters = [Quarter](repeating: Quarter(blue: one.blueEdge, red: one.redEdge), count: 4)
+                return
+            }
             sides = four
             return
         }
@@ -252,14 +291,13 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
                 side(0.31 + lower, height + lower), side(0.5, 1)]
     }
 
-    /// Everything the shaders need: five numbers for each side, then the blend, the centre, the share in the
-    /// middle, the share on dark colours, the brightness that counts as bright, the middle of the lens, and the
-    /// softness, the quiet part and the use of the squares.
+    /// Everything the shaders need: blue, red and green of each quarter, their softness, the share on dark colours, the
+    /// brightness that counts as bright, the middle of the lens, and the softness, quiet part and use of the squares.
     public var numbers: [Float] {
-        drawn.flatMap(\.numbers) + [blend, centreX, centreY, middleShare, onDark, max(brightFrom, 0.05),
-                                       offsetX, offsetY, cellBlend, max(quiet, 0.001), hasCells ? 1 : 0]
+        quarters.flatMap { [$0.blue, $0.red, $0.green] } + [quarterBlend, onDark, max(brightFrom, 0.05), offsetX, offsetY,
+                                                 cellBlend, max(quiet, 0.001), hasCells ? 1 : 0]
     }
-    public static let numberCount = 31
+    public static let numberCount = 20
 
     public var hasCells: Bool { !cells.allSatisfy(\.isOff) }
     /// Four numbers for each square: blue right and down, red right and down.
@@ -288,7 +326,7 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
     }
 
     /// The way outwards at a place, and how many pixels red and blue move along it. The place is in half screen
-    /// widths from the middle, y downwards. Same formula as nx_spread in ColorMath.h and spread in page.js.
+    /// widths from the middle, y downwards. Only for the triangles of earlier versions, before they become squares.
     public func spread(x: Float, y: Float) -> (x: Float, y: Float, red: Float, blue: Float) {
         let dx = x - offsetX - centreX, dy = y - offsetY - centreY
         let along = [-dy / (Self.height + centreY), dx / (1 - centreX), dy / (Self.height - centreY), -dx / (1 + centreX)]
@@ -312,16 +350,27 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
     public func red(x: Float, y: Float) -> (x: Float, y: Float) {
         let way = spread(x: x, y: y)
         let more = squares(x: x - offsetX, y: y - offsetY)
-        return (redX + way.x * way.red + more.redX, redY + way.y * way.red + more.redY)
+        let round = radial(x: x - offsetX, y: y - offsetY)
+        return (redX + way.x * way.red + round.x * round.red + more.redX,
+                redY + way.y * way.red + round.y * round.red + more.redY)
     }
 
     public func blue(x: Float, y: Float) -> (x: Float, y: Float) {
         let way = spread(x: x, y: y)
         let more = squares(x: x - offsetX, y: y - offsetY)
-        return (blueX + way.x * way.blue + more.blueX, blueY + way.y * way.blue + more.blueY)
+        let round = radial(x: x - offsetX, y: y - offsetY)
+        return (blueX + way.x * way.blue + round.x * round.blue + more.blueX,
+                blueY + way.y * way.blue + round.y * round.blue + more.blueY)
+    }
+
+    /// Green only moves with the quarters.
+    public func green(x: Float, y: Float) -> (x: Float, y: Float) {
+        let round = radial(x: x - offsetX, y: y - offsetY)
+        return (round.x * round.green, round.y * round.green)
     }
 
     public var isOff: Bool {
         redX == 0 && redY == 0 && blueX == 0 && blueY == 0 && drawn.allSatisfy(\.isOff) && !hasCells
+            && quarters.allSatisfy { $0 == Quarter() }
     }
 }

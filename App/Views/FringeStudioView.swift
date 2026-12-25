@@ -9,6 +9,8 @@ struct FringeStudioView: View {
     @State private var cell = 9
     @State private var edgeMissed = false
     @State private var measuring = false
+    @State private var radial = false
+    @State private var quarter = 0
     @State private var pasted: Bool?
     @State private var asking = false
     @State private var hasCopy = AppModel.shared.hasCorrectionCopy
@@ -28,8 +30,7 @@ struct FringeStudioView: View {
             }
             trialSection
             savedSection
-            radialSection
-            squareSections
+            if radial { radialSections } else { squareSections }
             reportSection
             lensSection
             Section {
@@ -60,8 +61,19 @@ struct FringeStudioView: View {
         .nebulaList()
         .safeAreaInset(edge: .top, spacing: 0) {
             VStack(spacing: 8) {
-                SquarePicker(cell: $cell).frame(maxHeight: 170)
-                squareTitle(cell).font(.headline).foregroundStyle(Theme.accent)
+                Picker("Shape", selection: $radial) {
+                    Text("20 squares").tag(false)
+                    Text("Radial, 4 quarters").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal)
+                if radial {
+                    QuarterPicker(quarter: $quarter).frame(maxHeight: 150)
+                    quarterTitle(quarter).font(.headline).foregroundStyle(Theme.accent)
+                } else {
+                    SquarePicker(cell: $cell).frame(maxHeight: 150)
+                    squareTitle(cell).font(.headline).foregroundStyle(Theme.accent)
+                }
             }
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity)
@@ -84,17 +96,21 @@ struct FringeStudioView: View {
             showGuide()
         }
         .onChange(of: cell) { showGuide() }
+        .onChange(of: quarter) { showGuide() }
+        .onChange(of: radial) { showGuide() }
         .onChange(of: guide) { showGuide() }
         .onChange(of: model.trialOn) { showGuide() }
         .onDisappear {
             model.guideCell = nil
+            model.guideQuarter = nil
             model.fringePaused = false
             model.testPattern = 0
         }
     }
 
     private func showGuide() {
-        model.guideCell = guide ? cell : nil
+        model.guideCell = guide && !radial ? cell : nil
+        model.guideQuarter = guide && radial ? quarter : nil
     }
 
     private var square: Binding<FringeCell> {
@@ -192,14 +208,30 @@ struct FringeStudioView: View {
         }
     }
 
-    private var radialSection: some View {
+    @ViewBuilder private var radialSections: some View {
         Section {
-            FineSlider(title: "Radial blue", value: $model.correction.radialBlue, tint: .blue, text: pixels)
-            FineSlider(title: "Radial red", value: $model.correction.radialRed, tint: .red, text: pixels)
+            FineSlider(title: "Radial blue", value: $model.correction.quarters[quarter].blue, tint: .blue, text: pixels)
+            FineSlider(title: "Radial red", value: $model.correction.quarters[quarter].red, tint: .red, text: pixels)
+            FineSlider(title: "Radial green", value: $model.correction.quarters[quarter].green, tint: .green, text: pixels)
         } header: {
-            Text("Whole screen")
+            quarterTitle(quarter)
         } footer: {
-            Text("Zero in the middle and stronger towards every edge. Plus moves the colour outwards and minus inwards. This is added to the squares.")
+            Text("Zero in the middle of the screen and stronger towards the edges of this quarter. Plus moves the colour outwards and minus inwards. This is added to the squares.")
+        }
+        Section {
+            Button("Copy to all four quarters") {
+                let one = model.correction.quarters[quarter]
+                model.correction.quarters = model.correction.quarters.map { _ in one }
+            }
+            Button("Set this quarter to zero", role: .destructive) {
+                model.correction.quarters[quarter] = ChannelCorrection.Quarter()
+            }
+        }
+        Section {
+            FineSlider(title: "Softness between the quarters", value: $model.correction.quarterBlend, range: 0...1,
+                       step: 0.01, tint: Theme.accent, text: percent)
+        } footer: {
+            Text("At 0% no quarter touches another. If you see a line where two quarters meet, raise it a little.")
         }
     }
 
@@ -285,6 +317,56 @@ struct FringeStudioView: View {
         } footer: {
             Text("Where the middle of the lens is, there is no effect. When the glasses hold the screen still in the room and you turn your head to the edge, the effect there goes away and moves with the lens. If the screen moves with your head, leave it in the middle.")
         }
+    }
+}
+
+private func quarterTitle(_ index: Int) -> Text {
+    switch index {
+    case 0: Text("Quarter 1: top left")
+    case 1: Text("Quarter 2: top right")
+    case 2: Text("Quarter 3: bottom left")
+    default: Text("Quarter 4: bottom right")
+    }
+}
+
+/// The screen of the glasses in four quarters. The one being set is lit; others that do something have a dot.
+private struct QuarterPicker: View {
+    @ObservedObject private var model = AppModel.shared
+    @Binding var quarter: Int
+
+    var body: some View {
+        VStack(spacing: 2) {
+            ForEach(0..<2, id: \.self) { row in
+                HStack(spacing: 2) {
+                    ForEach(0..<2, id: \.self) { column in one(row * 2 + column) }
+                }
+            }
+        }
+        .aspectRatio(1.6, contentMode: .fit)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .environment(\.layoutDirection, .leftToRight)
+    }
+
+    private func one(_ index: Int) -> some View {
+        let lit = index == quarter
+        return Text(verbatim: "\(index + 1)")
+            .font(.title2.weight(.bold))
+            .foregroundStyle(lit ? Color.black : .white)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(lit ? Theme.accent : Theme.raised)
+            .overlay(alignment: .topTrailing) {
+                if model.correction.quarters[index] != ChannelCorrection.Quarter() {
+                    Circle().fill(lit ? Color.black : Theme.accent).frame(width: 7, height: 7).padding(7)
+                }
+            }
+            .contentShape(Rectangle())
+            .onTapGesture {
+                quarter = index
+                UISelectionFeedbackGenerator().selectionChanged()
+            }
+            .accessibilityElement()
+            .accessibilityLabel(quarterTitle(index))
+            .accessibilityAddTraits(lit ? [.isButton, .isSelected] : .isButton)
     }
 }
 

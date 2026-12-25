@@ -64,6 +64,7 @@ struct LensMeterView: View {
             before = before ?? model.correction
             UIApplication.shared.isIdleTimerDisabled = true
             model.guideCell = nil
+            model.guideQuarter = nil
             model.trialOn = false   // the squares are what gets measured and set
             start(checking: false)
             await meter.open()

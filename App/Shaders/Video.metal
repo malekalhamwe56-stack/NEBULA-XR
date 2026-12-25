@@ -56,15 +56,21 @@ static float2 nx_lens_move(float2 pixel, NXParams p) {
     return away * (nx_lens_scale(length(away) / p.lensHalfWidth, p.lensEdge, p.lensStart) - 1.0f);
 }
 
-// Where red and blue go at this place on the glasses, in display pixels. False when nothing moves.
-static bool nx_moves(float2 pixel, NXParams p, constant float4 *cells, thread float2 &red, thread float2 &blue) {
-    bool spreads = nx_has_spread(p), squares = p.hasCells > 0.5f;
-    if (!spreads && !squares && p.redX == 0.0f && p.redY == 0.0f && p.blueX == 0.0f && p.blueY == 0.0f) { return false; }
+// Where the three colours go at this place on the glasses, in display pixels. False when nothing moves.
+struct NXMoves { float2 red; float2 green; float2 blue; };
+
+static bool nx_moves(float2 pixel, NXParams p, constant float4 *cells, thread NXMoves &to) {
+    bool round = nx_has_radial(p), squares = p.hasCells > 0.5f;
+    if (!round && !squares && p.redX == 0.0f && p.redY == 0.0f && p.blueX == 0.0f && p.blueY == 0.0f) { return false; }
     float2 fromCentre = NX_F2((pixel.x - p.lensCenterX) / p.lensHalfWidth, (pixel.y - p.lensCenterY) / p.lensHalfWidth);
-    float4 way = spreads ? nx_spread(fromCentre, p) : NX_F4(0.0f, 0.0f, 0.0f, 0.0f);
+    float x = fromCentre.x - p.lensAtX, y = fromCentre.y - p.lensAtY;
+    float away = max(sqrt(x * x + y * y), 0.0001f);
+    float2 out = NX_F2(x / away, y / away);
+    float3 far = round ? nx_radial(fromCentre, p) : NX_F3(0.0f, 0.0f, 0.0f);
     float4 more = squares ? nx_cells(fromCentre, cells, p) : NX_F4(0.0f, 0.0f, 0.0f, 0.0f);
-    red = NX_F2(p.redX + way.x * way.z + more.z, p.redY + way.y * way.z + more.w);
-    blue = NX_F2(p.blueX + way.x * way.w + more.x, p.blueY + way.y * way.w + more.y);
+    to.red = NX_F2(p.redX + out.x * far.x + more.z, p.redY + out.y * far.x + more.w);
+    to.green = NX_F2(out.x * far.y, out.y * far.y);
+    to.blue = NX_F2(p.blueX + out.x * far.z + more.x, p.blueY + out.y * far.z + more.y);
     return true;
 }
 
@@ -87,17 +93,19 @@ fragment float4 nx_overlay(NXVertexOut in [[stage_in]],
         uv += NX_F2(moved.x / p.viewportWidth, moved.y / p.viewportHeight);
     }
     float4 c = nx_read_clear(source, uv);
-    float2 redShift = NX_F2(0.0f, 0.0f), blueShift = NX_F2(0.0f, 0.0f);
-    if (nx_moves(pixel, p, cells, redShift, blueShift)) {
+    NXMoves to = {NX_F2(0.0f, 0.0f), NX_F2(0.0f, 0.0f), NX_F2(0.0f, 0.0f)};
+    if (nx_moves(pixel, p, cells, to)) {
         float2 perPixel = NX_F2(1.0f / p.viewportWidth, 1.0f / p.viewportHeight);
-        float4 red = nx_read_clear(source, uv - redShift * perPixel);
-        float4 blue = nx_read_clear(source, uv - blueShift * perPixel);
+        float4 red = nx_read_clear(source, uv - to.red * perPixel);
+        float4 blue = nx_read_clear(source, uv - to.blue * perPixel);
+        float4 green = nx_read_clear(source, uv - to.green * perPixel);
         float most = max(max(nx_luma(NX_F3(c.x, c.y, c.z)), nx_luma(NX_F3(red.x, red.y, red.z))),
                          nx_luma(NX_F3(blue.x, blue.y, blue.z)));
-        float share = nx_bright(most, p);
+        float share = nx_bright(max(most, nx_luma(NX_F3(green.x, green.y, green.z))), p);
         c.x += (red.x - c.x) * share;
+        c.y += (green.y - c.y) * share;
         c.z += (blue.z - c.z) * share;
-        c.w = max(c.w, max(c.x, c.z));   // colours never go beyond their cover
+        c.w = max(c.w, max(c.y, max(c.x, c.z)));   // colours never go beyond their cover
     }
     return c;
 }
@@ -130,18 +138,20 @@ fragment float4 nx_fragment(NXVertexOut in [[stage_in]],
     }
     bool original = mode == 3 || (mode == 1 && uv.x < p.divider) || (mode == 2 && uv.y < p.divider);
 
-    float2 redShift = NX_F2(0.0f, 0.0f), blueShift = NX_F2(0.0f, 0.0f);
-    bool shifted = !original && nx_moves(pixel, p, cells, redShift, blueShift);
+    NXMoves to = {NX_F2(0.0f, 0.0f), NX_F2(0.0f, 0.0f), NX_F2(0.0f, 0.0f)};
+    bool shifted = !original && nx_moves(pixel, p, cells, to);
 
     if (p.pattern > 0.5f) {
         float3 c = nx_pattern(pixel, p);
         if (original) { return nx_opaque(c); }
         c = nx_grade(c, p);
         if (shifted) {
-            float3 red = nx_pattern(pixel - redShift, p), blue = nx_pattern(pixel - blueShift, p);
+            float3 red = nx_pattern(pixel - to.red, p), blue = nx_pattern(pixel - to.blue, p);
+            float3 green = nx_pattern(pixel - to.green, p);
             float most = max(max(nx_luma(nx_pattern(pixel, p)), max(nx_luma(red), nx_luma(blue))),
-                             max(nx_luma(nx_pattern(pixel + redShift, p)), nx_luma(nx_pattern(pixel + blueShift, p))));
-            float share = nx_bright(most, p);
+                             max(nx_luma(nx_pattern(pixel + to.red, p)), nx_luma(nx_pattern(pixel + to.blue, p))));
+            float share = nx_bright(max(most, nx_luma(green)), p);
+            c.g += (nx_grade(green, p).g - c.g) * share;
             c.r += (nx_grade(red, p).r - c.r) * share;
             c.b += (nx_grade(blue, p).b - c.b) * share;
         }
@@ -200,13 +210,22 @@ fragment float4 nx_fragment(NXVertexOut in [[stage_in]],
 
     if (shifted) {
         float2 perPixel = NX_F2(1.0f / p.viewportWidth, 1.0f / p.viewportHeight);
-        float3 red = nx_read(source, nx_source_uv(uv - redShift * perPixel, p));
-        float3 blue = nx_read(source, nx_source_uv(uv - blueShift * perPixel, p));
+        float3 red = nx_read(source, nx_source_uv(uv - to.red * perPixel, p));
+        float3 blue = nx_read(source, nx_source_uv(uv - to.blue * perPixel, p));
+        bool greens = nx_has_green(p);
+        float3 green = greens ? nx_read(source, nx_source_uv(uv - to.green * perPixel, p)) : NX_F3(0.0f, 0.0f, 0.0f);
         // The brightest thing within reach counts, so that the dark side of a bright edge is corrected as well.
         float most = max(max(nx_luma(nx_read(source, base)), max(nx_luma(red), nx_luma(blue))),
-                         max(nx_luma(nx_read(source, nx_source_uv(uv + redShift * perPixel, p))),
-                             nx_luma(nx_read(source, nx_source_uv(uv + blueShift * perPixel, p)))));
-        float share = nx_bright(most, p);
+                         max(nx_luma(nx_read(source, nx_source_uv(uv + to.red * perPixel, p))),
+                             nx_luma(nx_read(source, nx_source_uv(uv + to.blue * perPixel, p)))));
+        float share = nx_bright(max(most, nx_luma(green)), p);
+        if (greens) {
+            green = nx_grade(green, p);
+            if (p.useLUT > 0.5f) { green = nx_lookup(table, green, p.lutSize); }
+            float2 at = uv - to.green * perPixel;
+            bool off = at.x < 0.0f || at.x > 1.0f || at.y < 0.0f || at.y > 1.0f;
+            c.g += ((off ? 0.0f : green.g) - c.g) * share;
+        }
         red = nx_grade(red, p);
         blue = nx_grade(blue, p);
         if (p.useLUT > 0.5f) {
@@ -214,8 +233,8 @@ fragment float4 nx_fragment(NXVertexOut in [[stage_in]],
             blue = nx_lookup(table, blue, p.lutSize);
         }
         // Past the picture's border there is no light of that colour.
-        float2 redAt = uv - redShift * perPixel;
-        float2 blueAt = uv - blueShift * perPixel;
+        float2 redAt = uv - to.red * perPixel;
+        float2 blueAt = uv - to.blue * perPixel;
         bool redOff = redAt.x < 0.0f || redAt.x > 1.0f || redAt.y < 0.0f || redAt.y > 1.0f;
         bool blueOff = blueAt.x < 0.0f || blueAt.x > 1.0f || blueAt.y < 0.0f || blueAt.y > 1.0f;
         c.r += ((redOff ? 0.0f : red.r) - c.r) * share;
@@ -321,14 +340,16 @@ fragment float4 nx_theatre(NXVertexOut in [[stage_in]],
     float2 perPixel = NX_F2(1.0f / p.viewportWidth, 1.0f / p.viewportHeight);
     float2 uv = in.uv + moved * perPixel;
     float4 c = nx_space_at(uv, source, table, p, s);
-    float2 redShift = NX_F2(0.0f, 0.0f), blueShift = NX_F2(0.0f, 0.0f);
-    if (nx_moves(pixel, p, cells, redShift, blueShift)) {
-        float4 red = nx_space_at(uv - redShift * perPixel, source, table, p, s);
-        float4 blue = nx_space_at(uv - blueShift * perPixel, source, table, p, s);
+    NXMoves to = {NX_F2(0.0f, 0.0f), NX_F2(0.0f, 0.0f), NX_F2(0.0f, 0.0f)};
+    if (nx_moves(pixel, p, cells, to)) {
+        float4 red = nx_space_at(uv - to.red * perPixel, source, table, p, s);
+        float4 blue = nx_space_at(uv - to.blue * perPixel, source, table, p, s);
+        float4 green = nx_has_green(p) ? nx_space_at(uv - to.green * perPixel, source, table, p, s) : c;
         float most = max(max(nx_luma(NX_F3(c.x, c.y, c.z)), nx_luma(NX_F3(red.x, red.y, red.z))),
                          nx_luma(NX_F3(blue.x, blue.y, blue.z)));
-        float share = nx_bright(most, p);
+        float share = nx_bright(max(most, nx_luma(NX_F3(green.x, green.y, green.z))), p);
         c.x += (red.x - c.x) * share;
+        c.y += (green.y - c.y) * share;
         c.z += (blue.z - c.z) * share;
     }
     return c;

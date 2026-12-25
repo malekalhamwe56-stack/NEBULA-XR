@@ -615,8 +615,12 @@ final class ExternalViewController: UIViewController {
         guide.transform = .identity
         guide.frame = view.bounds
         moveGuide()
-        guide.isHidden = isStereo || AppModel.shared.guideCell == nil
-        guide.show(cell: AppModel.shared.guideCell)
+        guide.isHidden = isStereo || (AppModel.shared.guideCell == nil && AppModel.shared.guideQuarter == nil)
+        if let quarter = AppModel.shared.guideQuarter {
+            guide.show(quarter, columns: 2, rows: 2)
+        } else {
+            guide.show(AppModel.shared.guideCell, columns: ChannelCorrection.columns, rows: ChannelCorrection.rows)
+        }
         view.bringSubviewToFront(guide)
         rim.alpha = isStereo ? 0 : 1
         layoutStereo()
@@ -709,7 +713,7 @@ final class ExternalViewController: UIViewController {
             let size = eyeSize
             let point = CGPoint(x: browser.cursor.x * size.width, y: browser.cursor.y * size.height)
             let way = moves(x: Float(browser.cursor.x * 2 - 1), y: Float((browser.cursor.y * 2 - 1) * size.height / size.width))
-            [cursorView, secondCursor].forEach { $0.spread(red: way.red, blue: way.blue) }
+            [cursorView, secondCursor].forEach { $0.spread(red: way.red, green: way.green, blue: way.blue) }
             secondCursor.show(style: browser.pointerStyle, kind: browser.pointerKind)
             for (eye, cursor) in [cursorView, secondCursor].enumerated() {
                 if cursor.superview !== view { view.addSubview(cursor) }
@@ -730,29 +734,30 @@ final class ExternalViewController: UIViewController {
     }
 
     /// Where red and blue go at a place on the glasses, in points.
-    private func moves(x: Float, y: Float) -> (red: CGPoint, blue: CGPoint) {
-        let fix = AppModel.shared.fringe, red = fix.red(x: x, y: y), blue = fix.blue(x: x, y: y)
+    private func moves(x: Float, y: Float) -> (red: CGPoint, green: CGPoint, blue: CGPoint) {
+        let fix = AppModel.shared.fringe, red = fix.red(x: x, y: y), blue = fix.blue(x: x, y: y), green = fix.green(x: x, y: y)
         let pixel = 1 / max(view.window?.screen.nativeScale ?? 1, 1)   // settings are in display pixels
         return (CGPoint(x: CGFloat(red.x) * pixel, y: CGFloat(red.y) * pixel),
+                CGPoint(x: CGFloat(green.x) * pixel, y: CGFloat(green.y) * pixel),
                 CGPoint(x: CGFloat(blue.x) * pixel, y: CGFloat(blue.y) * pixel))
     }
 
-    private func moves(at point: CGPoint) -> (red: CGPoint, blue: CGPoint) {
+    private func moves(at point: CGPoint) -> (red: CGPoint, green: CGPoint, blue: CGPoint) {
         let half = max(view.bounds.width / 2, 1)
         return moves(x: Float((point.x - half) / half), y: Float((point.y - view.bounds.midY) / half))
     }
 
     private func colourPointer(at point: CGPoint) {
         let way = moves(at: point)
-        cursorView.spread(red: way.red, blue: way.blue)
+        cursorView.spread(red: way.red, green: way.green, blue: way.blue)
     }
 
     /// Subtitles and short notes are drawn by the app itself, so they are corrected while they are drawn.
     private func colourLabels() {
         let low = isStereo ? moves(x: 0, y: 0.45) : moves(at: CGPoint(x: subtitleLabel.frame.midX, y: subtitleLabel.frame.midY))
-        [subtitleLabel, secondSubtitle].forEach { $0.spread(red: low.red, blue: low.blue) }
+        [subtitleLabel, secondSubtitle].forEach { $0.spread(red: low.red, green: low.green, blue: low.blue) }
         let top = moves(at: CGPoint(x: statusLabel.frame.midX, y: statusLabel.frame.midY))
-        statusLabel.spread(red: top.red, blue: top.blue)
+        statusLabel.spread(red: top.red, green: top.green, blue: top.blue)
     }
 
     /// The middle of the lens has moved over the picture.
@@ -868,18 +873,20 @@ final class PointerView: UIView {
     }
 
     private var red = CGPoint.zero
+    private var green = CGPoint.zero
     private var blue = CGPoint.zero
 
     /// Draws red and blue a little beside the rest, so the lens brings them together again.
-    func spread(red: CGPoint, blue: CGPoint) {
-        guard FringeDrawing.differ(red, self.red) || FringeDrawing.differ(blue, self.blue) else { return }
+    func spread(red: CGPoint, green: CGPoint, blue: CGPoint) {
+        guard FringeDrawing.differ(red, self.red) || FringeDrawing.differ(green, self.green) || FringeDrawing.differ(blue, self.blue) else { return }
         self.red = red
+        self.green = green
         self.blue = blue
         setNeedsDisplay()
     }
 
     override func draw(_ rect: CGRect) {
-        FringeDrawing.draw(in: bounds, scale: contentScaleFactor, red: red, blue: blue) { drawShape() }
+        FringeDrawing.draw(in: bounds, scale: contentScaleFactor, red: red, green: green, blue: blue) { drawShape() }
     }
 
     private func drawShape() {

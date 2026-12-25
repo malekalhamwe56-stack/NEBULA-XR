@@ -9,11 +9,11 @@
     lensEdge: 0, lensStart: 0.55, fringe: [], cells: [], lensSpan: 1, lensX: 0, lensY: 0,
     stereo: 0, stereoSize: 1, screenW: 1920, screenH: 1200 };
   // Colour correction for each side of the glasses.
-  const spreads = () => nx.state.fringe.length === 31 && nx.state.fringe.some((n, i) => i < 20 && i % 5 !== 4 && n !== 0 || i === 30 && n !== 0);
-  const evenly = new Float32Array(31).fill(0.5);
+  const spreads = () => nx.state.fringe.length === 20 && nx.state.fringe.some((n, i) => (i < 12 || i === 19) && n !== 0);
+  const evenly = new Float32Array(20).fill(0.5);
   const noCells = new Float32Array(80);
   const cellNumbers = () => nx.state.cells.length === 80 ? new Float32Array(nx.state.cells) : noCells;
-  const fringeNumbers = () => nx.state.fringe.length === 31 ? new Float32Array(nx.state.fringe) : evenly;
+  const fringeNumbers = () => nx.state.fringe.length === 20 ? new Float32Array(nx.state.fringe) : evenly;
   // Two pictures side by side, one per eye, for glasses in 3D mode.
   const in3D = () => nx.state.stereo > 0 && nx.state.fill && nx.state.external;
   const nx = window.__nx = { state: Object.assign({}, none, window.__nxInitial || {}) };
@@ -124,45 +124,38 @@
   const head = `#version 300 es
     precision highp float; precision highp sampler3D; in vec2 uv; out vec4 o;
     uniform sampler2D src; uniform vec2 size;
-    // Five numbers for each triangle, top, right, bottom, left, then the blend, the centre, the share in the middle,
-    // the share on dark colours and the brightness that counts as bright, the middle of the lens,
-    // and the softness, the quiet part and the use of the 20 squares.
-    uniform float fringe[31];
-    // The way outwards, and how far red and blue go along it. The same as nx_spread in ColorMath.h.
-    vec4 spread(vec2 q) {
-      vec2 d = q - vec2(fringe[26], fringe[27]) - vec2(fringe[21], fringe[22]);
-      float along[4] = float[4](-d.y / (0.625 + fringe[22]), d.x / (1.0 - fringe[21]),
-        d.y / (0.625 - fringe[22]), -d.x / (1.0 + fringe[21]));
-      float far = max(max(along[0], along[1]), max(along[2], along[3])), away = length(d), at = min(far, 1.0);
-      if (far <= 0.0001 || away <= 0.0001) return vec4(0.0);
-      vec3 sum = vec3(0.0);
-      for (int i = 0; i < 4; i++) {
-        int k = i * 5; float middle = fringe[k + 4];
-        float t = clamp(1.0 - (far - along[i]) / (max(fringe[20], 0.01) * far), 0.0, 1.0), w = t * t * (3.0 - 2.0 * t);
-        vec2 inner = vec2(fringe[k + 2], fringe[k]), edge = vec2(fringe[k + 3], fringe[k + 1]);
-        sum += vec3(at < middle ? mix(edge * fringe[23], inner, at / middle) : mix(inner, edge, (at - middle) / (1.0 - middle)), 1.0) * w; }
-      return vec4(d / away, sum.xy / sum.z); }
+    // Blue and red of each quarter, their softness, the share on dark colours, the brightness that counts as
+    // bright, the middle of the lens, and the softness, the quiet part and the use of the 20 squares.
+    uniform float fringe[20];
+    // The way outwards, and how far red and blue go along it. The same as nx_radial in ColorMath.h.
+    float halves(float place) { return fringe[12] <= 0.001 ? step(0.0, place)
+      : smoothstep(0.0, 1.0, (place / fringe[12] + 1.0) * 0.5); }
+    vec3 quarter(int k) { return vec3(fringe[k + 1], fringe[k + 2], fringe[k]); }
+    vec3 radial(vec2 d) {
+      float far = min(max(abs(d.x), abs(d.y) / 0.625), 1.0), right = halves(d.x), below = halves(d.y / 0.625);
+      return mix(mix(quarter(0), quarter(3), right), mix(quarter(6), quarter(9), right), below) * far; }
     // Blue right and down, red right and down, for each square. The same as nx_cells in ColorMath.h.
     uniform vec4 cells[20];
     float between(float place, float first) {
-      return smoothstep(0.0, 1.0, (place - first - 0.5) / max(fringe[28], 0.01) + 0.5); }
+      return smoothstep(0.0, 1.0, (place - first - 0.5) / max(fringe[17], 0.01) + 0.5); }
     vec4 squares(vec2 q) {
-      vec2 at = q - vec2(fringe[26], fringe[27]);
+      vec2 at = q - vec2(fringe[15], fringe[16]);
       float across = clamp((at.x + 1.0) * 2.5 - 0.5, 0.0, 4.0), down = clamp((at.y / 0.625 + 1.0) * 2.0 - 0.5, 0.0, 3.0);
       float column = min(floor(across), 3.0), row = min(floor(down), 2.0), right = between(across, column);
       int k = int(row) * 5 + int(column);
       return mix(mix(cells[k], cells[k + 1], right), mix(cells[k + 5], cells[k + 6], right), between(down, row))
-        * smoothstep(0.0, max(fringe[29], 0.001), length(at)); }
+        * smoothstep(0.0, max(fringe[18], 0.001), length(at)); }
     // Where red and blue go, in display pixels.
-    void moves(vec2 q, out vec2 red, out vec2 blue) {
-      vec4 way = spread(q), more = fringe[30] > 0.5 ? squares(q) : vec4(0.0);
-      red = way.xy * way.z + more.zw; blue = way.xy * way.w + more.xy; }
+    void moves(vec2 q, out vec2 red, out vec2 green, out vec2 blue) {
+      vec2 d = q - vec2(fringe[15], fringe[16]), away = d / max(length(d), 0.0001);
+      vec3 far = radial(d); vec4 more = fringe[19] > 0.5 ? squares(q) : vec4(0.0);
+      red = away * far.r + more.zw; green = away * far.g; blue = away * far.b + more.xy; }
     float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
     // The brightest thing within reach decides, so the dark side of a bright edge is corrected as well.
     float share(vec3 a, vec3 b, vec3 c, vec3 d, vec3 e) {
       float most = max(max(max(luma(a), luma(b)), max(luma(c), luma(d))), luma(e));
-      float t = clamp((most - 0.2 * fringe[25]) / (0.8 * max(fringe[25], 0.05)), 0.0, 1.0);
-      return fringe[24] + (1.0 - fringe[24]) * t * t * (3.0 - 2.0 * t); }`;
+      float t = clamp((most - 0.2 * fringe[14]) / (0.8 * max(fringe[14], 0.05)), 0.0, 1.0);
+      return fringe[13] + (1.0 - fringe[13]) * t * t * (3.0 - 2.0 * t); }`;
 
   // Noise reduction and compression repair, at the video's own resolution.
   const cleanSource = head + `
@@ -246,16 +239,18 @@
         c = clamp(c, 0.0, 1.0); }
       vec2 far = vec2(0.012, 0.012 * size.x / size.y);
       if (clarity != 0.0) c = clamp(c + (luma(c) - luma(ring(p, far))) * 0.8 * clarity, 0.0, 1.0);
-      vec2 red = vec2(0.0), blue = vec2(0.0); if (spreads) moves(q, red, blue);
+      vec2 red = vec2(0.0), green = vec2(0.0), blue = vec2(0.0); if (spreads) moves(q, red, green, blue);
       float part = 0.0; vec2 one = 2.0 / (lensWidth * lensBox);
       if (spreads) {
-        vec3 here = at(p), r = at(p - one * red), b = at(p - one * blue);
+        vec3 here = at(p), r = at(p - one * red), g = at(p - one * green), b = at(p - one * blue);
         part = share(here, r, b, at(p + one * red), at(p + one * blue));
         c.r = clamp(c.r + (r.r - here.r) * part, 0.0, 1.0);
+        c.g = clamp(c.g + (g.g - here.g) * part, 0.0, 1.0);
         c.b = clamp(c.b + (b.b - here.b) * part, 0.0, 1.0); }
       if (hasLook) c = texture(look, c * (16.0 / 17.0) + 0.5 / 17.0).rgb;
       // Past the picture's border there is no light of that colour.
       if (spreads && outside(p - one * red)) c.r *= 1.0 - part;
+      if (spreads && outside(p - one * green)) c.g *= 1.0 - part;
       if (spreads && outside(p - one * blue)) c.b *= 1.0 - part;
       if (halation > 0.0) c += vec3(0.9, 0.35, 0.15) * max(luma(ring(p, far)) - 0.6, 0.0) * halation;
       if (vignette > 0.0) { vec2 v = p - 0.5; c *= 1.0 - 0.8 * vignette * smoothstep(0.15, 0.5, dot(v, v)); }
@@ -287,11 +282,11 @@
         move.x = near(p) * k; move.x = near(p + move) * k; move.x = near(p + move) * k; }
       p.x = clamp(p.x + move.x, 0.0, 1.0);
       vec3 c = at(p);
-      vec2 red = vec2(0.0), blue = vec2(0.0); if (spreads) moves(q, red, blue);
+      vec2 red = vec2(0.0), green = vec2(0.0), blue = vec2(0.0); if (spreads) moves(q, red, green, blue);
       if (spreads) {
-        vec2 one = 1.0 / box / lensWidth; vec3 r = at(p - one * red), b = at(p - one * blue);
+        vec2 one = 1.0 / box / lensWidth; vec3 r = at(p - one * red), g = at(p - one * green), b = at(p - one * blue);
         float part = share(c, r, b, at(p + one * red), at(p + one * blue));
-        c.r = mix(c.r, r.r, part); c.b = mix(c.b, b.b, part); }
+        c.r = mix(c.r, r.r, part); c.g = mix(c.g, g.g, part); c.b = mix(c.b, b.b, part); }
       o = vec4(c, 1.0); }`;
 
   // A small upright copy of the video. Averages 16 points, so fine detail does not flicker in it.
@@ -698,9 +693,9 @@
 
   // The middle of the lens has moved over the picture. Often called, so it does nothing else.
   nx.look = (x, y) => {
-    if (nx.state.fringe.length !== 31) return;
-    nx.state.fringe[26] = x;
-    nx.state.fringe[27] = y;
+    if (nx.state.fringe.length !== 20) return;
+    nx.state.fringe[15] = x;
+    nx.state.fringe[16] = y;
     if (enhancer && enhancer.video.paused) enhancer.draw();
   };
 
@@ -791,20 +786,24 @@
   // filter that moves its red and blue by what its place on the glasses needs.
   const shiftAt = (x, y) => {
     const f = nx.state.fringe, c = nx.state.cells;
-    if (f.length !== 31) return null;
-    // The radial part is the same towards every side.
-    const ox = x - f[26], oy = y - f[27], away = Math.hypot(ox, oy);
+    if (f.length !== 20) return null;
+    // Each quarter of the screen has its own radial part.
+    const ox = x - f[15], oy = y - f[16], away = Math.hypot(ox, oy);
     const out = away > 0.0001 ? Math.min(Math.max(Math.abs(ox), Math.abs(oy) / 0.625), 1) / away : 0;
-    const radial = [ox * out * f[1], oy * out * f[1], ox * out * f[3], oy * out * f[3]];
-    if (c.length !== 80 || !f[30]) return radial;
+    const halves = (v) => { if (f[12] <= 0.001) return v >= 0 ? 1 : 0;
+      const t = Math.min(Math.max((v / f[12] + 1) / 2, 0), 1); return t * t * (3 - 2 * t); };
+    const r = halves(ox), b = halves(oy / 0.625);
+    const [blue, red, green] = [0, 1, 2].map((i) => (f[i] * (1 - r) + f[3 + i] * r) * (1 - b) + (f[6 + i] * (1 - r) + f[9 + i] * r) * b);
+    const radial = [ox * out * blue, oy * out * blue, ox * out * red, oy * out * red, ox * out * green, oy * out * green];
+    if (c.length !== 80 || !f[19]) return radial;
     const between = (place, first) => {
-      const t = Math.min(Math.max((place - first - 0.5) / Math.max(f[28], 0.01) + 0.5, 0), 1); return t * t * (3 - 2 * t); };
-    const qx = x - f[26], qy = y - f[27];
+      const t = Math.min(Math.max((place - first - 0.5) / Math.max(f[17], 0.01) + 0.5, 0), 1); return t * t * (3 - 2 * t); };
+    const qx = x - f[15], qy = y - f[16];
     const across = Math.min(Math.max((qx + 1) * 2.5 - 0.5, 0), 4), down = Math.min(Math.max((qy / 0.625 + 1) * 2 - 0.5, 0), 3);
     const column = Math.min(Math.floor(across), 3), row = Math.min(Math.floor(down), 2);
-    const right = between(across, column), below = between(down, row), near = Math.min(Math.hypot(qx, qy) / Math.max(f[29], 0.001), 1);
+    const right = between(across, column), below = between(down, row), near = Math.min(Math.hypot(qx, qy) / Math.max(f[18], 0.001), 1);
     const k = (row * 5 + column) * 4, all = near * near * (3 - 2 * near);
-    return [0, 1, 2, 3].map((i) => radial[i] + ((c[k + i] * (1 - right) + c[k + 4 + i] * right) * (1 - below)
+    return [0, 1, 2, 3, 4, 5].map((i) => radial[i] + (i > 3 ? 0 : (c[k + i] * (1 - right) + c[k + 4 + i] * right) * (1 - below)
       + (c[k + 20 + i] * (1 - right) + c[k + 24 + i] * right) * below) * all);
   };
   let filters = null;
@@ -825,7 +824,7 @@
         for (const k in values) e.setAttribute(k, values[k]);
         parent.appendChild(e); return e; };
       const filter = make("filter", { id, x: "-20%", y: "-20%", width: "140%", height: "140%", "color-interpolation-filters": "sRGB" }, filters);
-      [["r", "1 0 0 0 0 0 0 0 0 0 0 0 0 0 0", n[2], n[3]], ["g", "0 0 0 0 0 0 1 0 0 0 0 0 0 0 0", 0, 0],
+      [["r", "1 0 0 0 0 0 0 0 0 0 0 0 0 0 0", n[2], n[3]], ["g", "0 0 0 0 0 0 1 0 0 0 0 0 0 0 0", n[4], n[5]],
         ["b", "0 0 0 0 0 0 0 0 0 0 0 0 1 0 0", n[0], n[1]]].forEach(([name, rows, dx, dy]) => {
         make("feColorMatrix", { in: "SourceGraphic", type: "matrix", values: rows + " 0 0 0 1 0", result: name + "0" }, filter);
         make("feOffset", { in: name + "0", dx, dy, result: name }, filter); });

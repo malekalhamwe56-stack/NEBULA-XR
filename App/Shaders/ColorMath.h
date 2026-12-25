@@ -155,32 +155,24 @@ static inline float nx_lens_scale(float radius, float edge, float start) {
     return 1.0f + edge * t * t;
 }
 
-// One triangle's part: red and blue amounts at this distance, and its weight.
-static inline float3 nx_side(float along, float far, float blend, float share, float blueIn, float blueEdge,
-                             float redIn, float redEdge, float middle) {
-    float t = clamp(1.0f - (far - along) / (max(blend, 0.01f) * far), 0.0f, 1.0f);
-    float weight = t * t * (3.0f - 2.0f * t);
-    float at = min(far, 1.0f);
-    float inside = at / middle, beyond = (at - middle) / (1.0f - middle);
-    float red = at < middle ? redEdge * share + (redIn - redEdge * share) * inside : redIn + (redEdge - redIn) * beyond;
-    float blue = at < middle ? blueEdge * share + (blueIn - blueEdge * share) * inside : blueIn + (blueEdge - blueIn) * beyond;
-    return NX_F3(red * weight, blue * weight, weight);
+// 0 on the left or upper half and 1 on the other, sharp or soft.
+static inline float nx_half(float place, float blend) {
+    if (blend <= 0.001f) { return place >= 0.0f ? 1.0f : 0.0f; }
+    float t = clamp((place / blend + 1.0f) * 0.5f, 0.0f, 1.0f);
+    return t * t * (3.0f - 2.0f * t);
 }
 
-// The way outwards at a place, and how many pixels red and blue move along it. The place is in half screen
-// widths from the middle, y downwards. Four triangles meet in the middle; each has its own amounts.
-static inline float4 nx_spread(float2 q, NXParams p) {
-    float dx = q.x - p.lensAtX - p.fringeX, dy = q.y - p.lensAtY - p.fringeY;
-    float up = -dy / (0.625f + p.fringeY), right = dx / (1.0f - p.fringeX);
-    float down = dy / (0.625f - p.fringeY), left = -dx / (1.0f + p.fringeX);
-    float far = max(max(up, down), max(left, right));
-    float away = sqrt(dx * dx + dy * dy);
-    if (far <= 0.0001f || away <= 0.0001f) { return NX_F4(0.0f, 0.0f, 0.0f, 0.0f); }
-    float3 sum = nx_side(up, far, p.fringeBlend, p.fringeMiddle, p.topBlueIn, p.topBlueEdge, p.topRedIn, p.topRedEdge, p.topMiddle)
-        + nx_side(right, far, p.fringeBlend, p.fringeMiddle, p.rightBlueIn, p.rightBlueEdge, p.rightRedIn, p.rightRedEdge, p.rightMiddle)
-        + nx_side(down, far, p.fringeBlend, p.fringeMiddle, p.bottomBlueIn, p.bottomBlueEdge, p.bottomRedIn, p.bottomRedEdge, p.bottomMiddle)
-        + nx_side(left, far, p.fringeBlend, p.fringeMiddle, p.leftBlueIn, p.leftBlueEdge, p.leftRedIn, p.leftRedEdge, p.leftMiddle);
-    return NX_F4(dx / away, dy / away, sum.x / sum.z, sum.y / sum.z);
+// How many pixels red, green and blue move outwards at a place: nothing in the middle, all of it at the edge,
+// with amounts of its own in each quarter. The place is in half screen widths, y downwards.
+static inline float3 nx_radial(float2 q, NXParams p) {
+    float x = q.x - p.lensAtX, y = q.y - p.lensAtY;
+    float far = min(max(abs(x), abs(y) / 0.625f), 1.0f);
+    float right = nx_half(x, p.quarterBlend), below = nx_half(y / 0.625f, p.quarterBlend);
+    float3 upper = NX_F3(p.topLeftRed, p.topLeftGreen, p.topLeftBlue) * (1.0f - right)
+        + NX_F3(p.topRightRed, p.topRightGreen, p.topRightBlue) * right;
+    float3 lower = NX_F3(p.lowLeftRed, p.lowLeftGreen, p.lowLeftBlue) * (1.0f - right)
+        + NX_F3(p.lowRightRed, p.lowRightGreen, p.lowRightBlue) * right;
+    return (upper * (1.0f - below) + lower * below) * far;
 }
 
 static inline float nx_step_between(float place, float first, float blend) {
@@ -209,11 +201,14 @@ static inline float nx_bright(float brightness, NXParams p) {
     return p.fringeDark + (1.0f - p.fringeDark) * t * t * (3.0f - 2.0f * t);
 }
 
-static inline bool nx_has_spread(NXParams p) {
-    return p.topBlueIn != 0.0f || p.topBlueEdge != 0.0f || p.topRedIn != 0.0f || p.topRedEdge != 0.0f
-        || p.rightBlueIn != 0.0f || p.rightBlueEdge != 0.0f || p.rightRedIn != 0.0f || p.rightRedEdge != 0.0f
-        || p.bottomBlueIn != 0.0f || p.bottomBlueEdge != 0.0f || p.bottomRedIn != 0.0f || p.bottomRedEdge != 0.0f
-        || p.leftBlueIn != 0.0f || p.leftBlueEdge != 0.0f || p.leftRedIn != 0.0f || p.leftRedEdge != 0.0f;
+static inline bool nx_has_green(NXParams p) {
+    return p.topLeftGreen != 0.0f || p.topRightGreen != 0.0f || p.lowLeftGreen != 0.0f || p.lowRightGreen != 0.0f;
+}
+
+static inline bool nx_has_radial(NXParams p) {
+    return p.topLeftBlue != 0.0f || p.topLeftRed != 0.0f || p.topRightBlue != 0.0f || p.topRightRed != 0.0f
+        || p.lowLeftBlue != 0.0f || p.lowLeftRed != 0.0f || p.lowRightBlue != 0.0f || p.lowRightRed != 0.0f
+        || nx_has_green(p);
 }
 
 // Calibration patterns, drawn in exact display pixels around the lens centre.

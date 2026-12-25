@@ -175,6 +175,10 @@ final class AppModel: ObservableObject {
     }
 
     /// The square being set, drawn on the glasses like the side.
+    /// The quarter being set, in the same way.
+    @Published var guideQuarter: Int? {
+        didSet { if guideQuarter != oldValue { DisplayCoordinator.shared.relayout() } }
+    }
     @Published var guideCell: Int? {
         didSet { if guideCell != oldValue { DisplayCoordinator.shared.relayout() } }
     }
@@ -587,37 +591,26 @@ final class AppModel: ObservableObject {
         p.blueX = fringe.blueX
         p.blueY = fringe.blueY
         let n = fringe.numbers
-        p.topBlueIn = n[0]
-        p.topBlueEdge = n[1]
-        p.topRedIn = n[2]
-        p.topRedEdge = n[3]
-        p.topMiddle = n[4]
-        p.rightBlueIn = n[5]
-        p.rightBlueEdge = n[6]
-        p.rightRedIn = n[7]
-        p.rightRedEdge = n[8]
-        p.rightMiddle = n[9]
-        p.bottomBlueIn = n[10]
-        p.bottomBlueEdge = n[11]
-        p.bottomRedIn = n[12]
-        p.bottomRedEdge = n[13]
-        p.bottomMiddle = n[14]
-        p.leftBlueIn = n[15]
-        p.leftBlueEdge = n[16]
-        p.leftRedIn = n[17]
-        p.leftRedEdge = n[18]
-        p.leftMiddle = n[19]
-        p.fringeBlend = n[20]
-        p.fringeX = n[21]
-        p.fringeY = n[22]
-        p.fringeMiddle = n[23]
-        p.fringeDark = n[24]
-        p.fringeBright = n[25]
-        p.lensAtX = n[26]
-        p.lensAtY = n[27]
-        p.cellBlend = n[28]
-        p.cellQuiet = n[29]
-        p.hasCells = n[30]
+        p.topLeftBlue = n[0]
+        p.topLeftRed = n[1]
+        p.topLeftGreen = n[2]
+        p.topRightBlue = n[3]
+        p.topRightRed = n[4]
+        p.topRightGreen = n[5]
+        p.lowLeftBlue = n[6]
+        p.lowLeftRed = n[7]
+        p.lowLeftGreen = n[8]
+        p.lowRightBlue = n[9]
+        p.lowRightRed = n[10]
+        p.lowRightGreen = n[11]
+        p.quarterBlend = n[12]
+        p.fringeDark = n[13]
+        p.fringeBright = n[14]
+        p.lensAtX = n[15]
+        p.lensAtY = n[16]
+        p.cellBlend = n[17]
+        p.cellQuiet = n[18]
+        p.hasCells = n[19]
         if holdingOriginal {
             p.compareMode = 3
         } else if compare == .vertical || compare == .horizontal {

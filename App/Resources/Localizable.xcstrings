@@ -66,6 +66,22 @@
         }
       }
     },
+    "20 squares": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "20 مربعًا"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "20 squares"
+          }
+        }
+      }
+    },
     "20 squares, each with its own blue and red. Put the pointer on a square and move the colours until they come together.": {
       "localizations": {
         "ar": {
@@ -686,6 +702,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Assistant"
+          }
+        }
+      }
+    },
+    "At 0% no quarter touches another. If you see a line where two quarters meet, raise it a little.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عند 0% لا يؤثر أي مربع على الآخر. إذا رأيت خطًا عند التقائهما فارفعها قليلًا."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At 0% no quarter touches another. If you see a line where two quarters meet, raise it a little."
           }
         }
       }
@@ -1534,6 +1566,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Copy mirrored to the other half"
+          }
+        }
+      }
+    },
+    "Copy to all four quarters": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نسخ إلى المربعات الأربعة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy to all four quarters"
           }
         }
       }
@@ -5554,6 +5602,70 @@
         }
       }
     },
+    "Quarter 1: top left": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المربع الشعاعي 1: فوق يسار"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quarter 1: top left"
+          }
+        }
+      }
+    },
+    "Quarter 2: top right": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المربع الشعاعي 2: فوق يمين"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quarter 2: top right"
+          }
+        }
+      }
+    },
+    "Quarter 3: bottom left": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المربع الشعاعي 3: تحت يسار"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quarter 3: bottom left"
+          }
+        }
+      }
+    },
+    "Quarter 4: bottom right": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المربع الشعاعي 4: تحت يمين"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quarter 4: bottom right"
+          }
+        }
+      }
+    },
     "Radial blue": {
       "localizations": {
         "ar": {
@@ -5570,6 +5682,22 @@
         }
       }
     },
+    "Radial green": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الأخضر الشعاعي"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radial green"
+          }
+        }
+      }
+    },
     "Radial red": {
       "localizations": {
         "ar": {
@@ -5582,6 +5710,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Radial red"
+          }
+        }
+      }
+    },
+    "Radial, 4 quarters": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شعاعي، 4 مربعات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radial, 4 quarters"
           }
         }
       }
@@ -6402,6 +6546,22 @@
         }
       }
     },
+    "Set this quarter to zero": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تصفير هذا المربع الشعاعي"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set this quarter to zero"
+          }
+        }
+      }
+    },
     "Set this square to zero": {
       "localizations": {
         "ar": {
@@ -6766,6 +6926,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Soft edges"
+          }
+        }
+      }
+    },
+    "Softness between the quarters": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نعومة الحدود بين الأربعة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Softness between the quarters"
           }
         }
       }
@@ -8802,22 +8978,6 @@
         }
       }
     },
-    "Whole screen": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الشاشة كلها"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Whole screen"
-          }
-        }
-      }
-    },
     "With AirPods, iOS adds head tracking; turn it on in Control Center.": {
       "localizations": {
         "ar": {
@@ -8978,18 +9138,18 @@
         }
       }
     },
-    "Zero in the middle and stronger towards every edge. Plus moves the colour outwards and minus inwards. This is added to the squares.": {
+    "Zero in the middle of the screen and stronger towards the edges of this quarter. Plus moves the colour outwards and minus inwards. This is added to the squares.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "صفر بالنص ويزيد نحو كل الأطراف. + يحرّك اللون لبرا و − لجوا. هذا يُضاف إلى المربعات."
+            "value": "صفر بنص الشاشة ويزيد نحو أطراف هذا المربع. + يحرّك اللون لبرا و − لجوا. هذا يُضاف إلى المربعات العشرين."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zero in the middle and stronger towards every edge. Plus moves the colour outwards and minus inwards. This is added to the squares."
+            "value": "Zero in the middle of the screen and stronger towards the edges of this quarter. Plus moves the colour outwards and minus inwards. This is added to the squares."
           }
         }
       }

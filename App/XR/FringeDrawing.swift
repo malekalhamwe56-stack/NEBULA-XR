@@ -3,8 +3,8 @@ import UIKit
 /// Draws something with red and blue a little beside the rest, so that the lens brings them together again.
 /// For small things that lie over a picture: the pointer, subtitles and short notes.
 enum FringeDrawing {
-    static func draw(in bounds: CGRect, scale: CGFloat, red: CGPoint, blue: CGPoint, shape: () -> Void) {
-        guard red != .zero || blue != .zero, bounds.width > 0, bounds.height > 0 else {
+    static func draw(in bounds: CGRect, scale: CGFloat, red: CGPoint, green: CGPoint, blue: CGPoint, shape: () -> Void) {
+        guard red != .zero || green != .zero || blue != .zero, bounds.width > 0, bounds.height > 0 else {
             shape()
             return
         }
@@ -13,7 +13,7 @@ enum FringeDrawing {
         let renderer = UIGraphicsImageRenderer(size: bounds.size, format: format)
         let whole = renderer.image { _ in shape() }
         for (tint, move) in [(UIColor(red: 1, green: 0, blue: 0, alpha: 1), red),
-                             (UIColor(red: 0, green: 1, blue: 0, alpha: 1), .zero),
+                             (UIColor(red: 0, green: 1, blue: 0, alpha: 1), green),
                              (UIColor(red: 0, green: 0, blue: 1, alpha: 1), blue)] {
             let part = renderer.image { _ in
                 whole.draw(at: .zero)
@@ -32,17 +32,19 @@ enum FringeDrawing {
 /// A label with corrected colours.
 final class FringeLabel: UILabel {
     private var red = CGPoint.zero
+    private var green = CGPoint.zero
     private var blue = CGPoint.zero
 
-    func spread(red: CGPoint, blue: CGPoint) {
-        guard FringeDrawing.differ(red, self.red) || FringeDrawing.differ(blue, self.blue) else { return }
+    func spread(red: CGPoint, green: CGPoint, blue: CGPoint) {
+        guard FringeDrawing.differ(red, self.red) || FringeDrawing.differ(green, self.green) || FringeDrawing.differ(blue, self.blue) else { return }
         self.red = red
+        self.green = green
         self.blue = blue
         setNeedsDisplay()
     }
 
     override func drawText(in rect: CGRect) {
-        FringeDrawing.draw(in: bounds, scale: contentScaleFactor, red: red, blue: blue) { plain(rect) }
+        FringeDrawing.draw(in: bounds, scale: contentScaleFactor, red: red, green: green, blue: blue) { plain(rect) }
     }
 
     private func plain(_ rect: CGRect) { super.drawText(in: rect) }

@@ -32,8 +32,6 @@ static NXParams neutral(int w, int h) {
     p.lensCenterX = w / 2.0f;
     p.lensCenterY = h / 2.0f;
     p.lensHalfWidth = w / 2.0f;
-    p.topMiddle = p.rightMiddle = p.bottomMiddle = p.leftMiddle = 0.5f;
-    p.fringeBlend = 0.35f;
     p.fringeBright = 0.6f;
     return p;
 }
@@ -416,46 +414,31 @@ int main() {
         Image white(128, 72);
         for (auto &pixel : white.px) pixel = (float4){1, 1, 1, 1};
         p.lensEdge = 0;
-        p.leftBlueEdge = -3;
+        p.topLeftBlue = p.lowLeftBlue = -3;
         Image less = render(white, p, 128, 72);
         expect(less.at(0, 36).b == 0 && less.at(0, 36).g > 0.9f && less.at(127, 36).b > 0.9f && less.at(64, 36).b > 0.9f
-               && less.at(64, 0).b > 0.9f && less.at(64, 71).b > 0.9f, "blue ends inside the left border only");
+               && less.at(100, 0).b > 0.9f && less.at(100, 71).b > 0.9f, "blue ends inside the left border only");
         NXParams k = neutral(128, 72);
-        k.topBlueIn = 0.5f;
-        k.topBlueEdge = -1.0f;
-        k.topRedIn = 0.25f;
-        k.topRedEdge = 2.0f;
-        k.topMiddle = 0.4f;
-        k.rightBlueIn = -1.0f;
-        k.rightBlueEdge = -3.0f;
-        k.rightRedIn = 1.0f;
-        k.rightRedEdge = 0.5f;
-        k.rightMiddle = 0.5f;
-        k.bottomBlueIn = 2.0f;
-        k.bottomBlueEdge = 1.0f;
-        k.bottomRedIn = -1.0f;
-        k.bottomRedEdge = -2.0f;
-        k.bottomMiddle = 0.6f;
-        k.leftBlueIn = -0.5f;
-        k.leftBlueEdge = -2.0f;
-        k.leftRedIn = 0.75f;
-        k.leftRedEdge = 1.5f;
-        k.leftMiddle = 0.3f;
-        k.fringeBlend = 0.5f; k.fringeX = 0.1f; k.fringeY = -0.05f;
-        const float known[][6] = {
-            {0.9000f, 0.1000f, 0.9829f, 0.1843f, 0.6111f, -2.5556f},
-            {-0.8000f, -0.5000f, -0.8944f, -0.4472f, 1.3866f, -1.0837f},
-            {0.0000f, 0.6000f, -0.1521f, 0.9884f, -1.9074f, 1.0926f},
-            {0.2000f, -0.6000f, 0.1789f, -0.9839f, 1.8732f, -0.8913f},
-            {0.7000f, 0.5000f, 0.7372f, 0.6757f, -0.6224f, -0.0690f},
-            {0.1500f, 0.0000f, 0.7071f, 0.7071f, -0.0329f, 0.1152f},
-            {-1.0000f, 0.6250f, -0.8523f, 0.5230f, -0.2500f, -0.5000f},
+        k.topLeftBlue = 1.50f; k.topLeftRed = -0.50f; k.topLeftGreen = 0.75f;
+        k.topRightBlue = -2.00f; k.topRightRed = 1.00f; k.topRightGreen = -1.25f;
+        k.lowLeftBlue = 3.00f; k.lowLeftRed = 0.25f; k.lowLeftGreen = 2.00f;
+        k.lowRightBlue = -1.00f; k.lowRightRed = -2.00f; k.lowRightGreen = 0.50f;
+        k.quarterBlend = 0.3f;
+        const float known[][5] = {
+            {0.9000f, 0.1000f, -1.4276f, -1.0241f, 0.2328f},
+            {-0.8000f, -0.5000f, -0.4000f, 1.2000f, 0.6000f},
+            {0.0000f, 0.6000f, -0.8400f, 0.9600f, 1.2000f},
+            {0.2000f, -0.6000f, 0.8533f, -1.6711f, -1.0578f},
+            {0.7000f, 0.5000f, -1.6000f, -0.8000f, 0.4000f},
+            {0.0500f, 0.0200f, -0.0243f, 0.0003f, 0.0204f},
+            {-1.0000f, 0.6250f, 0.2500f, 3.0000f, 2.0000f},
+            {1.4000f, -0.9000f, 1.0000f, -2.0000f, -1.2500f},
         };
         bool same = true;
         for (auto &row : known) {
-            float4 got = nx_spread((float2){row[0], row[1]}, k);
-            same = same && std::fabs(got.x - row[2]) < 0.002f && std::fabs(got.y - row[3]) < 0.002f
-                && std::fabs(got.z - row[4]) < 0.002f && std::fabs(got.w - row[5]) < 0.002f;
+            float3 got = nx_radial((float2){row[0], row[1]}, k);
+            same = same && std::fabs(got.x - row[2]) < 0.002f && std::fabs(got.z - row[3]) < 0.002f
+                && std::fabs(got.y - row[4]) < 0.002f;
         }
         // The same step in bright and in dark colours: only the bright one is corrected.
         for (int dark = 0; dark < 2; ++dark) {
@@ -463,7 +446,7 @@ int main() {
             for (int y = 0; y < 72; ++y) for (int x = 0; x < 128; ++x) { float v = (x < 110 ? 1.0f : 0.0f) * (dark ? 0.1f : 1.0f); step.at(x, y) = (float4){v, v, v, 1}; }
             NXParams e = neutral(128, 72);
             e.lensCenterX = 64; e.lensCenterY = 36; e.lensHalfWidth = 64;
-            e.rightBlueIn = -3; e.rightBlueEdge = -6;
+            e.topRightBlue = e.lowRightBlue = -6;
             Image got = render(step, e, 128, 72);
             float change = got.at(108, 36).g - got.at(108, 36).b;
             expect(dark ? change < 0.002f : change > 0.9f, dark ? "dark colours stay" : "bright colours are corrected");
@@ -497,7 +480,7 @@ int main() {
             for (auto &cell : currentCells) { cell = (float4){0, 0, 0, 0}; }
             NXParams e = neutral(128, 72);
             e.lensCenterX = 64; e.lensCenterY = 36; e.lensHalfWidth = 64;
-            e.rightBlueIn = -3; e.rightBlueEdge = -6;
+            e.topRightBlue = e.lowRightBlue = -6;
             float resting = render(white, e, 128, 72).at(126, 36).b;
             e.lensAtX = 1;
             expect(resting == 0 && render(white, e, 128, 72).at(126, 36).b > 0.9f, "nothing where the middle of the lens is");
@@ -518,7 +501,16 @@ int main() {
                    && middle.x > 0.9f && middle.y > 0.9f && middle.z > 0.9f && far.w == 0, "bars over a picture are corrected and stay clear around");
             for (auto &cell : currentCells) { cell = (float4){0, 0, 0, 0}; }
         }
-        expect(same, "four triangles give the known amounts");
+        {   // Green alone: outwards at the right, so a white border at x = 100 turns green beside it.
+            Image step(128, 72);
+            for (int y = 0; y < 72; ++y) for (int x = 0; x < 128; ++x) { float v = x < 100 ? 1.0f : 0.0f; step.at(x, y) = (float4){v, v, v, 1}; }
+            NXParams g = neutral(128, 72);
+            g.lensCenterX = 64; g.lensCenterY = 36; g.lensHalfWidth = 64;
+            g.topRightGreen = g.lowRightGreen = 6;
+            Image got = render(step, g, 128, 72);
+            expect(got.at(101, 36).g > 0.9f && got.at(101, 36).r < 0.01f && got.at(101, 36).b < 0.01f && got.at(90, 36).g > 0.99f, "green moves by itself");
+        }
+        expect(same, "four quarters give the known amounts");
         expect(bent.at(127, 0).r == 0, "corners outside the picture are black");
     }
     std::printf("%d of %d shader checks passed\n", checks - failures, checks);

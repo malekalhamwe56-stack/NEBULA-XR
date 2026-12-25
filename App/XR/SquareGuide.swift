@@ -29,13 +29,12 @@ final class SquareGuide: UIView {
 
     private static let accent = UIColor(red: 1, green: 0.74, blue: 0.36, alpha: 1)
 
-    /// The 20 squares, with the one being set in colour.
-    func show(cell: Int?) {
+    /// The 20 squares or the four quarters, with the one being set in colour.
+    func show(_ cell: Int?, columns: Int, rows: Int) {
         guard let cell, bounds.width > 0 else { return }
-        let state = "cell \(cell) \(bounds)"
+        let state = "\(columns) \(cell) \(bounds)"
         guard state != shown else { return }
         shown = state
-        let columns = ChannelCorrection.columns, rows = ChannelCorrection.rows
         let size = CGSize(width: bounds.width / CGFloat(columns), height: bounds.height / CGFloat(rows))
         func place(_ index: Int) -> CGRect {
             CGRect(x: CGFloat(index % columns) * size.width, y: CGFloat(index / columns) * size.height,
@@ -51,6 +50,7 @@ final class SquareGuide: UIView {
         chosen.lineWidth = max(bounds.height / 400, 2)
         CATransaction.commit()
         for (index, label) in labels.enumerated() {
+            label.isHidden = index >= columns * rows
             label.frame = place(index)
             label.font = .systemFont(ofSize: bounds.height * 0.035, weight: .bold)
             label.textColor = index == cell ? Self.accent : UIColor(white: 0.45, alpha: 1)

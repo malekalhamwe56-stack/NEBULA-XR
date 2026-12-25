@@ -36,13 +36,10 @@ typedef struct NXParams {
     float screenX, screenY, screenW, screenH;  // picture rectangle, in pixels of one eye's surface
     float depth3D;         // 0 off; otherwise strength of the 2D-to-3D shift, texture 2 holds depth
     float lensEdge, lensStart;   // rim correction; lensEdge 0 is off
-    // Colour correction per triangle, see nx_spread. Amounts in display pixels, above 0 outwards.
-    float topBlueIn, topBlueEdge, topRedIn, topRedEdge, topMiddle;
-    float rightBlueIn, rightBlueEdge, rightRedIn, rightRedEdge, rightMiddle;
-    float bottomBlueIn, bottomBlueEdge, bottomRedIn, bottomRedEdge, bottomMiddle;
-    float leftBlueIn, leftBlueEdge, leftRedIn, leftRedEdge, leftMiddle;
-    float fringeBlend, fringeX, fringeY;
-    float fringeMiddle;    // the amount in the middle, compared with the edge
+    // Colour correction per quarter of the screen, see nx_radial. Display pixels, above 0 outwards.
+    float topLeftBlue, topLeftRed, topLeftGreen, topRightBlue, topRightRed, topRightGreen;
+    float lowLeftBlue, lowLeftRed, lowLeftGreen, lowRightBlue, lowRightRed, lowRightGreen;
+    float quarterBlend;    // 0: each quarter keeps to itself
     float lensAtX, lensAtY;      // the middle of the lens on the picture, in half screen widths
     float cellBlend, cellQuiet, hasCells;   // the squares, see nx_cells
     float fringeDark, fringeBright;   // share on dark colours, and the brightness that counts as bright
