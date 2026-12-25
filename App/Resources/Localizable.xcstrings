@@ -18,6 +18,22 @@
         }
       }
     },
+    "100% reaches the left and right edges of the screen.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "100% تصل إلى طرفي الشاشة اليمين واليسار."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "100% reaches the left and right edges of the screen."
+          }
+        }
+      }
+    },
     "16:9": {
       "localizations": {
         "ar": {
@@ -1214,6 +1230,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cinema Standard"
+          }
+        }
+      }
+    },
+    "Circle 1, in the middle": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الدائرة 1، بالنص"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Circle 1, in the middle"
+          }
+        }
+      }
+    },
+    "Circle 2": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الدائرة 2"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Circle 2"
+          }
+        }
+      }
+    },
+    "Circle 3": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الدائرة 3"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Circle 3"
+          }
+        }
+      }
+    },
+    "Circles as they were at first": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إرجاع الدوائر كما كانت بالأول"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Circles as they were at first"
           }
         }
       }
@@ -3298,6 +3378,22 @@
         }
       }
     },
+    "How much of the radial values counts in each circle. The same circles hold for all four quarters.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قدر ما يُحسب من القيم الشعاعية في كل دائرة. نفس الدوائر للمربعات الأربعة."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How much of the radial values counts in each circle. The same circles hold for all four quarters."
+          }
+        }
+      }
+    },
     "Hue": {
       "localizations": {
         "ar": {
@@ -5086,6 +5182,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Orange"
+          }
+        }
+      }
+    },
+    "Outside the circles": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خارج الدوائر (الأطراف)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outside the circles"
           }
         }
       }
@@ -6882,6 +6994,70 @@
         }
       }
     },
+    "Size of circle 1": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حجم الدائرة 1"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Size of circle 1"
+          }
+        }
+      }
+    },
+    "Size of circle 2": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حجم الدائرة 2"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Size of circle 2"
+          }
+        }
+      }
+    },
+    "Size of circle 3": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حجم الدائرة 3"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Size of circle 3"
+          }
+        }
+      }
+    },
+    "Size of the circles": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حجم الدوائر"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Size of the circles"
+          }
+        }
+      }
+    },
     "Small floating window": {
       "localizations": {
         "ar": {
@@ -6926,6 +7102,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Soft edges"
+          }
+        }
+      }
+    },
+    "Softness between the circles": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نعومة الحدود بين الدوائر"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Softness between the circles"
           }
         }
       }
@@ -7314,6 +7506,22 @@
         }
       }
     },
+    "Strength by circle": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قوة التأثير حسب الدائرة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strength by circle"
+          }
+        }
+      }
+    },
     "Strong": {
       "localizations": {
         "ar": {
@@ -7582,6 +7790,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "The camera could not be started"
+          }
+        }
+      }
+    },
+    "The circles below set how much of this counts where. Plus moves the colour outwards and minus inwards. This is added to the squares.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الدوائر بالأسفل تحدد قدر التأثير بكل منطقة. + يحرّك اللون لبرا و − لجوا. هذا يُضاف إلى المربعات العشرين."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The circles below set how much of this counts where. Plus moves the colour outwards and minus inwards. This is added to the squares."
           }
         }
       }
@@ -9134,22 +9358,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your head has hardly turned. Press 1 while you look at the middle, turn your head to the right edge, and then press 2."
-          }
-        }
-      }
-    },
-    "Zero in the middle of the screen and stronger towards the edges of this quarter. Plus moves the colour outwards and minus inwards. This is added to the squares.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "صفر بنص الشاشة ويزيد نحو أطراف هذا المربع. + يحرّك اللون لبرا و − لجوا. هذا يُضاف إلى المربعات العشرين."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zero in the middle of the screen and stronger towards the edges of this quarter. Plus moves the colour outwards and minus inwards. This is added to the squares."
           }
         }
       }

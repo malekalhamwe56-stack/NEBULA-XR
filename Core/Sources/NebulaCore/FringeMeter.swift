@@ -33,7 +33,7 @@ public enum FringeMeter {
 
     /// The picture is BGRA, 8 bits. `displayWidth` is the width of the glasses' picture in pixels.
     public static func read(_ pixels: UnsafePointer<UInt8>, width: Int, height: Int, rowBytes: Int,
-                            displayWidth: Double = 1920) -> Reading {
+                            displayWidth: Double = 1920, tall share: Float = ChannelCorrection.height) -> Reading {
         let step = max(width / 960, 1)
         let across = width / step, down = height / step
         guard across > 40, down > 40 else { return Reading(outcome: .dark, peak: 0) }
@@ -61,9 +61,9 @@ public enum FringeMeter {
 
         let blobs = find(green, across, down, threshold: ground + (peak - ground) * 3 / 10)
         guard blobs.count >= 18 else { return Reading(outcome: .seen(blobs.count), peak: peak) }
-        guard let places = arrange(blobs) else { return Reading(outcome: .seen(blobs.count), peak: peak) }
+        guard let places = arrange(blobs, share) else { return Reading(outcome: .seen(blobs.count), peak: peak) }
         let found = places.compactMap { $0 }.count
-        guard found >= 18, let map = Map(places, displayWidth: displayWidth) else {
+        guard found >= 18, let map = Map(places, displayWidth: displayWidth, share: share) else {
             return Reading(outcome: .seen(found), peak: peak)
         }
 
@@ -155,7 +155,7 @@ public enum FringeMeter {
     }
 
     /// Finds which disc belongs to which square.
-    private static func arrange(_ blobs: [Blob]) -> [Blob?]? {
+    private static func arrange(_ blobs: [Blob], _ share: Float) -> [Blob?]? {
         let columns = ChannelCorrection.columns, rows = ChannelCorrection.rows
         let sorted = blobs.sorted { $0.area > $1.area }
         let usual = Double(sorted[sorted.count / 2].area)
@@ -163,7 +163,7 @@ public enum FringeMeter {
         guard Double(first.area) > usual * 1.9, Double(last.area) > usual * 1.3,
               Double(last.area) < Double(first.area) * 0.85 else { return nil }
         let right: Point = ((last.x - first.x) / Double(columns - 1), (last.y - first.y) / Double(columns - 1))
-        let ratio = Double(ChannelCorrection.height) * Double(columns) / Double(rows)
+        let ratio = Double(share) * Double(columns) / Double(rows)
         var below: Point = (-right.y * ratio, right.x * ratio)
         let reach = (right.x * right.x + right.y * right.y).squareRoot() * 0.38
         var places = [Blob?](repeating: nil, count: columns * rows)
@@ -194,10 +194,10 @@ public enum FringeMeter {
     private struct Map {
         private var a = 0.0, b = 0.0, c = 0.0, d = 0.0   // photo per display pixel: x = a·u + b·v, y = c·u + d·v
 
-        init?(_ places: [Blob?], displayWidth: Double) {
+        init?(_ places: [Blob?], displayWidth: Double, share: Float) {
             let columns = ChannelCorrection.columns
             let wide = displayWidth / Double(columns)
-            let tall = displayWidth * Double(ChannelCorrection.height) / Double(ChannelCorrection.rows)
+            let tall = displayWidth * Double(share) / Double(ChannelCorrection.rows)
             let known = places.enumerated().compactMap { index, blob in
                 blob.map { (u: Double(index % columns) * wide, v: Double(index / columns) * tall, x: $0.x, y: $0.y) }
             }

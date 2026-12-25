@@ -57,7 +57,7 @@ final class CorrectionStoreTests: XCTestCase {
         value.radialBlue = 2
         value.radialRed = -1
         XCTAssertFalse(value.isOff)
-        for (x, y, share) in [(1, 0, 1), (-0.5, 0, 0.5), (0, 0.625, 1), (0, -0.3125, 0.5)] as [(Float, Float, Float)] {
+        for (x, y, share) in [(1, 0, 1), (-0.5, 0, 0.5), (0, 0.8, 1), (0, -0.3125, 0.3)] as [(Float, Float, Float)] {
             let blue = value.blue(x: x, y: y), red = value.red(x: x, y: y)
             XCTAssertEqual((blue.x * blue.x + blue.y * blue.y).squareRoot(), 2 * share, accuracy: 0.001)
             XCTAssertEqual((red.x * red.x + red.y * red.y).squareRoot(), share, accuracy: 0.001)

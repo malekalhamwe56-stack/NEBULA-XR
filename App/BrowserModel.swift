@@ -644,7 +644,7 @@ final class BrowserModel: NSObject, ObservableObject {
         cursor = CGPoint(x: min(max(cursor.x + dx * gain, 0), 0.999), y: min(max(cursor.y + dy * gain * 1.6, 0), 0.999))
         if let home { pointerKind = home.move(to: aim) ? .link : .arrow }
         DisplayCoordinator.shared.pointerMoved()
-        LensCentre.shared.pointer(at: SIMD2(Float(cursor.x * 2 - 1), Float((cursor.y * 2 - 1) * 0.625)))
+        LensCentre.shared.pointer(at: SIMD2(Float(cursor.x * 2 - 1), Float(cursor.y * 2 - 1) * DisplayCoordinator.shared.tall))
         guard home == nil else {
             endReach()
             return

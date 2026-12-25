@@ -228,6 +228,10 @@ final class DisplayCoordinator: ObservableObject {
     /// The picture settings reach the web video through the picture of its page, so the page must not add its own.
     var videoInPicture = false { didSet { if videoInPicture != oldValue { BrowserModel.shared.pushState() } } }
 
+    /// Half the height of the picture in half its width. The Beast is 1920 by 1200, also while iOS reports 1080
+    /// lines; the owner wants the squares to stay laid out for that.
+    let tall = ChannelCorrection.height
+
     /// Where the correction works right now, for the settings page.
     var correctionReport: CorrectionReport { controller?.correctionReport ?? .noGlasses }
 
@@ -617,7 +621,7 @@ final class ExternalViewController: UIViewController {
         moveGuide()
         guide.isHidden = isStereo || (AppModel.shared.guideCell == nil && AppModel.shared.guideQuarter == nil)
         if let quarter = AppModel.shared.guideQuarter {
-            guide.show(quarter, columns: 2, rows: 2)
+            guide.show(quarter, columns: 2, rows: 2, circles: AppModel.shared.correction.ringBorders.map { CGFloat($0) })
         } else {
             guide.show(AppModel.shared.guideCell, columns: ChannelCorrection.columns, rows: ChannelCorrection.rows)
         }

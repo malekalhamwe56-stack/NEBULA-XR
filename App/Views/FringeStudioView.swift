@@ -208,6 +208,15 @@ struct FringeStudioView: View {
         }
     }
 
+    /// A circle never becomes smaller than the one inside it, or larger than the one around it.
+    private func border(_ index: Int) -> Binding<Float> {
+        Binding(get: { model.correction.ringBorders[index] }, set: { wanted in
+            let all = model.correction.ringBorders
+            let low = index > 0 ? all[index - 1] + 0.03 : 0.05, high = index < 2 ? all[index + 1] - 0.03 : 1.1
+            model.correction.ringBorders[index] = min(max(wanted, low), max(low, high))
+        })
+    }
+
     @ViewBuilder private var radialSections: some View {
         Section {
             FineSlider(title: "Radial blue", value: $model.correction.quarters[quarter].blue, tint: .blue, text: pixels)
@@ -216,7 +225,7 @@ struct FringeStudioView: View {
         } header: {
             quarterTitle(quarter)
         } footer: {
-            Text("Zero in the middle of the screen and stronger towards the edges of this quarter. Plus moves the colour outwards and minus inwards. This is added to the squares.")
+            Text("The circles below set how much of this counts where. Plus moves the colour outwards and minus inwards. This is added to the squares.")
         }
         Section {
             Button("Copy to all four quarters") {
@@ -226,6 +235,37 @@ struct FringeStudioView: View {
             Button("Set this quarter to zero", role: .destructive) {
                 model.correction.quarters[quarter] = ChannelCorrection.Quarter()
             }
+        }
+        Section {
+            FineSlider(title: "Circle 1, in the middle", value: $model.correction.rings[0], range: 0...1,
+                       step: 0.01, tint: Theme.accent, text: percent)
+            FineSlider(title: "Circle 2", value: $model.correction.rings[1], range: 0...1,
+                       step: 0.01, tint: Theme.accent, text: percent)
+            FineSlider(title: "Circle 3", value: $model.correction.rings[2], range: 0...1,
+                       step: 0.01, tint: Theme.accent, text: percent)
+            FineSlider(title: "Outside the circles", value: $model.correction.rings[3], range: 0...1,
+                       step: 0.01, tint: Theme.accent, text: percent)
+        } header: {
+            Text("Strength by circle")
+        } footer: {
+            Text("How much of the radial values counts in each circle. The same circles hold for all four quarters.")
+        }
+        Section {
+            FineSlider(title: "Size of circle 1", value: border(0), range: 0.05...1.1, step: 0.01, tint: Theme.accent, text: percent)
+            FineSlider(title: "Size of circle 2", value: border(1), range: 0.05...1.1, step: 0.01, tint: Theme.accent, text: percent)
+            FineSlider(title: "Size of circle 3", value: border(2), range: 0.05...1.1, step: 0.01, tint: Theme.accent, text: percent)
+            FineSlider(title: "Softness between the circles", value: $model.correction.ringSoftness, range: 0...1,
+                       step: 0.01, tint: Theme.accent, text: percent)
+            Button("Circles as they were at first") {
+                let first = ChannelCorrection()
+                model.correction.rings = first.rings
+                model.correction.ringBorders = first.ringBorders
+                model.correction.ringSoftness = first.ringSoftness
+            }
+        } header: {
+            Text("Size of the circles")
+        } footer: {
+            Text("100% reaches the left and right edges of the screen.")
         }
         Section {
             FineSlider(title: "Softness between the quarters", value: $model.correction.quarterBlend, range: 0...1,
@@ -341,6 +381,27 @@ private struct QuarterPicker: View {
                     ForEach(0..<2, id: \.self) { column in one(row * 2 + column) }
                 }
             }
+        }
+        .overlay {
+            GeometryReader { space in
+                let half = space.size.width / 2
+                ForEach(0..<3, id: \.self) { index in
+                    let radius = CGFloat(model.correction.ringBorders[index]) * half
+                    Circle().stroke(Color.white.opacity(0.75), lineWidth: 1.5)
+                        .frame(width: radius * 2, height: radius * 2)
+                        .position(x: half, y: space.size.height / 2)
+                }
+                // The share of each circle, along the line from the middle to the right.
+                ForEach(0..<4, id: \.self) { index in
+                    let all = [0] + model.correction.ringBorders.map { CGFloat($0) } + [1.0]
+                    let at = index == 0 ? 0 : (all[index] + max(all[index + 1], all[index] + 0.1)) / 2
+                    Text(verbatim: "\(Int((model.correction.rings[index] * 100).rounded()))")
+                        .font(.caption2.weight(.bold)).foregroundStyle(.white)
+                        .padding(.horizontal, 3).background(Color.black.opacity(0.65), in: Capsule())
+                        .position(x: half + at * half, y: space.size.height / 2)
+                }
+            }
+            .allowsHitTesting(false)
         }
         .aspectRatio(1.6, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: 12))

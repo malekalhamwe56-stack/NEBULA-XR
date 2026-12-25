@@ -141,8 +141,13 @@ final class AppModel: ObservableObject {
     /// While true the glasses show what it looks like without the colour correction.
     @Published var fringePaused = false { didSet { if fringePaused != oldValue { DisplayCoordinator.shared.relayout() } } }
     var fringe: ChannelCorrection {
-        guard !fringePaused else { return ChannelCorrection() }
+        guard !fringePaused else {
+            var none = ChannelCorrection()
+            none.tall = DisplayCoordinator.shared.tall
+            return none
+        }
         var value = correction
+        value.tall = DisplayCoordinator.shared.tall
         // Only the squares that the shader names; the saved values stay as they are.
         if trialOn { value = FringePoints.put(trialPoints, into: value) }
         value.offsetX = LensCentre.shared.offset.x
@@ -611,6 +616,15 @@ final class AppModel: ObservableObject {
         p.cellBlend = n[17]
         p.cellQuiet = n[18]
         p.hasCells = n[19]
+        p.lensTall = n[20]
+        p.ringEnd1 = n[21]
+        p.ringEnd2 = n[22]
+        p.ringEnd3 = n[23]
+        p.ring1 = n[24]
+        p.ring2 = n[25]
+        p.ring3 = n[26]
+        p.ring4 = n[27]
+        p.ringStep = n[28]
         if holdingOriginal {
             p.compareMode = 3
         } else if compare == .vertical || compare == .horizontal {

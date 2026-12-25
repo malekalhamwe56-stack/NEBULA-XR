@@ -33,6 +33,9 @@ static NXParams neutral(int w, int h) {
     p.lensCenterY = h / 2.0f;
     p.lensHalfWidth = w / 2.0f;
     p.fringeBright = 0.6f;
+    p.lensTall = 0.625f;
+    p.ringEnd1 = 0.2f; p.ringEnd2 = 0.42f; p.ringEnd3 = 0.69f; p.ringStep = 0.06f;
+    p.ring1 = 0; p.ring2 = 0.3f; p.ring3 = 0.5f; p.ring4 = 1;
     return p;
 }
 
@@ -423,16 +426,17 @@ int main() {
         k.topRightBlue = -2.00f; k.topRightRed = 1.00f; k.topRightGreen = -1.25f;
         k.lowLeftBlue = 3.00f; k.lowLeftRed = 0.25f; k.lowLeftGreen = 2.00f;
         k.lowRightBlue = -1.00f; k.lowRightRed = -2.00f; k.lowRightGreen = 0.50f;
-        k.quarterBlend = 0.3f;
+        k.quarterBlend = 0.3f; k.lensTall = 0.5625f; k.ring1 = 0.1f; k.ring4 = 0.9f;
         const float known[][5] = {
-            {0.9000f, 0.1000f, -1.4276f, -1.0241f, 0.2328f},
-            {-0.8000f, -0.5000f, -0.4000f, 1.2000f, 0.6000f},
-            {0.0000f, 0.6000f, -0.8400f, 0.9600f, 1.2000f},
-            {0.2000f, -0.6000f, 0.8533f, -1.6711f, -1.0578f},
-            {0.7000f, 0.5000f, -1.6000f, -0.8000f, 0.4000f},
-            {0.0500f, 0.0200f, -0.0243f, 0.0003f, 0.0204f},
-            {-1.0000f, 0.6250f, 0.2500f, 3.0000f, 2.0000f},
-            {1.4000f, -0.9000f, 1.0000f, -2.0000f, -1.2500f},
+            {0.9000f, 0.1000f, -1.5095f, -0.9968f, 0.2806f},
+            {-0.8000f, -0.5000f, -0.4500f, 1.3500f, 0.6750f},
+            {0.0000f, 0.5000f, -0.4375f, 0.5000f, 0.6250f},
+            {0.2000f, -0.3600f, 0.3375f, -0.6609f, -0.4184f},
+            {0.7000f, 0.0500f, -0.8697f, -0.9737f, 0.0019f},
+            {0.0500f, 0.0200f, -0.0500f, 0.0016f, 0.0421f},
+            {-1.0000f, 0.5625f, 0.2250f, 2.7000f, 1.8000f},
+            {1.4000f, -0.9000f, 0.9000f, -1.8000f, -1.1250f},
+            {0.1700f, 0.1000f, -0.2809f, -0.1220f, 0.0963f},
         };
         bool same = true;
         for (auto &row : known) {

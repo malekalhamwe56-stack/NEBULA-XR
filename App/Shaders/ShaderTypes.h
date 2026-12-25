@@ -40,6 +40,10 @@ typedef struct NXParams {
     float topLeftBlue, topLeftRed, topLeftGreen, topRightBlue, topRightRed, topRightGreen;
     float lowLeftBlue, lowLeftRed, lowLeftGreen, lowRightBlue, lowRightRed, lowRightGreen;
     float quarterBlend;    // 0: each quarter keeps to itself
+    float lensTall;        // half the height of the picture in half screen widths
+    float ringEnd1, ringEnd2, ringEnd3;   // where the circles end, in half screen widths from the middle
+    float ring1, ring2, ring3, ring4;     // how much counts in each circle and outside
+    float ringStep;        // half the width of the soft step between two circles
     float lensAtX, lensAtY;      // the middle of the lens on the picture, in half screen widths
     float cellBlend, cellQuiet, hasCells;   // the squares, see nx_cells
     float fringeDark, fringeBright;   // share on dark colours, and the brightness that counts as bright

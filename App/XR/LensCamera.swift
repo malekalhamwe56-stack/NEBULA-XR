@@ -12,13 +12,18 @@ final class LensCamera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, 
     private var device: AVCaptureDevice?
     private var light = 0.25   // share of the exposure range that is used
     private var wait = 0
+    private var tall = ChannelCorrection.height
 
     init(handler: @escaping @Sendable (FringeMeter.Reading) -> Void) {
         self.handler = handler
     }
 
-    func start() {
-        queue.async { self.begin() }
+    /// The height is half the picture's, in half screen widths.
+    func start(tall: Float) {
+        queue.async {
+            self.tall = tall
+            self.begin()
+        }
     }
 
     func stop() {
@@ -79,7 +84,7 @@ final class LensCamera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, 
         defer { CVPixelBufferUnlockBaseAddress(image, .readOnly) }
         guard let base = CVPixelBufferGetBaseAddress(image) else { return }
         let reading = FringeMeter.read(base.assumingMemoryBound(to: UInt8.self), width: CVPixelBufferGetWidth(image),
-                                       height: CVPixelBufferGetHeight(image), rowBytes: CVPixelBufferGetBytesPerRow(image))
+                                       height: CVPixelBufferGetHeight(image), rowBytes: CVPixelBufferGetBytesPerRow(image), tall: tall)
         let before = light
         if reading.peak > 225 { light = max(light - 0.05, 0) }
         if reading.peak < 130 { light = min(light + (reading.peak < 60 ? 0.08 : 0.04), 1) }
@@ -112,7 +117,7 @@ final class LensMeter: ObservableObject {
             refused = true
             return
         }
-        camera.start()
+        camera.start(tall: DisplayCoordinator.shared.tall)
     }
 
     func close() { camera.stop() }

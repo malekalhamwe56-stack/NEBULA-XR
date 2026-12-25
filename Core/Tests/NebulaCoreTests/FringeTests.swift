@@ -151,15 +151,18 @@ final class FringeTests: XCTestCase {
         var fringe = ChannelCorrection()
         fringe.quarters = [.init(blue: 1.5, red: -0.5, green: 0.75), .init(blue: -2, red: 1, green: -1.25), .init(blue: 3, red: 0.25, green: 2), .init(blue: -1, red: -2, green: 0.5)]
         fringe.quarterBlend = 0.3
+        fringe.rings = [0.1, 0.3, 0.5, 0.9]
+        fringe.tall = 0.5625
         let known: [[Float]] = [
-            [0.9, 0.1, 0.9939, 0.1104, -1.4276, -1.0241, 0.2328],
-            [-0.8, -0.5, -0.8480, -0.5300, -0.4000, 1.2000, 0.6000],
-            [0, 0.6, 0.0000, 1.0000, -0.8400, 0.9600, 1.2000],
-            [0.2, -0.6, 0.3162, -0.9487, 0.8533, -1.6711, -1.0578],
-            [0.7, 0.5, 0.8137, 0.5812, -1.6000, -0.8000, 0.4000],
-            [0.05, 0.02, 0.9285, 0.3714, -0.0243, 0.0003, 0.0204],
-            [-1, 0.625, -0.8480, 0.5300, 0.2500, 3.0000, 2.0000],
-            [1.4, -0.9, 0.8412, -0.5408, 1.0000, -2.0000, -1.2500],
+            [0.9, 0.1, 0.9939, 0.1104, -1.5095, -0.9968, 0.2806],
+            [-0.8, -0.5, -0.8480, -0.5300, -0.4500, 1.3500, 0.6750],
+            [0, 0.5, 0.0000, 1.0000, -0.4375, 0.5000, 0.6250],
+            [0.2, -0.36, 0.4856, -0.8742, 0.3375, -0.6609, -0.4184],
+            [0.7, 0.05, 0.9975, 0.0712, -0.8697, -0.9737, 0.0019],
+            [0.05, 0.02, 0.9285, 0.3714, -0.0500, 0.0016, 0.0421],
+            [-1, 0.5625, -0.8716, 0.4903, 0.2250, 2.7000, 1.8000],
+            [1.4, -0.9, 0.8412, -0.5408, 0.9000, -1.8000, -1.1250],
+            [0.17, 0.1, 0.8619, 0.5070, -0.2809, -0.1220, 0.0963],
         ]
         for k in known {
             let got = fringe.radial(x: k[0], y: k[1])
@@ -169,6 +172,24 @@ final class FringeTests: XCTestCase {
             XCTAssertEqual(got.blue, k[5], accuracy: 0.002)
             XCTAssertEqual(got.green, k[6], accuracy: 0.002)
         }
+    }
+
+    func testCirclesWeakenTowardsTheMiddle() throws {
+        var fringe = ChannelCorrection()
+        for (distance, share) in [(0, 0), (0.1, 0), (0.31, 0.3), (0.55, 0.5), (0.8, 1), (1.4, 1)] as [(Float, Float)] {
+            XCTAssertEqual(fringe.ring(at: distance), share, accuracy: 0.0001)
+        }
+        var last: Float = -1
+        for step in 0...100 {   // never a jump the other way
+            let now = fringe.ring(at: Float(step) / 100)
+            XCTAssertGreaterThanOrEqual(now, last)
+            last = now
+        }
+        fringe.rings = [0.1, 0.2, 0.6, 0.8]
+        fringe.ringBorders = [0.5, 0.3, 0.3]   // out of order must not break it
+        XCTAssertEqual(fringe.ring(at: 0.1), 0.1, accuracy: 0.0001)
+        XCTAssertEqual(fringe.ring(at: 1), 0.8, accuracy: 0.0001)
+        XCTAssertEqual(try JSONDecoder().decode(ChannelCorrection.self, from: JSONEncoder().encode(fringe)), fringe)
     }
 
     func testAQuarterKeepsToItself() throws {

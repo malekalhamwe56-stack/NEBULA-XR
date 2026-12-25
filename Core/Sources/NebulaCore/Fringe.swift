@@ -66,7 +66,7 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
     public static let brightRange: ClosedRange<Float> = 0.1...1
     public static let centreRange: ClosedRange<Float> = -0.3...0.3
     /// Half the height of the glasses' picture (16:10) in half screen widths.
-    static let height: Float = 0.625
+    public static let height: Float = 0.625
 
     /// The same everywhere on the glasses.
     public var redX: Float = 0
@@ -96,6 +96,15 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
     public var quarters = [Quarter](repeating: Quarter(), count: 4)
     /// How softly a quarter goes over into the ones beside it. 0 keeps each to itself.
     public var quarterBlend: Float = 0
+    /// How much of the radial values counts in each circle, from the innermost to all that lies outside.
+    public var rings: [Float] = [0, 0.3, 0.5, 1]
+    /// Where the three circles end, in half screen widths from the middle.
+    public var ringBorders: [Float] = [0.2, 0.42, 0.69]
+    /// 0 makes a sharp step from circle to circle, 1 the gentlest.
+    public var ringSoftness: Float = 0.6
+
+    /// Half the height of the picture in half screen widths, as the glasses show it now. Never saved.
+    public var tall: Float = ChannelCorrection.height
 
     /// Squares on top of the quarters, five in a row and four rows, from the top left.
     public static let columns = 5
@@ -131,8 +140,8 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
     /// The amount in the middle, compared with the one at the edge.
     private var middleShare: Float { even ? atMiddle / max(atEdge, 0.01) : 0 }
 
-    /// Blue and red along the line from the middle, for each quarter of the screen: nothing in the middle and
-    /// all of it at the edge. Above 0 is outwards. They are added to the squares.
+    /// Blue and red along the line from the middle, for each quarter of the screen. The circles say
+    /// how much of it counts where. Above 0 is outwards. They are added to the squares.
     public struct Quarter: Codable, Equatable, Sendable {
         public var blue: Float = 0
         public var red: Float = 0
@@ -155,18 +164,35 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
         set { for index in quarters.indices { quarters[index].red = newValue } }
     }
 
+    /// The circles' borders in rising order, and half the width of the soft step between two circles.
+    private var circles: (borders: [Float], step: Float) {
+        let first = max(ringBorders[0], 0.02), second = max(ringBorders[1], first + 0.02), third = max(ringBorders[2], second + 0.02)
+        return ([first, second, third], max(ringSoftness * 0.5 * min(first, second - first, third - second), 0.0005))
+    }
+
+    /// How much of the radial values counts at this distance from the middle, by its circle.
+    public func ring(at distance: Float) -> Float {
+        let (borders, step) = circles
+        var share = rings[0]
+        for index in 0..<3 {
+            let t = min(max((distance - borders[index] + step) / (2 * step), 0), 1)
+            share += (rings[index + 1] - rings[index]) * t * t * (3 - 2 * t)
+        }
+        return share
+    }
+
     /// The way outwards at a place, and how many pixels the quarters move red and blue along it.
     /// Same formula as nx_radial in ColorMath.h and radial in page.js.
     public func radial(x: Float, y: Float) -> (x: Float, y: Float, red: Float, blue: Float, green: Float) {
         let away = (x * x + y * y).squareRoot()
         guard away > 0.0001 else { return (0, 0, 0, 0, 0) }
-        let far = min(max(abs(x), abs(y) / Self.height), 1)
+        let far = ring(at: away)
         func side(_ value: Float) -> Float {
             guard quarterBlend > 0.001 else { return value >= 0 ? 1 : 0 }
             let t = min(max((value / quarterBlend + 1) / 2, 0), 1)
             return t * t * (3 - 2 * t)
         }
-        let right = side(x), below = side(y / Self.height)
+        let right = side(x), below = side(y / tall)
         func mixed(_ value: (Quarter) -> Float) -> Float {
             ((value(quarters[0]) * (1 - right) + value(quarters[1]) * right) * (1 - below)
                 + (value(quarters[2]) * (1 - right) + value(quarters[3]) * right) * below) * far
@@ -194,6 +220,10 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
         value.offsetX = 0
         value.offsetY = 0
         value.quarterBlend = fine(quarterBlend)
+        value.rings = rings.map { fine($0) }
+        value.ringBorders = zip(ringBorders, [0.2, 0.42, 0.69] as [Float]).map { fine($0, $1) }
+        value.ringSoftness = fine(ringSoftness, 0.6)
+        value.tall = Self.height
         value.quarters = quarters.map { Quarter(blue: fine($0.blue), red: fine($0.red), green: fine($0.green)) }
         value.cells = cells.map {
             FringeCell(blueX: fine($0.blueX), blueY: fine($0.blueY), redX: fine($0.redX), redY: fine($0.redY))
@@ -236,7 +266,7 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
         set { sides[side.rawValue] = newValue }
     }
 
-    private enum CodingKeys: String, CodingKey { case redX, redY, blueX, blueY, sides, blend, centreX, centreY, even, atEdge, atMiddle, onDark, brightFrom, cells, cellBlend, quiet, quarters, quarterBlend }
+    private enum CodingKeys: String, CodingKey { case redX, redY, blueX, blueY, sides, blend, centreX, centreY, even, atEdge, atMiddle, onDark, brightFrom, cells, cellBlend, quiet, quarters, quarterBlend, rings, ringBorders, ringSoftness }
     private enum OldKeys: String, CodingKey { case redRadial, blueRadial, redInner, blueInner, top }
 
     public init(from decoder: Decoder) throws {
@@ -258,6 +288,9 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
         if let all = try saved.decodeIfPresent([FringeCell].self, forKey: .cells), all.count == Self.columns * Self.rows {
             cells = all
         }
+        if let four = try saved.decodeIfPresent([Float].self, forKey: .rings), four.count == 4 { rings = four }
+        if let three = try saved.decodeIfPresent([Float].self, forKey: .ringBorders), three.count == 3 { ringBorders = three }
+        ringSoftness = try saved.decodeIfPresent(Float.self, forKey: .ringSoftness) ?? 0.6
         quarterBlend = try saved.decodeIfPresent(Float.self, forKey: .quarterBlend) ?? 0
         let kept = try saved.decodeIfPresent([Quarter].self, forKey: .quarters)
         if let kept, kept.count == 4 { quarters = kept }
@@ -292,12 +325,14 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
     }
 
     /// Everything the shaders need: blue, red and green of each quarter, their softness, the share on dark colours, the
-    /// brightness that counts as bright, the middle of the lens, and the softness, quiet part and use of the squares.
+    /// brightness that counts as bright, the middle of the lens, and the softness, quiet part and use of the squares, the
+    /// height of the picture, and the circles: three borders, four shares and the step between them.
     public var numbers: [Float] {
         quarters.flatMap { [$0.blue, $0.red, $0.green] } + [quarterBlend, onDark, max(brightFrom, 0.05), offsetX, offsetY,
-                                                 cellBlend, max(quiet, 0.001), hasCells ? 1 : 0]
+                                                 cellBlend, max(quiet, 0.001), hasCells ? 1 : 0, tall]
+            + circles.borders + rings + [circles.step]
     }
-    public static let numberCount = 20
+    public static let numberCount = 29
 
     public var hasCells: Bool { !cells.allSatisfy(\.isOff) }
     /// Four numbers for each square: blue right and down, red right and down.
@@ -313,7 +348,7 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
             let t = min(max((place - Float(first) - 0.5) / max(cellBlend, 0.01) + 0.5, 0), 1)
             return (first, t * t * (3 - 2 * t))
         }
-        let across = part((x + 1) / 2, Self.columns), down = part((y / Self.height + 1) / 2, Self.rows)
+        let across = part((x + 1) / 2, Self.columns), down = part((y / tall + 1) / 2, Self.rows)
         let near = min((x * x + y * y).squareRoot() / max(quiet, 0.001), 1), outside = near * near * (3 - 2 * near)
         var sum = [Float](repeating: 0, count: 4)
         for (row, rowShare) in [(down.first, 1 - down.share), (down.first + 1, down.share)] {

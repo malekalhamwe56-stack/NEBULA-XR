@@ -162,12 +162,25 @@ static inline float nx_half(float place, float blend) {
     return t * t * (3.0f - 2.0f * t);
 }
 
-// How many pixels red, green and blue move outwards at a place: nothing in the middle, all of it at the edge,
+static inline float nx_ring_step(float distance, float end, float half_) {
+    float t = clamp((distance - end + half_) / (2.0f * half_), 0.0f, 1.0f);
+    return t * t * (3.0f - 2.0f * t);
+}
+
+// How much of the radial values counts at this distance from the middle, by its circle.
+static inline float nx_ring(float distance, NXParams p) {
+    float half_ = max(p.ringStep, 0.0005f);
+    return p.ring1 + (p.ring2 - p.ring1) * nx_ring_step(distance, p.ringEnd1, half_)
+        + (p.ring3 - p.ring2) * nx_ring_step(distance, p.ringEnd2, half_)
+        + (p.ring4 - p.ring3) * nx_ring_step(distance, p.ringEnd3, half_);
+}
+
+// How many pixels red, green and blue move outwards at a place: what its circle lets through,
 // with amounts of its own in each quarter. The place is in half screen widths, y downwards.
 static inline float3 nx_radial(float2 q, NXParams p) {
     float x = q.x - p.lensAtX, y = q.y - p.lensAtY;
-    float far = min(max(abs(x), abs(y) / 0.625f), 1.0f);
-    float right = nx_half(x, p.quarterBlend), below = nx_half(y / 0.625f, p.quarterBlend);
+    float far = nx_ring(sqrt(x * x + y * y), p);
+    float right = nx_half(x, p.quarterBlend), below = nx_half(y / p.lensTall, p.quarterBlend);
     float3 upper = NX_F3(p.topLeftRed, p.topLeftGreen, p.topLeftBlue) * (1.0f - right)
         + NX_F3(p.topRightRed, p.topRightGreen, p.topRightBlue) * right;
     float3 lower = NX_F3(p.lowLeftRed, p.lowLeftGreen, p.lowLeftBlue) * (1.0f - right)
@@ -185,7 +198,7 @@ static inline float nx_step_between(float place, float first, float blend) {
 static inline float4 nx_cells(float2 q, constant float4 *cells, NXParams p) {
     float x = q.x - p.lensAtX, y = q.y - p.lensAtY;
     float across = clamp((x + 1.0f) * 2.5f - 0.5f, 0.0f, 4.0f);
-    float down = clamp((y / 0.625f + 1.0f) * 2.0f - 0.5f, 0.0f, 3.0f);
+    float down = clamp((y / p.lensTall + 1.0f) * 2.0f - 0.5f, 0.0f, 3.0f);
     float column = min(floor(across), 3.0f), row = min(floor(down), 2.0f);
     float right = nx_step_between(across, column, p.cellBlend), below = nx_step_between(down, row, p.cellBlend);
     int at = int(row) * 5 + int(column);
@@ -230,8 +243,8 @@ static inline float3 nx_pattern(float2 pixel, NXParams p) {
         // the last of the top row the second largest. Read by FringeMeter.swift.
         float x = (pixel.x - p.lensCenterX) / p.lensHalfWidth, y = (pixel.y - p.lensCenterY) / p.lensHalfWidth;
         float column = clamp(floor((x + 1.0f) * 2.5f), 0.0f, 4.0f);
-        float row = clamp(floor((y / 0.625f + 1.0f) * 2.0f), 0.0f, 3.0f);
-        float dx = x - ((column + 0.5f) / 2.5f - 1.0f), dy = y - ((row + 0.5f) / 2.0f - 1.0f) * 0.625f;
+        float row = clamp(floor((y / p.lensTall + 1.0f) * 2.0f), 0.0f, 3.0f);
+        float dx = x - ((column + 0.5f) / 2.5f - 1.0f), dy = y - ((row + 0.5f) / 2.0f - 1.0f) * p.lensTall;
         float radius = row > 0.5f ? 0.021f : column < 0.5f ? 0.036f : column > 3.5f ? 0.028f : 0.021f;
         float cover = clamp((radius - sqrt(dx * dx + dy * dy)) * p.lensHalfWidth + 0.5f, 0.0f, 1.0f);
         return NX_F3(cover, cover, cover);

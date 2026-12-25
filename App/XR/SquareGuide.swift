@@ -30,9 +30,9 @@ final class SquareGuide: UIView {
     private static let accent = UIColor(red: 1, green: 0.74, blue: 0.36, alpha: 1)
 
     /// The 20 squares or the four quarters, with the one being set in colour.
-    func show(_ cell: Int?, columns: Int, rows: Int) {
+    func show(_ cell: Int?, columns: Int, rows: Int, circles: [CGFloat] = []) {
         guard let cell, bounds.width > 0 else { return }
-        let state = "\(columns) \(cell) \(bounds)"
+        let state = "\(columns) \(cell) \(bounds) \(circles)"
         guard state != shown else { return }
         shown = state
         let size = CGSize(width: bounds.width / CGFloat(columns), height: bounds.height / CGFloat(rows))
@@ -44,6 +44,12 @@ final class SquareGuide: UIView {
         CATransaction.setDisableActions(true)
         let grid = UIBezierPath()
         for index in 0..<columns * rows { grid.append(UIBezierPath(rect: place(index))) }
+        let half = bounds.width / 2
+        for circle in circles {
+            let middle = CGPoint(x: half, y: bounds.midY)
+            grid.move(to: CGPoint(x: middle.x + circle * half, y: middle.y))
+            grid.addArc(withCenter: middle, radius: circle * half, startAngle: 0, endAngle: 2 * .pi, clockwise: true)
+        }
         lines.path = grid.cgPath
         lines.lineWidth = max(bounds.height / 900, 1)
         chosen.path = UIBezierPath(rect: place(cell).insetBy(dx: 2, dy: 2)).cgPath
