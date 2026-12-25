@@ -1,43 +1,22 @@
 import NebulaCore
 import SwiftUI
 
-extension ChannelCorrection.Side {
-    var title: LocalizedStringKey {
-        switch self {
-        case .top: "Triangle 1: top"
-        case .right: "Triangle 2: right"
-        case .bottom: "Triangle 3: bottom"
-        case .left: "Triangle 4: left"
-        }
-    }
-}
-
-/// Colour fringes, set apart for the four triangles between the middle of the glasses and each side.
+/// Colour fringes, set apart for the 20 squares of the glasses.
 struct FringeStudioView: View {
     @ObservedObject private var model = AppModel.shared
     @ObservedObject private var display = DisplayCoordinator.shared
     @ObservedObject private var lens = LensCentre.shared
-    @State private var side = ChannelCorrection.Side.left
     @State private var cell = 9
-    @State private var squares = false
     @State private var edgeMissed = false
     @State private var before: ChannelCorrection?
     @AppStorage("fringeGuide") private var guide = true
 
-    private var chosen: Binding<FringeSide> {
-        Binding(get: { model.correction[side] }, set: { model.correction[side] = $0 })
-    }
-
-    private func pixels(_ value: Float) -> String { String(format: "%+.2f px", value) }
     private func percent(_ value: Float) -> String { "\(Int((value * 100).rounded()))%" }
 
     var body: some View {
         List {
-            if squares {
-                squareSections
-            } else {
-                triangleSections
-            }
+            squareSections
+            reportSection
             lensSection
             Section {
                 FineSlider(title: "Effect on dark colours", value: $model.correction.onDark, range: 0...1,
@@ -59,25 +38,14 @@ struct FringeStudioView: View {
             Section {
                 Button("Back to how it was when I came in") { if let before { model.correction = before } }
                     .disabled(before == nil || before == model.correction)
-                Button("Use the values measured on The Beast") { model.correction.sides = ChannelCorrection.beast.sides }
+                Button("Use the values measured on The Beast") { model.correction.cells = ChannelCorrection.beast.cells }
             }
         }
         .nebulaList()
         .safeAreaInset(edge: .top, spacing: 0) {
             VStack(spacing: 8) {
-                Picker("Shape", selection: $squares) {
-                    Text("Triangles").tag(false)
-                    Text("Squares").tag(true)
-                }
-                .pickerStyle(.segmented)
-                .padding(.horizontal)
-                if squares {
-                    SquarePicker(cell: $cell).frame(maxHeight: 170)
-                    squareTitle(cell).font(.headline).foregroundStyle(Theme.accent)
-                } else {
-                    TrianglePicker(side: $side).frame(maxHeight: 170)
-                    Text(side.title).font(.headline).foregroundStyle(Theme.accent)
-                }
+                SquarePicker(cell: $cell).frame(maxHeight: 170)
+                squareTitle(cell).font(.headline).foregroundStyle(Theme.accent)
             }
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity)
@@ -92,18 +60,15 @@ struct FringeStudioView: View {
                 .padding(10)
                 .background(Theme.card)
         }
-        .navigationTitle("Colour by side")
+        .navigationTitle("Colour by square")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             if before == nil { before = model.correction }
             showGuide()
         }
-        .onChange(of: side) { showGuide() }
         .onChange(of: cell) { showGuide() }
-        .onChange(of: squares) { showGuide() }
         .onChange(of: guide) { showGuide() }
         .onDisappear {
-            model.guideSide = nil
             model.guideCell = nil
             model.fringePaused = false
             model.testPattern = 0
@@ -111,62 +76,7 @@ struct FringeStudioView: View {
     }
 
     private func showGuide() {
-        model.guideSide = guide && !squares ? side : nil
-        model.guideCell = guide && squares ? cell : nil
-    }
-
-    @ViewBuilder private var triangleSections: some View {
-        Section {
-            if model.correction.even {
-                FineSlider(title: "Blue", value: chosen.blueEdge, tint: .blue, text: pixels)
-                FineSlider(title: "Red", value: chosen.redEdge, tint: .red, text: pixels)
-            } else {
-                FineSlider(title: "Blue, inner part", value: chosen.blueInner, tint: .blue, text: pixels)
-                FineSlider(title: "Blue at edges", value: chosen.blueEdge, tint: .blue, text: pixels)
-                FineSlider(title: "Red, inner part", value: chosen.redInner, tint: .red, text: pixels)
-                FineSlider(title: "Red at edges", value: chosen.redEdge, tint: .red, text: pixels)
-                FineSlider(title: "Where the inner part is", value: chosen.middle, range: ChannelCorrection.middleRange,
-                           step: 0.01, tint: Theme.accent, text: percent)
-            }
-        } header: {
-            Text(side.title)
-        } footer: {
-            Text("Plus moves the colour outwards and minus inwards.")
-        }
-        Section {
-            Button("Copy to the opposite side") { model.correction[side.opposite] = model.correction[side] }
-            Button("Copy to all sides") {
-                for other in ChannelCorrection.Side.allCases { model.correction[other] = model.correction[side] }
-            }
-            Button("Reverse this side") { model.correction[side] = model.correction[side].scaled(-1) }
-            Button("Set this side to zero", role: .destructive) { model.correction[side] = FringeSide() }
-        }
-        Section {
-            Toggle("Even change from the edge to the middle", isOn: $model.correction.even)
-            if model.correction.even {
-                FineSlider(title: "Effect at the edge", value: $model.correction.atEdge, range: 0...1,
-                           step: 0.01, tint: Theme.accent, text: percent)
-                FineSlider(title: "Effect in the middle", value: $model.correction.atMiddle, range: 0...1,
-                           step: 0.01, tint: Theme.accent, text: percent)
-            }
-        } header: {
-            Text("From the edge to the middle")
-        } footer: {
-            Text("The same for all four triangles. Turn it off to set the inner part and the edge of each side yourself.")
-        }
-        Section {
-            FineSlider(title: "Influence of the neighbours", value: $model.correction.blend, range: 0...1,
-                       step: 0.01, tint: Theme.accent, text: percent)
-            FineSlider(title: "Middle, left and right", value: $model.correction.centreX,
-                       range: ChannelCorrection.centreRange, step: 0.005, tint: Theme.accent, text: percent)
-            FineSlider(title: "Middle, up and down", value: $model.correction.centreY,
-                       range: ChannelCorrection.centreRange, step: 0.005, tint: Theme.accent, text: percent)
-            Button("Reverse all four sides") { model.correction = model.correction.reversed }
-        } header: {
-            Text("All four triangles")
-        } footer: {
-            Text("At 0% each triangle ends sharply at its border. Higher values let it flow over into the ones beside it.")
-        }
+        model.guideCell = guide ? cell : nil
     }
 
     private var square: Binding<FringeCell> {
@@ -189,7 +99,7 @@ struct FringeStudioView: View {
         } header: {
             squareTitle(cell)
         } footer: {
-            Text("Each press moves the colour by 0.05 of a pixel. Hold an arrow to go on. This is added to the triangles.")
+            Text("Each press moves the colour by 0.05 of a pixel. Hold an arrow to go on.")
         }
         Section {
             Button("Copy mirrored to the other half") { model.correction.cells[opposite] = model.correction.cells[cell].mirrored }
@@ -197,6 +107,8 @@ struct FringeStudioView: View {
             Button("Copy to all squares") {
                 model.correction.cells = model.correction.cells.map { _ in model.correction.cells[cell] }
             }
+            Button("Reverse this square") { model.correction.cells[cell] = model.correction.cells[cell].scaled(-1) }
+            Button("Reverse all squares") { model.correction.cells = model.correction.cells.map { $0.scaled(-1) } }
             Button("Set this square to zero", role: .destructive) { model.correction.cells[cell] = FringeCell() }
             Button("Set all squares to zero", role: .destructive) {
                 model.correction.cells = model.correction.cells.map { _ in FringeCell() }
@@ -209,6 +121,55 @@ struct FringeStudioView: View {
                        step: 0.01, tint: Theme.accent, text: percent)
         } header: {
             Text("All squares")
+        }
+    }
+
+    /// What the correction does on the glasses at this moment.
+    private var reportSection: some View {
+        Section {
+            TimelineView(.periodic(from: .now, by: 1)) { _ in
+                let report = display.correctionReport
+                Label {
+                    HStack {
+                        words(for: report)
+                        Spacer()
+                        switch report {
+                        case .running(let time), .resting(let time):
+                            Text(verbatim: "\(time) ms").monospacedDigit().foregroundStyle(.secondary)
+                        default: EmptyView()
+                        }
+                    }
+                } icon: {
+                    Image(systemName: works(report) ? "checkmark.circle.fill" : "exclamationmark.triangle")
+                        .foregroundStyle(works(report) ? .green : Theme.accent)
+                }
+            }
+            Toggle("Correct web pages and the home screen too", isOn: $model.correctPages)
+        } header: {
+            Text("On the glasses now")
+        }
+    }
+
+    private func works(_ report: CorrectionReport) -> Bool {
+        switch report {
+        case .direct, .running, .resting: true
+        default: false
+        }
+    }
+
+    private func words(for report: CorrectionReport) -> Text {
+        switch report {
+        case .noGlasses: Text("No glasses connected")
+        case .nothingSet: Text("All values are zero")
+        case .pagesOff: Text("Turned off for pages and the home screen")
+        case .starting: Text("Starting")
+        case .refused: Text("iOS gives no picture of this page. Trying again in a moment.")
+        case .mirror: Text("iOS mirrors the iPhone here, and apps cannot change that")
+        case .systemVideo: Text("iOS plays this film itself, so its colours cannot be corrected")
+        case .protectedVideo: Text("This video is protected, so its colours cannot be corrected")
+        case .direct: Text("Working at the full frame rate")
+        case .running: Text("Working on the whole page")
+        case .resting: Text("Working while the page rests")
         }
     }
 
@@ -245,60 +206,6 @@ struct FringeStudioView: View {
         } footer: {
             Text("Where the middle of the lens is, there is no effect. When the glasses hold the screen still in the room and you turn your head to the edge, the effect there goes away and moves with the lens. If the screen moves with your head, leave it in the middle.")
         }
-    }
-}
-
-/// The screen of the glasses with its four triangles. The one being set is lit.
-private struct TrianglePicker: View {
-    @ObservedObject private var model = AppModel.shared
-    @Binding var side: ChannelCorrection.Side
-
-    private func triangle(_ side: ChannelCorrection.Side, _ size: CGSize) -> Path {
-        let corners = [CGPoint.zero, CGPoint(x: size.width, y: 0), CGPoint(x: size.width, y: size.height),
-                       CGPoint(x: 0, y: size.height)]
-        return Path { path in
-            path.move(to: middle(size))
-            path.addLine(to: corners[side.rawValue])
-            path.addLine(to: corners[(side.rawValue + 1) % 4])
-            path.closeSubpath()
-        }
-    }
-
-    private func middle(_ size: CGSize) -> CGPoint {
-        CGPoint(x: size.width / 2 * (1 + CGFloat(model.correction.centreX)),
-                y: size.height / 2 + size.width / 2 * CGFloat(model.correction.centreY))
-    }
-
-    var body: some View {
-        GeometryReader { space in
-            let size = space.size
-            ZStack {
-                ForEach(ChannelCorrection.Side.allCases, id: \.self) { one in
-                    let lit = one == side
-                    let centre = triangle(one, size).boundingRect
-                    triangle(one, size)
-                        .fill(lit ? Theme.accent : Theme.raised)
-                        .overlay(triangle(one, size).stroke(Color.black, lineWidth: 2))
-                        .contentShape(triangle(one, size))
-                        .onTapGesture {
-                            side = one
-                            UISelectionFeedbackGenerator().selectionChanged()
-                        }
-                        .accessibilityElement()
-                        .accessibilityLabel(Text(one.title))
-                        .accessibilityAddTraits(lit ? [.isButton, .isSelected] : .isButton)
-                    Text(verbatim: "\(one.rawValue + 1)")
-                        .font(.title2.weight(.bold))
-                        .foregroundStyle(lit ? Color.black : .white)
-                        .position(x: one == .left ? centre.width * 0.4 : one == .right ? size.width - centre.width * 0.4 : size.width / 2,
-                                  y: one == .top ? centre.height * 0.4 : one == .bottom ? size.height - centre.height * 0.4 : size.height / 2)
-                        .allowsHitTesting(false)
-                }
-            }
-        }
-        .aspectRatio(1.6, contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
-        .environment(\.layoutDirection, .leftToRight)   // left on the glasses is left here
     }
 }
 

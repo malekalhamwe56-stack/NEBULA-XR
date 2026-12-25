@@ -345,7 +345,7 @@ int main() {
             NXVertexOut out;
             out.position = (float4){u * 100, v * 100, 0, 1};
             out.uv = (float2){u, v};
-            return nx_theatre(out, red.texture(), empty, p, s);
+            return nx_theatre(out, red.texture(), empty, p, s, currentCells);
         };
         expect(near(at(0.5f, 0.5f).r, 0.8f), "picture on the screen");
         expect(near(at(0.02f, 0.05f).r, 0), "black room stays black");
@@ -489,6 +489,22 @@ int main() {
             float resting = render(white, e, 128, 72).at(126, 36).b;
             e.lensAtX = 1;
             expect(resting == 0 && render(white, e, 128, 72).at(126, 36).b > 0.9f, "nothing where the middle of the lens is");
+        }
+        {   // A white button on a clear ground, over something else.
+            Image button(128, 72);
+            for (int y = 0; y < 72; ++y) for (int x = 0; x < 128; ++x) button.at(x, y) = x >= 100 && x < 110 ? (float4){1, 1, 1, 1} : (float4){0, 0, 0, 0};
+            NXParams o = neutral(128, 72);
+            o.lensCenterX = 64; o.lensCenterY = 36; o.lensHalfWidth = 64;
+            o.cellBlend = 0.6f; o.cellQuiet = 0.1f; o.hasCells = 1;
+            for (auto &cell : currentCells) { cell = (float4){3, 0, -2, 0}; }
+            auto look = [&](int x) {
+                NXVertexOut v; v.position = (float4){x + 0.5f, 36.5f, 0, 1}; v.uv = (float2){(x + 0.5f) / 128, 36.5f / 72};
+                return nx_overlay(v, button.texture(), o, currentCells);
+            };
+            float4 right = look(111), left = look(98), middle = look(105), far = look(80);
+            expect(right.z > 0.9f && right.y < 0.01f && right.x < 0.01f && right.w > 0.9f && left.x > 0.9f && left.z < 0.01f
+                   && middle.x > 0.9f && middle.y > 0.9f && middle.z > 0.9f && far.w == 0, "bars over a picture are corrected and stay clear around");
+            for (auto &cell : currentCells) { cell = (float4){0, 0, 0, 0}; }
         }
         expect(same, "four triangles give the known amounts");
         expect(bent.at(127, 0).r == 0, "corners outside the picture are black");

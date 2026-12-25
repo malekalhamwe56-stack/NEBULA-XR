@@ -223,6 +223,7 @@ final class BrowserModel: NSObject, ObservableObject {
         var state = WebScript.State(external: onGlasses, fill: videoFill)
         if onGlasses {
             state.lensEdge = videoFill ? model.lens.edge : 0
+            if DisplayCoordinator.shared.videoInPicture { state.css = "" }
             state.lensStart = model.lens.start
             let fringe = model.fringe
             state.fringe = fringe.isOff ? [] : fringe.numbers
@@ -381,7 +382,9 @@ final class BrowserModel: NSObject, ObservableObject {
                 AppModel.shared.glassesStereoOutput = false
                 GlassesBar.shared.say(.no3D)
             }
+            let changed = videoStatus.mode != mode
             videoStatus = VideoStatus(mode: mode, from: body["from"] as? String ?? "", to: body["to"] as? String ?? "")
+            if changed { DisplayCoordinator.shared.relayout() }
         default: break
         }
     }

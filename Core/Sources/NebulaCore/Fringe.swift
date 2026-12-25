@@ -45,6 +45,9 @@ public struct FringeCell: Codable, Equatable, Sendable {
     public var isOff: Bool { self == FringeCell() }
     /// The same on the other half of the glasses, left and right changed over.
     public var mirrored: FringeCell { FringeCell(blueX: 0 - blueX, blueY: blueY, redX: 0 - redX, redY: redY) }
+    public func scaled(_ factor: Float) -> FringeCell {
+        FringeCell(blueX: blueX * factor, blueY: blueY * factor, redX: redX * factor, redY: redY * factor)
+    }
     var numbers: [Float] { [blueX, blueY, redX, redY] }
 }
 
@@ -122,6 +125,25 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
 
     /// The amount in the middle, compared with the one at the edge.
     private var middleShare: Float { even ? atMiddle / max(atEdge, 0.01) : 0 }
+
+    /// The triangles of earlier versions as squares: each square gets what its middle had.
+    public var intoSquares: ChannelCorrection {
+        var value = self
+        for index in cells.indices {
+            let x = (Float(index % Self.columns) + 0.5) * 2 / Float(Self.columns) - 1
+            let y = ((Float(index / Self.columns) + 0.5) * 2 / Float(Self.rows) - 1) * Self.height
+            let way = spread(x: x + offsetX, y: y + offsetY)
+            func inside(_ amount: Float) -> Float {
+                min(max((amount * 20).rounded() / 20, Self.sideRange.lowerBound), Self.sideRange.upperBound)
+            }
+            value.cells[index].blueX = inside(cells[index].blueX + way.x * way.blue)
+            value.cells[index].blueY = inside(cells[index].blueY + way.y * way.blue)
+            value.cells[index].redX = inside(cells[index].redX + way.x * way.red)
+            value.cells[index].redY = inside(cells[index].redY + way.y * way.red)
+        }
+        value.sides = [FringeSide](repeating: FringeSide(), count: 4)
+        return value
+    }
 
     /// Every side the other way: what went outwards goes inwards by the same amount.
     public var reversed: ChannelCorrection {

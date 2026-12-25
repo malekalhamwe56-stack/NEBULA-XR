@@ -17,6 +17,8 @@ final class MetalContext {
     let blankTable: MTLTexture
     let ambient: MTLRenderPipelineState
     let theatre: MTLRenderPipelineState
+    /// For bars and buttons over a picture.
+    let overlay: MTLRenderPipelineState
     private let cache: CVMetalTextureCache
 
     private init?() {
@@ -35,11 +37,15 @@ final class MetalContext {
         descriptor.fragmentFunction = library.makeFunction(name: "nx_ambient")
         guard let ambient = try? device.makeRenderPipelineState(descriptor: descriptor) else { return nil }
         descriptor.fragmentFunction = library.makeFunction(name: "nx_theatre")
-        guard let theatre = try? device.makeRenderPipelineState(descriptor: descriptor),
+        let theatreDescriptor = descriptor.copy() as! MTLRenderPipelineDescriptor
+        descriptor.fragmentFunction = library.makeFunction(name: "nx_overlay")
+        guard let overlay = try? device.makeRenderPipelineState(descriptor: descriptor),
+              let theatre = try? device.makeRenderPipelineState(descriptor: theatreDescriptor),
               let cache, let blank = device.makeTexture(descriptor: blankDescriptor),
               let blankTable = TableBuilder.makeTexture(device: device, size: 1) else { return nil }
         self.ambient = ambient
         self.theatre = theatre
+        self.overlay = overlay
         self.blankTable = blankTable
         self.device = device
         self.queue = queue
@@ -388,6 +394,8 @@ final class VideoRenderer: NSObject, MTKViewDelegate {
         space.time = params.time
 
         encoder.setRenderPipelineState(metal.theatre)
+        let squares = AppModel.shared.fringe.cellNumbers
+        encoder.setFragmentBytes(squares, length: squares.count * MemoryLayout<Float>.stride, index: 2)
         encoder.setFragmentBytes(&space, length: MemoryLayout<NXSpace>.stride, index: 1)
         for eye in 0..<eyeCount {
             var eyeParams = params

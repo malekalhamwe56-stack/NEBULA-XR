@@ -81,6 +81,8 @@ final class AppModel: ObservableObject {
         var zones: Bool?
         /// Every side has been turned the other way once.
         var turned: Bool?
+        /// The triangles have become squares.
+        var squares: Bool?
         var keepFilm: Bool?
     }
 
@@ -131,7 +133,7 @@ final class AppModel: ObservableObject {
     @Published var correction = ChannelCorrection.beast {
         didSet {
             scheduleSave()
-            DisplayCoordinator.shared.relayout()
+            lensChanged()
         }
     }
     /// While true the glasses show what it looks like without the colour correction.
@@ -147,11 +149,6 @@ final class AppModel: ObservableObject {
     @Published var guideCell: Int? {
         didSet { if guideCell != oldValue { DisplayCoordinator.shared.relayout() } }
     }
-    /// The side being set, drawn on the glasses while its page is open.
-    @Published var guideSide: ChannelCorrection.Side? {
-        didSet { if guideSide != oldValue { DisplayCoordinator.shared.relayout() } }
-    }
-
     /// Lens correction and picture settings over whole web pages and the home screen.
     @Published var correctPages = true {
         didSet {
@@ -163,7 +160,7 @@ final class AppModel: ObservableObject {
     @Published var lens = LensFit() {
         didSet {
             scheduleSave()
-            DisplayCoordinator.shared.relayout()
+            lensChanged()
         }
     }
     @Published var grade = ColorGrade() { didSet { gradeChanged() } }
@@ -222,10 +219,11 @@ final class AppModel: ObservableObject {
         defaults = saved.defaults
         _adjustments = Published(initialValue: saved.defaults)
         _screen = Published(initialValue: saved.screen)
-        _correction = Published(initialValue: saved.measured != true ? .beast
+        let kept: ChannelCorrection = saved.measured != true ? .beast
             : saved.turned == true ? saved.correction
-            : (saved.zones == true ? saved.correction : saved.correction.setApart).reversed)
-        _correctPages = Published(initialValue: saved.correctPages ?? true)
+            : (saved.zones == true ? saved.correction : saved.correction.setApart).reversed
+        _correction = Published(initialValue: saved.squares == true ? kept : kept.intoSquares)
+        _correctPages = Published(initialValue: saved.squares == true ? saved.correctPages ?? true : true)
         _profiles = Published(initialValue: saved.profiles)
         _enhancementOn = Published(initialValue: saved.enhancementOn)
         if let value = saved.grade, value.isValid { _grade = Published(initialValue: value) }
@@ -252,7 +250,20 @@ final class AppModel: ObservableObject {
     }
 
     /// Rooms and spheres are drawn by our renderer even with enhancement off.
-    var needsRenderer: Bool { enhancementOn || viewMode != .flat }
+    var needsRenderer: Bool {
+        enhancementOn || viewMode != .flat || !correction.isOff || lens.edge != 0
+    }
+    private var hadRenderer = true
+
+    /// The lens is corrected with the picture settings off as well, and that needs our own drawing.
+    private func lensChanged() {
+        if needsRenderer != hadRenderer {
+            hadRenderer = needsRenderer
+            PlayerEngine.shared.setEnhancement(needsRenderer)
+            DisplayCoordinator.shared.refresh()
+        }
+        DisplayCoordinator.shared.relayout()
+    }
 
     private func spaceChanged() {
         scheduleSave()
@@ -330,7 +341,7 @@ final class AppModel: ObservableObject {
                            grade: grade, lutName: lutName, lutAmount: lutAmount, space: space,
                            sound: sound, spatialAudio: spatialAudio, hud: hud,
                            breakReminders: breakReminders, convert3D: convert3D,
-                           superResolution: superResolution, detail: detail, lens: lens, correctPages: correctPages, measured: true, zones: true, turned: true, keepFilm: keepFilm), "settings.json")
+                           superResolution: superResolution, detail: detail, lens: lens, correctPages: correctPages, measured: true, zones: true, turned: true, squares: true, keepFilm: keepFilm), "settings.json")
     }
 
     // MARK: Profiles
@@ -429,14 +440,14 @@ final class AppModel: ObservableObject {
     /// The ready-made strength in use, or nil when the sides were set by hand.
     var blueLevel: Float? {
         EdgeLevel.blue.map(\.value).first { level in
-            zip(correction.sides, ChannelCorrection.beast.sides).allSatisfy { mine, beast in
+            zip(correction.cells, ChannelCorrection.beast.cells).allSatisfy { mine, beast in
                 level == 0 ? mine.isOff : mine == beast.scaled(level / -2)
             }
         }
     }
 
     func removeBlueEdge(_ level: Float) {
-        correction.sides = ChannelCorrection.beast.sides.map { $0.scaled(level / -2) }
+        correction.cells = ChannelCorrection.beast.cells.map { $0.scaled(level / -2) }
         if level != 0, lens.fade == 0 { lens.fade = 0.012 }
     }
 
@@ -564,7 +575,7 @@ extension ChannelCorrection {
     static let beast: ChannelCorrection = {
         var value = ChannelCorrection()
         value.sides = ChannelCorrection.sides(blueInner: -1, blueEdge: -2, redInner: 1, redEdge: 0.4, lessAtTop: 1)
-        return value.reversed
+        return value.reversed.intoSquares
     }()
 
     /// As seen on the glasses: with one strength everywhere, blue went too far in on the inner part, and red

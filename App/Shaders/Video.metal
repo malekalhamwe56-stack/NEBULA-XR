@@ -56,6 +56,52 @@ static float2 nx_lens_move(float2 pixel, NXParams p) {
     return away * (nx_lens_scale(length(away) / p.lensHalfWidth, p.lensEdge, p.lensStart) - 1.0f);
 }
 
+// Where red and blue go at this place on the glasses, in display pixels. False when nothing moves.
+static bool nx_moves(float2 pixel, NXParams p, constant float4 *cells, thread float2 &red, thread float2 &blue) {
+    bool spreads = nx_has_spread(p), squares = p.hasCells > 0.5f;
+    if (!spreads && !squares && p.redX == 0.0f && p.redY == 0.0f && p.blueX == 0.0f && p.blueY == 0.0f) { return false; }
+    float2 fromCentre = NX_F2((pixel.x - p.lensCenterX) / p.lensHalfWidth, (pixel.y - p.lensCenterY) / p.lensHalfWidth);
+    float4 way = spreads ? nx_spread(fromCentre, p) : NX_F4(0.0f, 0.0f, 0.0f, 0.0f);
+    float4 more = squares ? nx_cells(fromCentre, cells, p) : NX_F4(0.0f, 0.0f, 0.0f, 0.0f);
+    red = NX_F2(p.redX + way.x * way.z + more.z, p.redY + way.y * way.z + more.w);
+    blue = NX_F2(p.blueX + way.x * way.w + more.x, p.blueY + way.y * way.w + more.y);
+    return true;
+}
+
+static float4 nx_read_clear(texture2d<float> source, float2 uv) {
+    constexpr sampler linearSampler(filter::linear, address::clamp_to_edge);
+    return source.sample(linearSampler, uv);
+}
+
+// Buttons and bars that lie over something else: only the lens is corrected, and what is clear stays clear.
+fragment float4 nx_overlay(NXVertexOut in [[stage_in]],
+                           texture2d<float> source [[texture(0)]],
+                           constant NXParams &u [[buffer(0)]],
+                           constant float4 *cells [[buffer(2)]]) {
+    NXParams p = u;
+    float2 uv = in.uv;
+    float2 pixel = in.position.xy;
+    if (p.lensEdge != 0.0f) {
+        float2 moved = nx_lens_move(pixel, p);
+        pixel += moved;
+        uv += NX_F2(moved.x / p.viewportWidth, moved.y / p.viewportHeight);
+    }
+    float4 c = nx_read_clear(source, uv);
+    float2 redShift = NX_F2(0.0f, 0.0f), blueShift = NX_F2(0.0f, 0.0f);
+    if (nx_moves(pixel, p, cells, redShift, blueShift)) {
+        float2 perPixel = NX_F2(1.0f / p.viewportWidth, 1.0f / p.viewportHeight);
+        float4 red = nx_read_clear(source, uv - redShift * perPixel);
+        float4 blue = nx_read_clear(source, uv - blueShift * perPixel);
+        float most = max(max(nx_luma(NX_F3(c.x, c.y, c.z)), nx_luma(NX_F3(red.x, red.y, red.z))),
+                         nx_luma(NX_F3(blue.x, blue.y, blue.z)));
+        float share = nx_bright(most, p);
+        c.x += (red.x - c.x) * share;
+        c.z += (blue.z - c.z) * share;
+        c.w = max(c.w, max(c.x, c.z));   // colours never go beyond their cover
+    }
+    return c;
+}
+
 fragment float4 nx_fragment(NXVertexOut in [[stage_in]],
                             texture2d<float> source [[texture(0)]],
                             texture3d<float> table [[texture(1)]],
@@ -84,15 +130,8 @@ fragment float4 nx_fragment(NXVertexOut in [[stage_in]],
     }
     bool original = mode == 3 || (mode == 1 && uv.x < p.divider) || (mode == 2 && uv.y < p.divider);
 
-    float2 fromCentre = NX_F2((pixel.x - p.lensCenterX) / p.lensHalfWidth,
-                              (pixel.y - p.lensCenterY) / p.lensHalfWidth);
-    bool spreads = nx_has_spread(p);
-    float4 way = spreads ? nx_spread(fromCentre, p) : NX_F4(0.0f, 0.0f, 0.0f, 0.0f);
-    bool squares = p.hasCells > 0.5f;
-    float4 more = squares ? nx_cells(fromCentre, cells, p) : NX_F4(0.0f, 0.0f, 0.0f, 0.0f);
-    float2 redShift = NX_F2(p.redX + way.x * way.z + more.z, p.redY + way.y * way.z + more.w);
-    float2 blueShift = NX_F2(p.blueX + way.x * way.w + more.x, p.blueY + way.y * way.w + more.y);
-    bool shifted = !original && (spreads || squares || p.redX != 0.0f || p.redY != 0.0f || p.blueX != 0.0f || p.blueY != 0.0f);
+    float2 redShift = NX_F2(0.0f, 0.0f), blueShift = NX_F2(0.0f, 0.0f);
+    bool shifted = !original && nx_moves(pixel, p, cells, redShift, blueShift);
 
     if (p.pattern > 0.5f) {
         float3 c = nx_pattern(pixel, p);
@@ -242,15 +281,9 @@ static bool nx_on_picture(float2 uv) {
     return uv.x >= 0.0f && uv.x <= 1.0f && uv.y >= 0.0f && uv.y <= 1.0f;
 }
 
-fragment float4 nx_theatre(NXVertexOut in [[stage_in]],
-                           texture2d<float> source [[texture(0)]],
-                           texture3d<float> table [[texture(1)]],
-                           constant NXParams &u [[buffer(0)]],
-                           constant NXSpace &v [[buffer(1)]]) {
-    NXParams p = u;
-    NXSpace s = v;
-    float2 moved = nx_lens_move(in.position.xy, p);
-    float3 ray = nx_ray(in.uv + NX_F2(moved.x / p.viewportWidth, moved.y / p.viewportHeight), s);
+// The room or the sphere in one direction.
+static float4 nx_space_at(float2 at, texture2d<float> source, texture3d<float> table, NXParams p, NXSpace s) {
+    float3 ray = nx_ray(at, s);
 
     if (s.mode > 1.5f) {
         float2 uv = nx_sphere_uv(ray, s.mode > 2.5f ? 1.0f : 0.0f);
@@ -273,4 +306,30 @@ fragment float4 nx_theatre(NXVertexOut in [[stage_in]],
         if (nx_on_picture(at)) { c = c + nx_read(source, nx_source_uv(at, p)) * 0.3f; }
     }
     return nx_opaque(clamp(c, NX_F3(0.0f, 0.0f, 0.0f), NX_F3(1.0f, 1.0f, 1.0f)));
+}
+
+fragment float4 nx_theatre(NXVertexOut in [[stage_in]],
+                           texture2d<float> source [[texture(0)]],
+                           texture3d<float> table [[texture(1)]],
+                           constant NXParams &u [[buffer(0)]],
+                           constant NXSpace &v [[buffer(1)]],
+                           constant float4 *cells [[buffer(2)]]) {
+    NXParams p = u;
+    NXSpace s = v;
+    float2 moved = nx_lens_move(in.position.xy, p);
+    float2 pixel = in.position.xy + moved;
+    float2 perPixel = NX_F2(1.0f / p.viewportWidth, 1.0f / p.viewportHeight);
+    float2 uv = in.uv + moved * perPixel;
+    float4 c = nx_space_at(uv, source, table, p, s);
+    float2 redShift = NX_F2(0.0f, 0.0f), blueShift = NX_F2(0.0f, 0.0f);
+    if (nx_moves(pixel, p, cells, redShift, blueShift)) {
+        float4 red = nx_space_at(uv - redShift * perPixel, source, table, p, s);
+        float4 blue = nx_space_at(uv - blueShift * perPixel, source, table, p, s);
+        float most = max(max(nx_luma(NX_F3(c.x, c.y, c.z)), nx_luma(NX_F3(red.x, red.y, red.z))),
+                         nx_luma(NX_F3(blue.x, blue.y, blue.z)));
+        float share = nx_bright(most, p);
+        c.x += (red.x - c.x) * share;
+        c.z += (blue.z - c.z) * share;
+    }
+    return c;
 }

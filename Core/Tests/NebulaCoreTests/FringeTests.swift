@@ -128,6 +128,25 @@ final class FringeTests: XCTestCase {
         XCTAssertEqual(saved.cells, fringe.cells)
     }
 
+    func testTrianglesBecomeSquares() {
+        var old = ChannelCorrection()
+        for side in ChannelCorrection.Side.allCases {
+            old[side].blueEdge = 3
+            old[side].redEdge = -1
+        }
+        let new = old.intoSquares
+        XCTAssertTrue(new.sides.allSatisfy(\.isOff))
+        XCTAssertTrue(new.hasCells)
+        for index in 0..<20 {
+            let x = (Float(index % 5) + 0.5) * 0.4 - 1, y = ((Float(index / 5) + 0.5) * 0.5 - 1) * 0.625
+            guard (x * x + y * y).squareRoot() > new.quiet else { continue }
+            XCTAssertEqual(new.blue(x: x, y: y).x, old.blue(x: x, y: y).x, accuracy: 0.03)
+            XCTAssertEqual(new.blue(x: x, y: y).y, old.blue(x: x, y: y).y, accuracy: 0.03)
+            XCTAssertEqual(new.red(x: x, y: y).x, old.red(x: x, y: y).x, accuracy: 0.03)
+        }
+        XCTAssertEqual(new.intoSquares, new)
+    }
+
     func testBrightColoursGetMore() {
         var fringe = ChannelCorrection()
         XCTAssertEqual(fringe.share(brightness: 0), 0)

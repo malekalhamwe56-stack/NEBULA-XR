@@ -66,6 +66,22 @@
         }
       }
     },
+    "20 squares, each with its own blue and red. Put the pointer on a square and move the colours until they come together.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "20 مربعًا، لكل واحد أزرقه وأحمره. ضع المؤشر على المربع وحرّك الألوان حتى تجتمع."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "20 squares, each with its own blue and red. Put the pointer on a square and move the colours until they come together."
+          }
+        }
+      }
+    },
     "21:9": {
       "localizations": {
         "ar": {
@@ -370,22 +386,6 @@
         }
       }
     },
-    "All four triangles": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "المثلثات الأربعة"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "All four triangles"
-          }
-        }
-      }
-    },
     "All squares": {
       "localizations": {
         "ar": {
@@ -398,6 +398,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "All squares"
+          }
+        }
+      }
+    },
+    "All values are zero": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كل القيم صفر"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All values are zero"
           }
         }
       }
@@ -642,22 +658,6 @@
         }
       }
     },
-    "At 0% each triangle ends sharply at its border. Higher values let it flow over into the ones beside it.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "عند 0% ينتهي كل مثلث عند حدّه تمامًا. كلما زادت القيمة امتد تأثيره إلى المثلثات المجاورة."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "At 0% each triangle ends sharply at its border. Higher values let it flow over into the ones beside it."
-          }
-        }
-      }
-    },
     "Audio output": {
       "localizations": {
         "ar": {
@@ -834,22 +834,6 @@
         }
       }
     },
-    "Blue at edges": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الأزرق عند الأطراف"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Blue at edges"
-          }
-        }
-      }
-    },
     "Blue horizontal": {
       "localizations": {
         "ar": {
@@ -878,22 +862,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Blue vertical"
-          }
-        }
-      }
-    },
-    "Blue, inner part": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الأزرق جوا"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Blue, inner part"
           }
         }
       }
@@ -1282,18 +1250,18 @@
         }
       }
     },
-    "Colour by side": {
+    "Colour by square": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "الألوان حسب الجهة"
+            "value": "ضبط الألوان بالمربعات"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Colour by side"
+            "value": "Colour by square"
           }
         }
       }
@@ -1490,22 +1458,6 @@
         }
       }
     },
-    "Copy to all sides": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "نسخ إلى كل الجهات"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copy to all sides"
-          }
-        }
-      }
-    },
     "Copy to all squares": {
       "localizations": {
         "ar": {
@@ -1518,22 +1470,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Copy to all squares"
-          }
-        }
-      }
-    },
-    "Copy to the opposite side": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "نسخ إلى الجهة المقابلة"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copy to the opposite side"
           }
         }
       }
@@ -2018,50 +1954,18 @@
         }
       }
     },
-    "Each press moves the colour by 0.05 of a pixel. Hold an arrow to go on. This is added to the triangles.": {
+    "Each press moves the colour by 0.05 of a pixel. Hold an arrow to go on.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "كل ضغطة تحرّك اللون 0.05 بكسل. اضغط مطولًا على السهم للاستمرار. هذا يُضاف فوق المثلثات."
+            "value": "كل ضغطة تحرّك اللون 0.05 بكسل. اضغط مطولًا على السهم للاستمرار."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Each press moves the colour by 0.05 of a pixel. Hold an arrow to go on. This is added to the triangles."
-          }
-        }
-      }
-    },
-    "Effect at the edge": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "التأثير عند الطرف"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Effect at the edge"
-          }
-        }
-      }
-    },
-    "Effect in the middle": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "التأثير بالنص"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Effect in the middle"
+            "value": "Each press moves the colour by 0.05 of a pixel. Hold an arrow to go on."
           }
         }
       }
@@ -2254,22 +2158,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Estimated on the iPhone a few times a second. Needs the glasses in 3D mode."
-          }
-        }
-      }
-    },
-    "Even change from the edge to the middle": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تدرّج متساوٍ من الطرف للنص"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Even change from the edge to the middle"
           }
         }
       }
@@ -2658,22 +2546,6 @@
         }
       }
     },
-    "Four triangles, each with its own blue and red. Put the pointer at the edge of the glasses and change the values until its colours come together.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "أربعة مثلثات، لكل واحد أزرقه وأحمره. ضع المؤشر عند طرف الشاشة وغيّر القيم حتى تجتمع ألوانه."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Four triangles, each with its own blue and red. Put the pointer at the edge of the glasses and change the values until its colours come together."
-          }
-        }
-      }
-    },
     "From": {
       "localizations": {
         "ar": {
@@ -2686,22 +2558,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "From"
-          }
-        }
-      }
-    },
-    "From the edge to the middle": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "من الطرف للنص"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "From the edge to the middle"
           }
         }
       }
@@ -4066,38 +3922,6 @@
         }
       }
     },
-    "Middle, left and right": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "المركز: يمين ويسار"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Middle, left and right"
-          }
-        }
-      }
-    },
-    "Middle, up and down": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "المركز: فوق وتحت"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Middle, up and down"
-          }
-        }
-      }
-    },
     "Minimal": {
       "localizations": {
         "ar": {
@@ -4466,6 +4290,22 @@
         }
       }
     },
+    "No glasses connected": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "النظارة غير موصولة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No glasses connected"
+          }
+        }
+      }
+    },
     "No speech was recognised": {
       "localizations": {
         "ar": {
@@ -4702,6 +4542,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Old Video Repair"
+          }
+        }
+      }
+    },
+    "On the glasses now": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "على النظارة الآن"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the glasses now"
           }
         }
       }
@@ -5054,22 +4910,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Playlist link"
-          }
-        }
-      }
-    },
-    "Plus moves the colour outwards and minus inwards.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "+ يحرّك اللون لبرا و − لجوا."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plus moves the colour outwards and minus inwards."
           }
         }
       }
@@ -5490,22 +5330,6 @@
         }
       }
     },
-    "Red at edges": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الأحمر عند الأطراف"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Red at edges"
-          }
-        }
-      }
-    },
     "Red horizontal": {
       "localizations": {
         "ar": {
@@ -5534,22 +5358,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Red vertical"
-          }
-        }
-      }
-    },
-    "Red, inner part": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الأحمر جوا"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Red, inner part"
           }
         }
       }
@@ -5906,34 +5714,34 @@
         }
       }
     },
-    "Reverse all four sides": {
+    "Reverse all squares": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "عكس اتجاه الجهات الأربع"
+            "value": "عكس اتجاه كل المربعات"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reverse all four sides"
+            "value": "Reverse all squares"
           }
         }
       }
     },
-    "Reverse this side": {
+    "Reverse this square": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "عكس اتجاه هذه الجهة"
+            "value": "عكس اتجاه هذا المربع"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reverse this side"
+            "value": "Reverse this square"
           }
         }
       }
@@ -6222,38 +6030,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Set all squares to zero"
-          }
-        }
-      }
-    },
-    "Set each side apart": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ضبط كل جهة على حدة"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Set each side apart"
-          }
-        }
-      }
-    },
-    "Set this side to zero": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تصفير هذه الجهة"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Set this side to zero"
           }
         }
       }
@@ -6818,22 +6594,6 @@
         }
       }
     },
-    "Squares": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "مربعات"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Squares"
-          }
-        }
-      }
-    },
     "Start the movie experience": {
       "localizations": {
         "ar": {
@@ -6846,6 +6606,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Start the movie experience"
+          }
+        }
+      }
+    },
+    "Starting": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يبدأ الآن"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starting"
           }
         }
       }
@@ -7442,22 +7218,6 @@
         }
       }
     },
-    "The same for all four triangles. Turn it off to set the inner part and the edge of each side yourself.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "نفس الشيء للمثلثات الأربعة. أطفئه لتضبط «جوا» و«الأطراف» لكل جهة بنفسك."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The same for all four triangles. Turn it off to set the inner part and the edge of each side yourself."
-          }
-        }
-      }
-    },
     "The video could not be imported": {
       "localizations": {
         "ar": {
@@ -7714,6 +7474,22 @@
         }
       }
     },
+    "This video is protected, so its colours cannot be corrected": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا الفيديو محمي، لذلك لا يمكن تصحيح ألوانه"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This video is protected, so its colours cannot be corrected"
+          }
+        }
+      }
+    },
     "Tint": {
       "localizations": {
         "ar": {
@@ -7890,86 +7666,6 @@
         }
       }
     },
-    "Triangle 1: top": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "المثلث 1: فوق"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Triangle 1: top"
-          }
-        }
-      }
-    },
-    "Triangle 2: right": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "المثلث 2: يمين"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Triangle 2: right"
-          }
-        }
-      }
-    },
-    "Triangle 3: bottom": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "المثلث 3: تحت"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Triangle 3: bottom"
-          }
-        }
-      }
-    },
-    "Triangle 4: left": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "المثلث 4: يسار"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Triangle 4: left"
-          }
-        }
-      }
-    },
-    "Triangles": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "مثلثات"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Triangles"
-          }
-        }
-      }
-    },
     "Try again": {
       "localizations": {
         "ar": {
@@ -8014,6 +7710,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Turn the video into 3D"
+          }
+        }
+      }
+    },
+    "Turned off for pages and the home screen": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مطفأ للصفحات والشاشة الرئيسية"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turned off for pages and the home screen"
           }
         }
       }
@@ -8498,22 +8210,6 @@
         }
       }
     },
-    "Where the inner part is": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "مكان منطقة «جوا»"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Where the inner part is"
-          }
-        }
-      }
-    },
     "Where the middle of the lens is, there is no effect. When the glasses hold the screen still in the room and you turn your head to the edge, the effect there goes away and moves with the lens. If the screen moves with your head, leave it in the middle.": {
       "localizations": {
         "ar": {
@@ -8562,22 +8258,6 @@
         }
       }
     },
-    "Whole pages could not be corrected smoothly on this iPhone, so they are shown as they are.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لم يكن تصحيح الصفحات الكاملة سلسًا على هذا الآيفون، لذلك تظهر كما هي."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Whole pages could not be corrected smoothly on this iPhone, so they are shown as they are."
-          }
-        }
-      }
-    },
     "With AirPods, iOS adds head tracking; turn it on in Control Center.": {
       "localizations": {
         "ar": {
@@ -8590,6 +8270,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "With AirPods, iOS adds head tracking; turn it on in Control Center."
+          }
+        }
+      }
+    },
+    "Working at the full frame rate": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يعمل بكل سرعة الفيديو"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Working at the full frame rate"
+          }
+        }
+      }
+    },
+    "Working on the whole page": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يعمل على الصفحة كلها"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Working on the whole page"
+          }
+        }
+      }
+    },
+    "Working while the page rests": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يعمل عندما تتوقف الصفحة عن الحركة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Working while the page rests"
           }
         }
       }
@@ -8734,6 +8462,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "iOS did not take the film. It will float in a small window when you leave."
+          }
+        }
+      }
+    },
+    "iOS gives no picture of this page. Trying again in a moment.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يعطي iOS صورة لهذه الصفحة. سيحاول مرة أخرى بعد لحظات."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS gives no picture of this page. Trying again in a moment."
+          }
+        }
+      }
+    },
+    "iOS mirrors the iPhone here, and apps cannot change that": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هنا يعكس iOS شاشة الآيفون، ولا يمكن للتطبيقات تغيير ذلك"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS mirrors the iPhone here, and apps cannot change that"
+          }
+        }
+      }
+    },
+    "iOS plays this film itself, so its colours cannot be corrected": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يعرض iOS هذا الفيلم بنفسه، لذلك لا يمكن تصحيح ألوانه"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS plays this film itself, so its colours cannot be corrected"
           }
         }
       }

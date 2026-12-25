@@ -15,8 +15,36 @@ final class SurfaceCorrector: NSObject {
     }
 
     let view = Surface()
-    /// Part of the screen, 0...1, that stays live.
-    var hole: CGRect? { didSet { if hole != oldValue { dirty = true } } }
+    /// Where a video is, 0...1. It stays live, because it corrects itself.
+    var video: CGRect? {
+        didSet {
+            guard video != oldValue else { return }
+            dirty = true
+            if video == nil { videoShows = false }
+        }
+    }
+    /// The video cannot correct itself. If iOS lets it be photographed, it is corrected with the page.
+    var seeThrough = false { didSet { if seeThrough != oldValue { dirty = true } } }
+    private var videoShows = false {
+        didSet {
+            guard videoShows != oldValue else { return }
+            dirty = true
+            DisplayCoordinator.shared.videoInPicture = videoShows
+        }
+    }
+    private var darkSince: Double?
+    private var hole: CGRect? { seeThrough && videoShows ? nil : video }
+
+    /// Takes no new pictures and leaves the last one.
+    var paused = false
+    /// Two pictures side by side, one for each eye.
+    var eyes = 1 { didSet { if eyes != oldValue { dirty = true } } }
+    /// Bars over something else: clear around, and only the lens is corrected.
+    private let overlay: Bool
+    /// Holds the live bars. It becomes clear once the corrected ones are there, if iOS still photographs them then.
+    weak var shade: UIView?
+    private var shadeWorks = true
+    private var drawnWell = 0
     private(set) var gaveUp = false
 
     private weak var stage: UIView?
@@ -38,8 +66,10 @@ final class SurfaceCorrector: NSObject {
     private var lastParams = Data()
     private var lastSquares: [Float] = []
 
-    override init() {
+    init(overlay: Bool) {
+        self.overlay = overlay
         super.init()
+        trusted = overlay
         view.metal.device = MetalContext.shared?.device
         view.metal.pixelFormat = .bgra8Unorm
         view.metal.framebufferOnly = true
@@ -51,6 +81,15 @@ final class SurfaceCorrector: NSObject {
     }
 
     var isRunning: Bool { link != nil }
+    /// Too slow to follow movement: then a page is corrected as soon as it rests.
+    private var calm = false
+    private var poked = 0.0
+
+    var report: CorrectionReport {
+        if gaveUp { return .refused }
+        guard isRunning, !view.isHidden else { return .starting }
+        return calm ? .resting(milliseconds: Int(cost * 1000)) : .running(milliseconds: Int(cost * 1000))
+    }
 
     func start(_ stage: UIView, web: WKWebView?) {
         if self.web !== web {
@@ -73,6 +112,8 @@ final class SurfaceCorrector: NSObject {
         frames = []
         size = .zero
         view.isHidden = true
+        drawnWell = 0
+        paused = false
     }
 
     /// Draws the picture it has again, for a lens that has moved.
@@ -81,11 +122,18 @@ final class SurfaceCorrector: NSObject {
     }
 
     /// Something is about to move.
-    func poke() { busyUntil = CACurrentMediaTime() + 1 }
+    func poke() {
+        poked = CACurrentMediaTime()
+        busyUntil = poked + 1
+    }
 
     @objc private func tick() {
-        guard UIApplication.shared.applicationState != .background, let stage else { return }
+        guard !paused, UIApplication.shared.applicationState != .background, let stage else { return }
         let now = CACurrentMediaTime()
+        if calm, now - poked < 0.25 {
+            view.isHidden = true   // the live page moves smoothly; the correction is back when it rests
+            return
+        }
         let heat = ProcessInfo.processInfo.thermalState
         let slow = heat == .serious || heat == .critical ? 2.0 : 1.0
         // Leaves more than half of the time for the page itself.
@@ -100,10 +148,8 @@ final class SurfaceCorrector: NSObject {
         failures = 0
         cost = cost * 0.9 + (CACurrentMediaTime() - now) * 0.1
         taken += 1
-        if taken > 60, cost > 0.05 {
-            giveUp()
-            return
-        }
+        if taken > 30, cost > 0.035, !overlay { calm = true }
+        if cost < 0.022 { calm = false }
         if !trusted {
             check()
             return
@@ -112,9 +158,17 @@ final class SurfaceCorrector: NSObject {
     }
 
     private func giveUp() {
-        gaveUp = true
         stop()
-        DisplayCoordinator.shared.pagesNotCorrected()
+        guard !overlay else { return }
+        gaveUp = true
+        DisplayCoordinator.shared.pagesNotCorrected(true)
+        // Another page, or a quieter moment, may work.
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(8))
+            self?.gaveUp = false
+            self?.failures = 0
+            DisplayCoordinator.shared.pagesNotCorrected(false)
+        }
     }
 
     // MARK: Picture of the page
@@ -154,8 +208,12 @@ final class SurfaceCorrector: NSObject {
         next = (next + 1) % frames.count
         let context = frames[next].context
         context.saveGState()
-        context.setFillColor(red: 0, green: 0, blue: 0, alpha: 1)
-        context.fill(CGRect(origin: .zero, size: size))
+        if overlay {
+            context.clear(CGRect(origin: .zero, size: size))
+        } else {
+            context.setFillColor(red: 0, green: 0, blue: 0, alpha: 1)
+            context.fill(CGRect(origin: .zero, size: size))
+        }
         context.translateBy(x: 0, y: size.height)
         context.scaleBy(x: scale, y: -scale)
         UIGraphicsPushContext(context)
@@ -174,12 +232,51 @@ final class SurfaceCorrector: NSObject {
             if pixels[i] & 0x00F8_F8F8 != first { same = false }
         }
         flat = same
+        if overlay { watchShade(empty: same && pixels[words / 2] == 0) } else { watchVideo(pixels) }
         if mark != fingerprint {
             fingerprint = mark
             dirty = true
             busyUntil = max(busyUntil, CACurrentMediaTime() + 0.4)
         }
         return true
+    }
+
+    /// A protected or otherwise hidden video is black in the picture; then the live one has to stay.
+    private func watchVideo(_ pixels: UnsafeMutablePointer<UInt32>) {
+        guard seeThrough, let video else { return }
+        let row = frames[next].context.bytesPerRow / 4
+        var light = 0, all = 0
+        for j in 1..<16 {
+            for i in 1..<24 {
+                let x = Int((video.minX + video.width * CGFloat(i) / 24) * size.width)
+                let y = Int((video.minY + video.height * CGFloat(j) / 16) * size.height)
+                guard x >= 0, y >= 0, x < Int(size.width), y < Int(size.height) else { continue }
+                all += 1
+                let c = pixels[y * row + x]
+                if max(c & 0xFF, (c >> 8) & 0xFF, (c >> 16) & 0xFF) > 14 { light += 1 }
+            }
+        }
+        guard all > 0 else { return }
+        let now = CACurrentMediaTime()
+        if light * 100 > all * 35 {
+            videoShows = true
+            darkSince = nil
+        } else if light * 100 < all * 2, videoShows {
+            darkSince = darkSince ?? now
+            if now - (darkSince ?? now) > 1.5 { videoShows = false }
+        }
+    }
+
+    /// Makes the live bars clear once the corrected ones are drawn, so that nothing is seen twice.
+    private func watchShade(empty: Bool) {
+        guard let shade, shadeWorks else { return }
+        if !empty {
+            drawnWell += 1
+            if drawnWell == 4 { shade.alpha = 0 }
+        } else if shade.alpha == 0, drawnWell < 12 {
+            shade.alpha = 1   // iOS gives no picture of what is clear, so both stay
+            shadeWorks = false
+        }
     }
 
     /// If iOS gives an empty picture of a page that is not empty, the live page must stay in view.
@@ -229,9 +326,9 @@ final class SurfaceCorrector: NSObject {
         params.texelHeight = Float(1 / size.height)
         params.viewportWidth = Float(size.width)
         params.viewportHeight = Float(size.height)
-        params.lensCenterX = Float(size.width / 2)
+        params.lensCenterX = Float(size.width / CGFloat(2 * eyes))
         params.lensCenterY = Float(size.height / 2)
-        params.lensHalfWidth = Float(size.width / 2)
+        params.lensHalfWidth = Float(size.width / CGFloat(2 * eyes))
         let bytes = withUnsafeBytes(of: &params) { Data($0) }
         let wanted = AppModel.shared.fringe.cellNumbers
         guard dirty || bytes != lastParams || wanted != lastSquares else { return }
@@ -246,21 +343,29 @@ final class SurfaceCorrector: NSObject {
         dirty = false
         lastParams = bytes
         lastSquares = wanted
-        encoder.setRenderPipelineState(metal.pipeline)
+        encoder.setRenderPipelineState(overlay ? metal.overlay : metal.pipeline)
         let squares = AppModel.shared.fringe.cellNumbers
         encoder.setFragmentBytes(squares, length: squares.count * MemoryLayout<Float>.stride, index: 2)
         encoder.setFragmentTexture(frames[next].texture, index: 0)
         encoder.setFragmentTexture(AppModel.shared.table.texture ?? metal.blankTable, index: 1)
         encoder.setFragmentTexture(metal.blank, index: 2)
-        encoder.setFragmentBytes(&params, length: MemoryLayout<NXParams>.stride, index: 0)
-        for area in around(hole) {
-            encoder.setScissorRect(area)
-            encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        for eye in 0..<eyes {
+            params.lensCenterX = Float(size.width / CGFloat(2 * eyes) * CGFloat(2 * eye + 1))
+            encoder.setFragmentBytes(&params, length: MemoryLayout<NXParams>.stride, index: 0)
+            for area in eyes == 1 ? around(hole) : half(eye) {
+                encoder.setScissorRect(area)
+                encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+            }
         }
         encoder.endEncoding()
         command.present(drawable)
         command.commit()
         view.isHidden = false
+    }
+
+    private func half(_ eye: Int) -> [MTLScissorRect] {
+        let width = Int(size.width) / 2, height = Int(size.height)
+        return width > 0 && height > 0 ? [MTLScissorRect(x: eye * width, y: 0, width: width, height: height)] : []
     }
 
     /// The whole screen, or the four strips around the part that stays live.
@@ -276,4 +381,11 @@ final class SurfaceCorrector: NSObject {
         return [strip(0, 0, width, top), strip(0, bottom, width, height),
                 strip(0, top, left, bottom), strip(right, top, width, bottom)].compactMap { $0 }
     }
+}
+
+/// What the colour correction does right now.
+enum CorrectionReport: Equatable {
+    case noGlasses, nothingSet, pagesOff, starting, refused, mirror, systemVideo, protectedVideo, direct
+    case running(milliseconds: Int)
+    case resting(milliseconds: Int)
 }

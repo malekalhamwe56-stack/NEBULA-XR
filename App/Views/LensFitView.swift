@@ -34,7 +34,7 @@ struct PageCorrectionToggle: View {
     var body: some View {
         Toggle("Correct web pages and the home screen too", isOn: $model.correctPages)
         if display.pagesRefused {
-            Text("Whole pages could not be corrected smoothly on this iPhone, so they are shown as they are.")
+            Text("iOS gives no picture of this page. Trying again in a moment.")
                 .font(.footnote).foregroundStyle(.secondary)
         }
     }
@@ -93,11 +93,11 @@ struct LensFitView: View {
             }
             Section {
                 BlueEdgePicker()
-                NavigationLink("Set each side apart") { FringeStudioView() }
+                NavigationLink("Colour by square") { FringeStudioView() }
             } header: {
                 Text("Colour fringes at the edges")
             } footer: {
-                Text("Four triangles, each with its own blue and red. Put the pointer at the edge of the glasses and change the values until its colours come together.")
+                Text("20 squares, each with its own blue and red. Put the pointer on a square and move the colours until they come together.")
             }
             Section {
                 slider("Soft edges", $model.lens.fade, 0...0.2, percent(model.lens.fade))

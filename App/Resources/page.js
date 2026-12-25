@@ -787,6 +787,76 @@
     requestAnimationFrame(step);
   };
 
+  // The site's own buttons and subtitles lie over the video, where the app takes no picture. Each gets a small
+  // filter that moves its red and blue by what its place on the glasses needs.
+  const shiftAt = (x, y) => {
+    const f = nx.state.fringe, c = nx.state.cells;
+    if (f.length !== 31 || c.length !== 80 || !f[30]) return null;
+    const between = (place, first) => {
+      const t = Math.min(Math.max((place - first - 0.5) / Math.max(f[28], 0.01) + 0.5, 0), 1); return t * t * (3 - 2 * t); };
+    const qx = x - f[26], qy = y - f[27];
+    const across = Math.min(Math.max((qx + 1) * 2.5 - 0.5, 0), 4), down = Math.min(Math.max((qy / 0.625 + 1) * 2 - 0.5, 0), 3);
+    const column = Math.min(Math.floor(across), 3), row = Math.min(Math.floor(down), 2);
+    const right = between(across, column), below = between(down, row), near = Math.min(Math.hypot(qx, qy) / Math.max(f[29], 0.001), 1);
+    const k = (row * 5 + column) * 4, all = near * near * (3 - 2 * near);
+    return [0, 1, 2, 3].map((i) => ((c[k + i] * (1 - right) + c[k + 4 + i] * right) * (1 - below)
+      + (c[k + 20 + i] * (1 - right) + c[k + 24 + i] * right) * below) * all);
+  };
+  let filters = null;
+  const filterFor = (shift) => {
+    const ratio = window.devicePixelRatio || 1, n = shift.map((v) => Math.round(v / ratio * 5) / 5);
+    if (n.every((v) => v === 0)) return "";
+    const id = "nx-" + n.map((v) => String(v).replace("-", "m").replace(".", "_")).join("-");
+    if (!filters || !filters.isConnected) {
+      filters = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      filters.setAttribute("style", "position:absolute;width:0;height:0;pointer-events:none");
+      filters.setAttribute("aria-hidden", "true");
+      document.body.appendChild(filters);
+    }
+    if (!filters.querySelector("#" + id)) {
+      if (filters.childElementCount > 80) filters.replaceChildren();
+      const make = (name, values, parent) => {
+        const e = document.createElementNS("http://www.w3.org/2000/svg", name);
+        for (const k in values) e.setAttribute(k, values[k]);
+        parent.appendChild(e); return e; };
+      const filter = make("filter", { id, x: "-20%", y: "-20%", width: "140%", height: "140%", "color-interpolation-filters": "sRGB" }, filters);
+      [["r", "1 0 0 0 0 0 0 0 0 0 0 0 0 0 0", n[2], n[3]], ["g", "0 0 0 0 0 0 1 0 0 0 0 0 0 0 0", 0, 0],
+        ["b", "0 0 0 0 0 0 0 0 0 0 0 0 1 0 0", n[0], n[1]]].forEach(([name, rows, dx, dy]) => {
+        make("feColorMatrix", { in: "SourceGraphic", type: "matrix", values: rows + " 0 0 0 1 0", result: name + "0" }, filter);
+        make("feOffset", { in: name + "0", dx, dy, result: name }, filter); });
+      make("feBlend", { in: "r", in2: "g", mode: "screen", result: "rg" }, filter);
+      make("feBlend", { in: "rg", in2: "b", mode: "screen" }, filter);
+    }
+    return "url(#" + id + ")";
+  };
+  const small = "button, [role=button], a, svg, img, time, span, [class*=caption], [class*=subtitle], [class*=progress]";
+  let coloured = new Set();
+  const colourButtons = () => {
+    const v = nx.state.external && enhancer && !in3D() ? enhancer.video : null;
+    const player = v && spreads() ? playerOf(v) : null, next = new Set();
+    if (player) {
+      const box = v.getBoundingClientRect(), unit = 2 * nx.state.lensSpan / Math.max(innerWidth, 1);
+      for (const e of player.querySelectorAll(small)) {
+        if (next.size >= 60) break;
+        if (e.contains(v) || (e.ownerSVGElement && e.ownerSVGElement !== e)) continue;
+        let inside = false;
+        for (let p = e.parentElement; p && p !== player; p = p.parentElement) if (next.has(p)) { inside = true; break; }
+        if (inside) continue;
+        const r = e.getBoundingClientRect();
+        if (r.width < 4 || r.height < 4 || r.width * r.height > box.width * box.height * 0.12) continue;
+        if (r.right < box.left || r.left > box.right || r.bottom < box.top || r.top > box.bottom) continue;
+        const shift = shiftAt(nx.state.lensX + (r.left + r.width / 2 - innerWidth / 2) * unit,
+          nx.state.lensY + (r.top + r.height / 2 - innerHeight / 2) * unit);
+        const url = shift && filterFor(shift);
+        if (!url) continue;
+        next.add(e);
+        if (e.nxFilter !== url) { e.nxFilter = url; e.style.setProperty("filter", url, "important"); }
+      }
+    }
+    for (const e of coloured) if (!next.has(e)) { e.nxFilter = ""; e.style.removeProperty("filter"); }
+    coloured = next;
+  };
+
   const introduce = () => {
     const found = best([...videos(), ...frames()]);
     if (!found) return;
@@ -798,6 +868,7 @@
     if (!document.body) return;
     introduce();
     watch();
+    colourButtons();
     css();
     if (nx.state.fill) fill();
     update();
