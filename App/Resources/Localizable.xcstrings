@@ -930,6 +930,22 @@
         }
       }
     },
+    "Bring back the copy": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استرجاع النسخة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bring back the copy"
+          }
+        }
+      }
+    },
     "Bring back the removed apps": {
       "localizations": {
         "ar": {
@@ -2162,6 +2178,22 @@
         }
       }
     },
+    "Every change is saved by itself. The copy stays as it is until you make a new one.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كل تغيير يُحفظ وحده. النسخة تبقى كما هي حتى تعمل نسخة جديدة."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every change is saved by itself. The copy stays as it is until you make a new one."
+          }
+        }
+      }
+    },
     "Every frame is enlarged and sharpened on the GPU, in the browser and in the cinema. It makes the picture clearer but cannot bring back detail that the source never had.": {
       "localizations": {
         "ar": {
@@ -3378,6 +3410,22 @@
         }
       }
     },
+    "Keep a copy of these values": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "احتفظ بنسخة من هذه القيم"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep a copy of these values"
+          }
+        }
+      }
+    },
     "Keep everything in the sharp middle": {
       "localizations": {
         "ar": {
@@ -4450,6 +4498,22 @@
         }
       }
     },
+    "Not saved. Is the iPhone's storage full?": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يُحفظ. هل امتلأت ذاكرة الآيفون؟"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not saved. Is the iPhone's storage full?"
+          }
+        }
+      }
+    },
     "Nothing here": {
       "localizations": {
         "ar": {
@@ -5234,6 +5298,38 @@
         }
       }
     },
+    "Radial blue": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الأزرق الشعاعي"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radial blue"
+          }
+        }
+      }
+    },
+    "Radial red": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الأحمر الشعاعي"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radial red"
+          }
+        }
+      }
+    },
     "Read the translation aloud": {
       "localizations": {
         "ar": {
@@ -5838,6 +5934,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Save open tabs as a workspace"
+          }
+        }
+      }
+    },
+    "Saved": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "محفوظ"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved"
           }
         }
       }
@@ -8258,6 +8370,22 @@
         }
       }
     },
+    "Whole screen": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الشاشة كلها"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whole screen"
+          }
+        }
+      }
+    },
     "With AirPods, iOS adds head tracking; turn it on in Control Center.": {
       "localizations": {
         "ar": {
@@ -8414,6 +8542,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your head has hardly turned. Press 1 while you look at the middle, turn your head to the right edge, and then press 2."
+          }
+        }
+      }
+    },
+    "Zero in the middle and stronger towards every edge. Plus moves the colour outwards and minus inwards. This is added to the squares.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صفر بالنص ويزيد نحو كل الأطراف. + يحرّك اللون لبرا و − لجوا. هذا يُضاف إلى المربعات."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zero in the middle and stronger towards every edge. Plus moves the colour outwards and minus inwards. This is added to the squares."
           }
         }
       }

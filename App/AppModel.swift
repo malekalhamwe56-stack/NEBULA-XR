@@ -2,11 +2,13 @@ import Foundation
 import NebulaCore
 
 enum Storage {
-    private static func url(_ name: String) -> URL {
+    static var folder: URL {
         let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        return folder.appendingPathComponent(name)
+        return folder
     }
+
+    private static func url(_ name: String) -> URL { folder.appendingPathComponent(name) }
 
     static func load<T: Decodable>(_ type: T.Type, _ name: String) -> T? {
         guard let data = try? Data(contentsOf: url(name)) else { return nil }
@@ -132,7 +134,7 @@ final class AppModel: ObservableObject {
     }
     @Published var correction = ChannelCorrection.beast {
         didSet {
-            scheduleSave()
+            keepCorrection()
             lensChanged()
         }
     }
@@ -214,6 +216,8 @@ final class AppModel: ObservableObject {
         default: break
         }
         #endif
+        let own = correctionStore.load()
+        if let own { _correction = Published(initialValue: own) }
         guard let saved = Storage.load(Saved.self, "settings.json") else { return }
         // Assign the wrappers directly so no observers run while the singletons are being built.
         defaults = saved.defaults
@@ -222,7 +226,11 @@ final class AppModel: ObservableObject {
         let kept: ChannelCorrection = saved.measured != true ? .beast
             : saved.turned == true ? saved.correction
             : (saved.zones == true ? saved.correction : saved.correction.setApart).reversed
-        _correction = Published(initialValue: saved.squares == true ? kept : kept.intoSquares)
+        if own == nil {
+            let first = saved.squares == true ? kept : kept.intoSquares
+            _correction = Published(initialValue: first)
+            correctionStore.save(first)
+        }
         _correctPages = Published(initialValue: saved.squares == true ? saved.correctPages ?? true : true)
         _profiles = Published(initialValue: saved.profiles)
         _enhancementOn = Published(initialValue: saved.enhancementOn)
@@ -331,11 +339,35 @@ final class AppModel: ObservableObject {
         DisplayCoordinator.shared.leaveHome()
     }
 
+    private let correctionStore = CorrectionStore(folder: Storage.folder)
+    private let correctionQueue = DispatchQueue(label: "nebula.correction", qos: .userInitiated)
+    /// Whether the file really holds the values on screen. It is read back after every write.
+    @Published private(set) var correctionSaved = true
+
+    /// Every change goes to its own file at once.
+    private func keepCorrection() {
+        let value = correction, store = correctionStore
+        correctionQueue.async {
+            let done = store.save(value)
+            Task { @MainActor in
+                let me = AppModel.shared
+                if me.correction == value, me.correctionSaved != done { me.correctionSaved = done }
+            }
+        }
+    }
+
+    func keepCorrectionCopy() -> Bool { correctionStore.keepCopy(correction) }
+    var hasCorrectionCopy: Bool { correctionStore.loadCopy() != nil }
+    func restoreCorrectionCopy() {
+        if let copy = correctionStore.loadCopy() { correction = copy }
+    }
+
     private func scheduleSave() {
         debouncer.schedule { [weak self] in self?.saveNow() }
     }
 
     func saveNow() {
+        correctionQueue.sync {}   // the last change is in its file before the app goes away
         Storage.save(Saved(defaults: defaults, screen: screen, correction: correction,
                            profiles: profiles, enhancementOn: enhancementOn,
                            grade: grade, lutName: lutName, lutAmount: lutAmount, space: space,

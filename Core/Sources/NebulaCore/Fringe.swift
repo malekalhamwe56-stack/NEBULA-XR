@@ -126,6 +126,54 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
     /// The amount in the middle, compared with the one at the edge.
     private var middleShare: Float { even ? atMiddle / max(atEdge, 0.01) : 0 }
 
+    /// Blue and red along the line from the middle, the same towards every side: nothing in the middle and all
+    /// of it at the edge. Above 0 is outwards. They are added to the squares.
+    public var radialBlue: Float {
+        get { sides[0].blueEdge }
+        set { setRadial(blue: newValue, red: radialRed) }
+    }
+    public var radialRed: Float {
+        get { sides[0].redEdge }
+        set { setRadial(blue: radialBlue, red: newValue) }
+    }
+
+    private mutating func setRadial(blue: Float, red: Float) {
+        sides = [FringeSide](repeating: FringeSide(blueInner: blue / 2, blueEdge: blue, redInner: red / 2, redEdge: red),
+                             count: 4)
+        even = true
+        atEdge = 1
+        atMiddle = 0
+    }
+
+    /// Without values that are no numbers, which cannot be saved.
+    public var finite: ChannelCorrection {
+        func fine(_ value: Float, _ other: Float = 0) -> Float { value.isFinite ? value : other }
+        var value = self
+        value.redX = fine(redX)
+        value.redY = fine(redY)
+        value.blueX = fine(blueX)
+        value.blueY = fine(blueY)
+        value.blend = fine(blend, 0.35)
+        value.centreX = fine(centreX)
+        value.centreY = fine(centreY)
+        value.atEdge = fine(atEdge, 1)
+        value.atMiddle = fine(atMiddle)
+        value.onDark = fine(onDark)
+        value.brightFrom = fine(brightFrom, 0.6)
+        value.cellBlend = fine(cellBlend, 0.7)
+        value.quiet = fine(quiet, 0.15)
+        value.offsetX = 0
+        value.offsetY = 0
+        value.cells = cells.map {
+            FringeCell(blueX: fine($0.blueX), blueY: fine($0.blueY), redX: fine($0.redX), redY: fine($0.redY))
+        }
+        value.sides = sides.map {
+            FringeSide(blueInner: fine($0.blueInner), blueEdge: fine($0.blueEdge), redInner: fine($0.redInner),
+                       redEdge: fine($0.redEdge), middle: fine($0.middle, 0.5))
+        }
+        return value
+    }
+
     /// The triangles of earlier versions as squares: each square gets what its middle had.
     public var intoSquares: ChannelCorrection {
         var value = self

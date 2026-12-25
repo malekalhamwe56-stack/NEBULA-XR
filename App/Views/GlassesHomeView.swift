@@ -285,7 +285,7 @@ private struct HomeSettings: View {
                 Text("Lens edges").font(.system(size: 26 * u, weight: .bold))
                 toggle("Correct pages too", model.correctPages) { model.correctPages.toggle() }
                 choice("Straighten the edges", EdgeLevel.straighten, model.lens.edge) { model.lens.edge = $0 }
-                choice("Remove the blue edge", EdgeLevel.blue, model.blueLevel ?? .nan) { model.removeBlueEdge($0) }
+                choice("Remove the blue edge", EdgeLevel.blue, model.blueLevel ?? -99) { model.removeBlueEdge($0) }
             }
             .panel(u)
             VStack(alignment: .leading, spacing: 14 * u) {

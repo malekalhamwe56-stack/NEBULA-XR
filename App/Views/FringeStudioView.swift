@@ -8,13 +8,17 @@ struct FringeStudioView: View {
     @ObservedObject private var lens = LensCentre.shared
     @State private var cell = 9
     @State private var edgeMissed = false
+    @State private var hasCopy = AppModel.shared.hasCorrectionCopy
     @State private var before: ChannelCorrection?
     @AppStorage("fringeGuide") private var guide = true
 
+    private func pixels(_ value: Float) -> String { String(format: "%+.2f px", value) }
     private func percent(_ value: Float) -> String { "\(Int((value * 100).rounded()))%" }
 
     var body: some View {
         List {
+            savedSection
+            radialSection
             squareSections
             reportSection
             lensSection
@@ -121,6 +125,31 @@ struct FringeStudioView: View {
                        step: 0.01, tint: Theme.accent, text: percent)
         } header: {
             Text("All squares")
+        }
+    }
+
+    private var savedSection: some View {
+        Section {
+            if model.correctionSaved {
+                Label("Saved", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+            } else {
+                Label("Not saved. Is the iPhone's storage full?", systemImage: "exclamationmark.triangle").foregroundStyle(.red)
+            }
+            Button("Keep a copy of these values") { hasCopy = model.keepCorrectionCopy() }
+            Button("Bring back the copy") { model.restoreCorrectionCopy() }.disabled(!hasCopy)
+        } footer: {
+            Text("Every change is saved by itself. The copy stays as it is until you make a new one.")
+        }
+    }
+
+    private var radialSection: some View {
+        Section {
+            FineSlider(title: "Radial blue", value: $model.correction.radialBlue, tint: .blue, text: pixels)
+            FineSlider(title: "Radial red", value: $model.correction.radialRed, tint: .red, text: pixels)
+        } header: {
+            Text("Whole screen")
+        } footer: {
+            Text("Zero in the middle and stronger towards every edge. Plus moves the colour outwards and minus inwards. This is added to the squares.")
         }
     }
 

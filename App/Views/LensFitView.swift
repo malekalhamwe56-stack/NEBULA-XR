@@ -18,11 +18,20 @@ struct BlueEdgePicker: View {
     var body: some View {
         VStack(alignment: .leading) {
             Text("Remove the blue edge")
-            Picker("Remove the blue edge", selection: Binding(get: { model.blueLevel ?? .nan },
-                                                              set: { model.removeBlueEdge($0) })) {
-                ForEach(EdgeLevel.blue, id: \.self) { Text(L($0.title)).tag($0.value) }
+            // Plain buttons: they can never write over values that were set by hand.
+            HStack(spacing: 6) {
+                ForEach(EdgeLevel.blue, id: \.self) { level in
+                    let active = model.blueLevel == level.value
+                    Button { model.removeBlueEdge(level.value) } label: {
+                        Text(L(level.title)).font(.subheadline.weight(active ? .bold : .regular))
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                            .frame(maxWidth: .infinity, minHeight: 34)
+                            .foregroundStyle(active ? Color.black : .white)
+                            .background(active ? Theme.accent : Theme.raised, in: RoundedRectangle(cornerRadius: 9))
+                    }
+                    .buttonStyle(.plain)
+                }
             }
-            .pickerStyle(.segmented)
         }
     }
 }
@@ -112,6 +121,8 @@ struct LensFitView: View {
             Button("Reset the lens edges", role: .destructive) {
                 model.lens = LensFit()
                 model.removeBlueEdge(0)
+                model.correction.radialBlue = 0
+                model.correction.radialRed = 0
             }
             Button("Use the values measured on The Beast") { model.correction = .beast }
         }

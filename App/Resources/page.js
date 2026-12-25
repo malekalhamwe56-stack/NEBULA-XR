@@ -791,7 +791,12 @@
   // filter that moves its red and blue by what its place on the glasses needs.
   const shiftAt = (x, y) => {
     const f = nx.state.fringe, c = nx.state.cells;
-    if (f.length !== 31 || c.length !== 80 || !f[30]) return null;
+    if (f.length !== 31) return null;
+    // The radial part is the same towards every side.
+    const ox = x - f[26], oy = y - f[27], away = Math.hypot(ox, oy);
+    const out = away > 0.0001 ? Math.min(Math.max(Math.abs(ox), Math.abs(oy) / 0.625), 1) / away : 0;
+    const radial = [ox * out * f[1], oy * out * f[1], ox * out * f[3], oy * out * f[3]];
+    if (c.length !== 80 || !f[30]) return radial;
     const between = (place, first) => {
       const t = Math.min(Math.max((place - first - 0.5) / Math.max(f[28], 0.01) + 0.5, 0), 1); return t * t * (3 - 2 * t); };
     const qx = x - f[26], qy = y - f[27];
@@ -799,7 +804,7 @@
     const column = Math.min(Math.floor(across), 3), row = Math.min(Math.floor(down), 2);
     const right = between(across, column), below = between(down, row), near = Math.min(Math.hypot(qx, qy) / Math.max(f[29], 0.001), 1);
     const k = (row * 5 + column) * 4, all = near * near * (3 - 2 * near);
-    return [0, 1, 2, 3].map((i) => ((c[k + i] * (1 - right) + c[k + 4 + i] * right) * (1 - below)
+    return [0, 1, 2, 3].map((i) => radial[i] + ((c[k + i] * (1 - right) + c[k + 4 + i] * right) * (1 - below)
       + (c[k + 20 + i] * (1 - right) + c[k + 24 + i] * right) * below) * all);
   };
   let filters = null;
