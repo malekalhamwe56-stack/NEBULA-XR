@@ -8,13 +8,13 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تُستخدم لإيماءات اليد أثناء تشغيلك لها، أو إذا طلبها موقع فتحته. لا يتم تسجيل أي شيء."
+            "value": "تُستخدم لقياس العدسات، ولإيماءات اليد أثناء تشغيلك لها، أو إذا طلبها موقع فتحته. لا يتم تسجيل أي شيء."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Used for hand gestures while you turn them on, or if a website you open asks for it. Nothing is recorded."
+            "value": "Used to measure the lenses, for hand gestures while you turn them on, or if a website you open asks for it. Nothing is recorded."
           }
         }
       }

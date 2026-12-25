@@ -274,6 +274,7 @@ final class VideoRenderer: NSObject, MTKViewDelegate {
         var params = model.shaderParams()
         params.pattern = Float(model.testPattern)
         params.compareMode = model.holdingOriginal ? 3 : 0
+        if model.testPattern == 4 { params.lensEdge = 0 }   // the camera wants the bare lens
         encoder.setFragmentTexture(blank, index: 0)
         encoder.setFragmentTexture(blank, index: 2)
         let width = surface.width / CGFloat(eyeCount)

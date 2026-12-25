@@ -8,6 +8,7 @@ struct FringeStudioView: View {
     @ObservedObject private var lens = LensCentre.shared
     @State private var cell = 9
     @State private var edgeMissed = false
+    @State private var measuring = false
     @State private var hasCopy = AppModel.shared.hasCorrectionCopy
     @State private var before: ChannelCorrection?
     @AppStorage("fringeGuide") private var guide = true
@@ -17,6 +18,12 @@ struct FringeStudioView: View {
 
     var body: some View {
         List {
+            Section {
+                Button { measuring = true } label: { Label("Measure with the camera", systemImage: "camera.viewfinder") }
+                    .disabled(display.info == nil)
+            } footer: {
+                Text("The iPhone's camera looks through each lens and sets all 20 squares by itself.")
+            }
             savedSection
             radialSection
             squareSections
@@ -38,6 +45,8 @@ struct FringeStudioView: View {
                     get: { model.testPattern == 3 }, set: { model.testPattern = $0 ? 3 : 0 }))
                     .disabled(display.info == nil)
                 Toggle("Show without correction", isOn: $model.fringePaused)
+            } footer: {
+                Text("On the iPhone or in a screenshot the corrected lines have coloured borders. Judge them only through the lens. If they are green there, the values are too large.")
             }
             Section {
                 Button("Back to how it was when I came in") { if let before { model.correction = before } }
@@ -65,6 +74,7 @@ struct FringeStudioView: View {
                 .background(Theme.card)
         }
         .navigationTitle("Colour by square")
+        .fullScreenCover(isPresented: $measuring, onDismiss: showGuide) { LensMeterView() }
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             if before == nil { before = model.correction }

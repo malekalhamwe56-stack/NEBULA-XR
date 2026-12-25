@@ -204,6 +204,18 @@ int main() {
         p.pattern = 3;
         expect(near(nx_pattern((float2){400.5f, 17.5f}, p).r, 1), "grid: centre line");
         expect(near(nx_pattern((float2){441.5f, 341.5f}, p).r, 0), "grid: between lines");
+        p.pattern = 4;
+        {
+            NXParams d = p;
+            d.lensCenterX = 960; d.lensCenterY = 600; d.lensHalfWidth = 960;
+            bool good = true;
+            for (int i = 0; i < 20; ++i) {
+                float x = (i % 5 + 0.5f) * 384, y = (i / 5 + 0.5f) * 300, r = i == 0 ? 34.56f : i == 4 ? 26.88f : 20.16f;
+                good = good && nx_pattern((float2){x, y}, d).g == 1 && nx_pattern((float2){x + r - 1, y}, d).g > 0.9f
+                    && nx_pattern((float2){x, y + r + 1}, d).g == 0;
+            }
+            expect(good, "one disc in every square, for the camera");
+        }
         p.pattern = 2;
         expect(near(nx_pattern((float2){1, 1}, p).r, 0) && near(nx_pattern((float2){799, 1}, p).r, 1), "grey steps");
         p.pattern = 1;

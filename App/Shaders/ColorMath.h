@@ -230,12 +230,24 @@ static inline float3 nx_pattern(float2 pixel, NXParams p) {
         float shade = floor(u * 11.0f) / 10.0f;
         return NX_F3(shade, shade, shade);
     }
+    if (p.pattern == 4.0f) {
+        // One disc in the middle of each square, for measuring with a camera. The first is the largest and
+        // the last of the top row the second largest. Read by FringeMeter.swift.
+        float x = (pixel.x - p.lensCenterX) / p.lensHalfWidth, y = (pixel.y - p.lensCenterY) / p.lensHalfWidth;
+        float column = clamp(floor((x + 1.0f) * 2.5f), 0.0f, 4.0f);
+        float row = clamp(floor((y / 0.625f + 1.0f) * 2.0f), 0.0f, 3.0f);
+        float dx = x - ((column + 0.5f) / 2.5f - 1.0f), dy = y - ((row + 0.5f) / 2.0f - 1.0f) * 0.625f;
+        float radius = row > 0.5f ? 0.021f : column < 0.5f ? 0.036f : column > 3.5f ? 0.028f : 0.021f;
+        float cover = clamp((radius - sqrt(dx * dx + dy * dy)) * p.lensHalfWidth + 0.5f, 0.0f, 1.0f);
+        return NX_F3(cover, cover, cover);
+    }
     // Lines with soft borders, so that a move of a part of a pixel shows.
     float dx = abs(pixel.x - floor(p.lensCenterX) - 0.5f);
     float dy = abs(pixel.y - floor(p.lensCenterY) - 0.5f);
     dx = dx - floor(dx / 80.0f) * 80.0f;
     dy = dy - floor(dy / 80.0f) * 80.0f;
-    float thick = p.lensEdge != 0.0f ? 2.0f : 1.0f;   // bent one-pixel lines would break up
+    // Wide enough to stay white inside when red and blue move; from thin lines only green would be left.
+    float thick = 7.0f;
     float nearest = min(min(dx, 80.0f - dx), min(dy, 80.0f - dy));
     float value = clamp((thick + 1.0f) * 0.5f - nearest, 0.0f, 1.0f);
     return NX_F3(value, value, value);

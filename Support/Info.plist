@@ -42,7 +42,7 @@
 		<string>_nebulaxr-sync._udp</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Used for hand gestures while you turn them on, or if a website you open asks for it. Nothing is recorded.</string>
+	<string>Used to measure the lenses, for hand gestures while you turn them on, or if a website you open asks for it. Nothing is recorded.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Used only for Watch Together with friends on the same network.</string>
 	<key>NSMotionUsageDescription</key>
