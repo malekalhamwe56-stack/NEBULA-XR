@@ -850,6 +850,13 @@ final class PointerView: UIView {
 
     /// The arrow's tip, or the middle of the other shapes, is the point that gets clicked.
     func frame(at point: CGPoint, height: CGFloat) -> CGRect {
+        shape(at: point, height: height).insetBy(dx: -Self.room, dy: -Self.room)
+    }
+
+    /// Space around the shape for red and blue that are moved out of it.
+    private static let room: CGFloat = 14
+
+    private func shape(at point: CGPoint, height: CGFloat) -> CGRect {
         if kind == .text {
             return CGRect(x: point.x - height * 0.25, y: point.y - height / 2, width: height * 0.5, height: height)
         }
@@ -877,7 +884,12 @@ final class PointerView: UIView {
 
     private func drawShape() {
         let accent = UIColor(Theme.accent)
-        let w = bounds.width, h = bounds.height
+        let inner = CGRect(x: 0, y: 0, width: bounds.width - 2 * Self.room, height: bounds.height - 2 * Self.room)
+        let w = inner.width, h = inner.height
+        guard w > 0, h > 0, let context = UIGraphicsGetCurrentContext() else { return }
+        context.saveGState()
+        context.translateBy(x: Self.room, y: Self.room)
+        defer { context.restoreGState() }
         if kind == .text {
             let path = UIBezierPath()
             path.move(to: CGPoint(x: w * 0.15, y: h * 0.06))
@@ -897,7 +909,7 @@ final class PointerView: UIView {
         }
         if style == .dot {
             let line = max(h * 0.1, 1.5)
-            let circle = UIBezierPath(ovalIn: bounds.insetBy(dx: line, dy: line))
+            let circle = UIBezierPath(ovalIn: inner.insetBy(dx: line, dy: line))
             (kind == .link ? accent.withAlphaComponent(0.35) : UIColor(white: 1, alpha: 0.85)).setFill()
             circle.fill()
             (kind == .link ? accent : UIColor(white: 0, alpha: 0.6)).setStroke()

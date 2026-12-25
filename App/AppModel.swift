@@ -143,10 +143,37 @@ final class AppModel: ObservableObject {
     var fringe: ChannelCorrection {
         guard !fringePaused else { return ChannelCorrection() }
         var value = correction
+        // Only the squares that the shader names; the saved values stay as they are.
+        if trialOn { value = FringePoints.put(trialPoints, into: value) }
         value.offsetX = LensCentre.shared.offset.x
         value.offsetY = LensCentre.shared.offset.y
         return value
     }
+    /// Nine points from a shader, tried out in the squares at their places.
+    @Published var trialOn = UserDefaults.standard.bool(forKey: "fringeTrial") {
+        didSet {
+            UserDefaults.standard.set(trialOn, forKey: "fringeTrial")
+            lensChanged()
+        }
+    }
+    @Published private(set) var trialPoints = UserDefaults.standard.string(forKey: "fringeTrialText")
+        .flatMap(FringePoints.parse) ?? FringePoints.first
+
+    /// Takes new points from a shader's text. False when the text has none.
+    func pasteTrial(_ text: String) -> Bool {
+        guard let points = FringePoints.parse(text) else { return false }
+        UserDefaults.standard.set(text, forKey: "fringeTrialText")
+        trialPoints = points
+        trialOn = true
+        return true
+    }
+
+    /// Keeps the trial: its numbers become the values of their squares.
+    func trialIntoSquares() {
+        correction = FringePoints.put(trialPoints, into: correction)
+        trialOn = false
+    }
+
     /// The square being set, drawn on the glasses like the side.
     @Published var guideCell: Int? {
         didSet { if guideCell != oldValue { DisplayCoordinator.shared.relayout() } }
@@ -259,7 +286,7 @@ final class AppModel: ObservableObject {
 
     /// Rooms and spheres are drawn by our renderer even with enhancement off.
     var needsRenderer: Bool {
-        enhancementOn || viewMode != .flat || !correction.isOff || lens.edge != 0
+        enhancementOn || viewMode != .flat || trialOn || !correction.isOff || lens.edge != 0
     }
     private var hadRenderer = true
 

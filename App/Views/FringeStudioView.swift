@@ -9,6 +9,8 @@ struct FringeStudioView: View {
     @State private var cell = 9
     @State private var edgeMissed = false
     @State private var measuring = false
+    @State private var pasted: Bool?
+    @State private var asking = false
     @State private var hasCopy = AppModel.shared.hasCorrectionCopy
     @State private var before: ChannelCorrection?
     @AppStorage("fringeGuide") private var guide = true
@@ -24,6 +26,7 @@ struct FringeStudioView: View {
             } footer: {
                 Text("The iPhone's camera looks through each lens and sets all 20 squares by itself.")
             }
+            trialSection
             savedSection
             radialSection
             squareSections
@@ -82,6 +85,7 @@ struct FringeStudioView: View {
         }
         .onChange(of: cell) { showGuide() }
         .onChange(of: guide) { showGuide() }
+        .onChange(of: model.trialOn) { showGuide() }
         .onDisappear {
             model.guideCell = nil
             model.fringePaused = false
@@ -103,6 +107,9 @@ struct FringeStudioView: View {
         return cell / columns * columns + columns - 1 - cell % columns
     }
 
+    /// The trial has the say in this square.
+    private var held: Bool { model.trialOn && FringePoints.places.contains { $0.square == cell } }
+
     @ViewBuilder private var squareSections: some View {
         Section {
             HStack(alignment: .top, spacing: 12) {
@@ -110,6 +117,12 @@ struct FringeStudioView: View {
                 ArrowPad(title: "Red", tint: .red, x: square.redX, y: square.redY)
             }
             .environment(\.layoutDirection, .leftToRight)
+            .disabled(held)
+            .opacity(held ? 0.4 : 1)
+            if held {
+                Text("The trial sets this square. Turn it off, or keep its numbers, to change it here.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
         } header: {
             squareTitle(cell)
         } footer: {
@@ -135,6 +148,33 @@ struct FringeStudioView: View {
                        step: 0.01, tint: Theme.accent, text: percent)
         } header: {
             Text("All squares")
+        }
+    }
+
+    private var trialSection: some View {
+        Section {
+            Toggle("Try the shader's numbers", isOn: $model.trialOn)
+            // iOS asks before an app may read the clipboard; this button is that question.
+            PasteButton(payloadType: String.self) { texts in
+                let text = texts.joined(separator: "\n")
+                Task { @MainActor in pasted = model.pasteTrial(text) }
+            }
+            if pasted == false {
+                Text("No R[9] and B[9] in the copied text.").font(.footnote).foregroundStyle(.red)
+            } else if pasted == true {
+                Label("New numbers are on", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+            }
+            if model.trialOn {
+                Button("Keep these numbers in the squares") { asking = true }
+                    .confirmationDialog("This replaces your values in the 12 squares of the shader.", isPresented: $asking,
+                                        titleVisibility: .visible) {
+                        Button("Keep these numbers in the squares", role: .destructive) { model.trialIntoSquares() }
+                    }
+            }
+        } header: {
+            Text("Trial")
+        } footer: {
+            Text("The numbers go only into the squares at the shader's places: 1, 3, 5, 6, 8, 10, 11, 13, 15, 16, 18 and 20. The others and all other settings stay as they are. Your own values come back when you turn it off. To try others, copy the whole shader text and press Paste.")
         }
     }
 

@@ -61,7 +61,7 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
     }
 
     public static let range: ClosedRange<Float> = -10...10
-    public static let sideRange: ClosedRange<Float> = -6...6
+    public static let sideRange: ClosedRange<Float> = -12...12
     public static let middleRange: ClosedRange<Float> = 0.15...0.85
     public static let brightRange: ClosedRange<Float> = 0.1...1
     public static let centreRange: ClosedRange<Float> = -0.3...0.3
