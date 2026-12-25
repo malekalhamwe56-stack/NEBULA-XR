@@ -386,6 +386,22 @@
         }
       }
     },
+    "All dots in view": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كل النقاط ظاهرة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All dots in view"
+          }
+        }
+      }
+    },
     "All squares": {
       "localizations": {
         "ar": {
@@ -446,6 +462,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Allow Motion for this app in the iPhone's settings"
+          }
+        }
+      }
+    },
+    "Allow the camera for this app in the iPhone's settings": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسمح بالكاميرا لهذا التطبيق من إعدادات الآيفون"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow the camera for this app in the iPhone's settings"
           }
         }
       }
@@ -930,6 +962,22 @@
         }
       }
     },
+    "Bring back my values": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استرجاع قيمي"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bring back my values"
+          }
+        }
+      }
+    },
     "Bring back the copy": {
       "localizations": {
         "ar": {
@@ -1394,6 +1442,22 @@
         }
       }
     },
+    "Connect the glasses first": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وصّل النظارة أولًا"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect the glasses first"
+          }
+        }
+      }
+    },
     "Connect the glasses with a USB-C cable": {
       "localizations": {
         "ar": {
@@ -1854,6 +1918,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot"
+          }
+        }
+      }
+    },
+    "Dots in view": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نقاط ظاهرة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dots in view"
           }
         }
       }
@@ -3154,6 +3234,22 @@
         }
       }
     },
+    "How far the lens spreads the colours": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قدر انحراف العدسة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How far the lens spreads the colours"
+          }
+        }
+      }
+    },
     "Hue": {
       "localizations": {
         "ar": {
@@ -3330,6 +3426,22 @@
         }
       }
     },
+    "Improve with this": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحسين أكثر بهذا القياس"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Improve with this"
+          }
+        }
+      }
+    },
     "In step with your friend": {
       "localizations": {
         "ar": {
@@ -3438,6 +3550,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keep everything in the sharp middle"
+          }
+        }
+      }
+    },
+    "Keep still": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اثبت"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep still"
           }
         }
       }
@@ -3874,6 +4002,22 @@
         }
       }
     },
+    "Make the room dark. Hold the iPhone sideways with the back camera close to the lens, where your eye would be, until all 20 dots are in the picture. Then press the button and keep still.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عتّم الغرفة. أمسك الآيفون بالعرض وقرّب الكاميرا الخلفية من العدسة، مكان عينك، حتى تظهر النقاط العشرون كلها في الصورة. بعدها اضغط الزر واثبت."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make the room dark. Hold the iPhone sideways with the back camera close to the lens, where your eye would be, until all 20 dots are in the picture. Then press the button and keep still."
+          }
+        }
+      }
+    },
     "Matches text seen on screen in Arabic or English, and object names in English such as car, dog or beach.": {
       "localizations": {
         "ar": {
@@ -3902,6 +4046,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Maximum refresh"
+          }
+        }
+      }
+    },
+    "Measure the left lens": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قياس العدسة اليسار"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measure the left lens"
+          }
+        }
+      }
+    },
+    "Measure the right lens": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قياس العدسة اليمين"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measure the right lens"
+          }
+        }
+      }
+    },
+    "Measure with the camera": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قياس بالكاميرا"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measure with the camera"
           }
         }
       }
@@ -4638,6 +4830,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "On the glasses with NEBULA's picture"
+          }
+        }
+      }
+    },
+    "On the iPhone or in a screenshot the corrected lines have coloured borders. Judge them only through the lens. If they are green there, the values are too large.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "على الآيفون أو في لقطة الشاشة تظهر حواف ملوّنة للخطوط المصححة. احكم عليها من خلال العدسة فقط. إذا كانت خضراء هناك فالقيم كبيرة زيادة."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the iPhone or in a screenshot the corrected lines have coloured borders. Judge them only through the lens. If they are green there, the values are too large."
           }
         }
       }
@@ -7202,6 +7410,22 @@
         }
       }
     },
+    "The iPhone's camera looks through each lens and sets all 20 squares by itself.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كاميرا الآيفون تنظر من خلال كل عدسة وتضبط المربعات العشرين وحدها."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The iPhone's camera looks through each lens and sets all 20 squares by itself."
+          }
+        }
+      }
+    },
     "The microphone could not be started": {
       "localizations": {
         "ar": {
@@ -7506,6 +7730,22 @@
         }
       }
     },
+    "This replaces the values of the squares and the radial values. You can bring back your own below.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا يستبدل قيم المربعات والقيم الشعاعية. يمكنك استرجاع قيمك من الأسفل."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This replaces the values of the squares and the radial values. You can bring back your own below."
+          }
+        }
+      }
+    },
     "This service may not play here.": {
       "localizations": {
         "ar": {
@@ -7614,6 +7854,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tint"
+          }
+        }
+      }
+    },
+    "Too bright. Wait a moment.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ساطع زيادة. انتظر لحظة."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too bright. Wait a moment."
+          }
+        }
+      }
+    },
+    "Too dark. Bring the camera closer to the lens.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "معتم. قرّب الكاميرا من العدسة."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too dark. Bring the camera closer to the lens."
           }
         }
       }
@@ -7970,6 +8242,22 @@
         }
       }
     },
+    "Use this for the squares": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استخدام القياس للمربعات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use this for the squares"
+          }
+        }
+      }
+    },
     "User name": {
       "localizations": {
         "ar": {
@@ -8318,6 +8606,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Website address"
+          }
+        }
+      }
+    },
+    "What is left over": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الانحراف المتبقي"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What is left over"
           }
         }
       }

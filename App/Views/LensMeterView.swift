@@ -87,7 +87,7 @@ struct LensMeterView: View {
             case .seen(let count):
                 HStack(spacing: 6) {
                     Text(verbatim: "\(count)/20")
-                    Text("dots in view")
+                    Text("Dots in view")
                 }
             case .measured:
                 if meter.running != nil {

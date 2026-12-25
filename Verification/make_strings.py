@@ -53,7 +53,7 @@ AR = {
     "Allow the camera for this app in the iPhone's settings": "اسمح بالكاميرا لهذا التطبيق من إعدادات الآيفون",
     "Too dark. Bring the camera closer to the lens.": "معتم. قرّب الكاميرا من العدسة.",
     "Too bright. Wait a moment.": "ساطع زيادة. انتظر لحظة.",
-    "dots in view": "نقاط ظاهرة",
+    "Dots in view": "نقاط ظاهرة",
     "Keep still": "اثبت",
     "All dots in view": "كل النقاط ظاهرة",
     "Radial blue": "الأزرق الشعاعي",
