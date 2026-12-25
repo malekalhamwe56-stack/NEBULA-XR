@@ -9,11 +9,11 @@
     lensEdge: 0, lensStart: 0.55, fringe: [], cells: [], lensSpan: 1, lensX: 0, lensY: 0,
     stereo: 0, stereoSize: 1, screenW: 1920, screenH: 1200 };
   // Colour correction for each side of the glasses.
-  const spreads = () => nx.state.fringe.length === 29 && nx.state.fringe.some((n, i) => (i < 12 || i === 19) && n !== 0);
-  const evenly = new Float32Array(29).fill(0.5);
+  const spreads = () => nx.state.fringe.length === 41 && nx.state.fringe.some((n, i) => (i < 24 || i === 31) && n !== 0);
+  const evenly = new Float32Array(41).fill(0.5);
   const noCells = new Float32Array(80);
   const cellNumbers = () => nx.state.cells.length === 80 ? new Float32Array(nx.state.cells) : noCells;
-  const fringeNumbers = () => nx.state.fringe.length === 29 ? new Float32Array(nx.state.fringe) : evenly;
+  const fringeNumbers = () => nx.state.fringe.length === 41 ? new Float32Array(nx.state.fringe) : evenly;
   // Two pictures side by side, one per eye, for glasses in 3D mode.
   const in3D = () => nx.state.stereo > 0 && nx.state.fill && nx.state.external;
   const nx = window.__nx = { state: Object.assign({}, none, window.__nxInitial || {}) };
@@ -124,43 +124,44 @@
   const head = `#version 300 es
     precision highp float; precision highp sampler3D; in vec2 uv; out vec4 o;
     uniform sampler2D src; uniform vec2 size;
-    // Blue and red of each quarter, their softness, the share on dark colours, the brightness that counts as
+    // Blue, red and green of each quarter sideways and then up and down, their softness, the share on dark colours, the brightness that counts as
     // bright, the middle of the lens, and the softness, the quiet part and the use of the 20 squares, the
     // height of the picture, and the circles: three borders, four shares and the step between them.
-    uniform float fringe[29];
+    uniform float fringe[41];
     // The way outwards, and how far red and blue go along it. The same as nx_radial in ColorMath.h.
-    float halves(float place) { return fringe[12] <= 0.001 ? step(0.0, place)
-      : smoothstep(0.0, 1.0, (place / fringe[12] + 1.0) * 0.5); }
+    float halves(float place) { return fringe[24] <= 0.001 ? step(0.0, place)
+      : smoothstep(0.0, 1.0, (place / fringe[24] + 1.0) * 0.5); }
     vec3 quarter(int k) { return vec3(fringe[k + 1], fringe[k + 2], fringe[k]); }
-    float ringStep(float at, int k) { return smoothstep(0.0, 1.0, (at - fringe[k] + fringe[28]) / (2.0 * fringe[28])); }
+    float ringStep(float at, int k) { return smoothstep(0.0, 1.0, (at - fringe[k] + fringe[40]) / (2.0 * fringe[40])); }
     // How much counts in the circle at this distance from the middle. The same as nx_ring in ColorMath.h.
-    float ring(float at) { return fringe[24] + (fringe[25] - fringe[24]) * ringStep(at, 21)
-      + (fringe[26] - fringe[25]) * ringStep(at, 22) + (fringe[27] - fringe[26]) * ringStep(at, 23); }
-    vec3 radial(vec2 d) {
-      float far = ring(length(d)), right = halves(d.x), below = halves(d.y / fringe[20]);
-      return mix(mix(quarter(0), quarter(3), right), mix(quarter(6), quarter(9), right), below) * far; }
+    float ring(float at) { return fringe[36] + (fringe[37] - fringe[36]) * ringStep(at, 33)
+      + (fringe[38] - fringe[37]) * ringStep(at, 34) + (fringe[39] - fringe[38]) * ringStep(at, 35); }
+    // Sideways with 0, up and down with 3.
+    vec3 radial(vec2 d, int k) {
+      float far = ring(length(d)), right = halves(d.x), below = halves(d.y / fringe[32]);
+      return mix(mix(quarter(k), quarter(6 + k), right), mix(quarter(12 + k), quarter(18 + k), right), below) * far; }
     // Blue right and down, red right and down, for each square. The same as nx_cells in ColorMath.h.
     uniform vec4 cells[20];
     float between(float place, float first) {
-      return smoothstep(0.0, 1.0, (place - first - 0.5) / max(fringe[17], 0.01) + 0.5); }
+      return smoothstep(0.0, 1.0, (place - first - 0.5) / max(fringe[29], 0.01) + 0.5); }
     vec4 squares(vec2 q) {
-      vec2 at = q - vec2(fringe[15], fringe[16]);
-      float across = clamp((at.x + 1.0) * 2.5 - 0.5, 0.0, 4.0), down = clamp((at.y / fringe[20] + 1.0) * 2.0 - 0.5, 0.0, 3.0);
+      vec2 at = q - vec2(fringe[27], fringe[28]);
+      float across = clamp((at.x + 1.0) * 2.5 - 0.5, 0.0, 4.0), down = clamp((at.y / fringe[32] + 1.0) * 2.0 - 0.5, 0.0, 3.0);
       float column = min(floor(across), 3.0), row = min(floor(down), 2.0), right = between(across, column);
       int k = int(row) * 5 + int(column);
       return mix(mix(cells[k], cells[k + 1], right), mix(cells[k + 5], cells[k + 6], right), between(down, row))
-        * smoothstep(0.0, max(fringe[18], 0.001), length(at)); }
+        * smoothstep(0.0, max(fringe[30], 0.001), length(at)); }
     // Where red and blue go, in display pixels.
     void moves(vec2 q, out vec2 red, out vec2 green, out vec2 blue) {
-      vec2 d = q - vec2(fringe[15], fringe[16]), away = d / max(length(d), 0.0001);
-      vec3 far = radial(d); vec4 more = fringe[19] > 0.5 ? squares(q) : vec4(0.0);
-      red = away * far.r + more.zw; green = away * far.g; blue = away * far.b + more.xy; }
+      vec2 d = q - vec2(fringe[27], fringe[28]), away = d / max(length(d), 0.0001);
+      vec3 far = radial(d, 0), tall = radial(d, 3); vec4 more = fringe[31] > 0.5 ? squares(q) : vec4(0.0);
+      red = away * vec2(far.r, tall.r) + more.zw; green = away * vec2(far.g, tall.g); blue = away * vec2(far.b, tall.b) + more.xy; }
     float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
     // The brightest thing within reach decides, so the dark side of a bright edge is corrected as well.
     float share(vec3 a, vec3 b, vec3 c, vec3 d, vec3 e) {
       float most = max(max(max(luma(a), luma(b)), max(luma(c), luma(d))), luma(e));
-      float t = clamp((most - 0.2 * fringe[14]) / (0.8 * max(fringe[14], 0.05)), 0.0, 1.0);
-      return fringe[13] + (1.0 - fringe[13]) * t * t * (3.0 - 2.0 * t); }`;
+      float t = clamp((most - 0.2 * fringe[26]) / (0.8 * max(fringe[26], 0.05)), 0.0, 1.0);
+      return fringe[25] + (1.0 - fringe[25]) * t * t * (3.0 - 2.0 * t); }`;
 
   // Noise reduction and compression repair, at the video's own resolution.
   const cleanSource = head + `
@@ -698,9 +699,9 @@
 
   // The middle of the lens has moved over the picture. Often called, so it does nothing else.
   nx.look = (x, y) => {
-    if (nx.state.fringe.length !== 29) return;
-    nx.state.fringe[15] = x;
-    nx.state.fringe[16] = y;
+    if (nx.state.fringe.length !== 41) return;
+    nx.state.fringe[27] = x;
+    nx.state.fringe[28] = y;
     if (enhancer && enhancer.video.paused) enhancer.draw();
   };
 
@@ -791,25 +792,26 @@
   // filter that moves its red and blue by what its place on the glasses needs.
   const shiftAt = (x, y) => {
     const f = nx.state.fringe, c = nx.state.cells;
-    if (f.length !== 29) return null;
+    if (f.length !== 41) return null;
     // Each quarter of the screen has its own radial part.
-    const ox = x - f[15], oy = y - f[16], away = Math.hypot(ox, oy);
+    const ox = x - f[27], oy = y - f[28], away = Math.hypot(ox, oy);
     const soft = (t) => { t = Math.min(Math.max(t, 0), 1); return t * t * (3 - 2 * t); };
-    let out = f[24];
-    for (let i = 0; i < 3; i++) out += (f[25 + i] - f[24 + i]) * soft((away - f[21 + i] + f[28]) / (2 * f[28]));
+    let out = f[36];
+    for (let i = 0; i < 3; i++) out += (f[37 + i] - f[36 + i]) * soft((away - f[33 + i] + f[40]) / (2 * f[40]));
     out = away > 0.0001 ? out / away : 0;
-    const halves = (v) => { if (f[12] <= 0.001) return v >= 0 ? 1 : 0;
-      const t = Math.min(Math.max((v / f[12] + 1) / 2, 0), 1); return t * t * (3 - 2 * t); };
-    const r = halves(ox), b = halves(oy / f[20]);
-    const [blue, red, green] = [0, 1, 2].map((i) => (f[i] * (1 - r) + f[3 + i] * r) * (1 - b) + (f[6 + i] * (1 - r) + f[9 + i] * r) * b);
-    const radial = [ox * out * blue, oy * out * blue, ox * out * red, oy * out * red, ox * out * green, oy * out * green];
-    if (c.length !== 80 || !f[19]) return radial;
+    const halves = (v) => { if (f[24] <= 0.001) return v >= 0 ? 1 : 0;
+      const t = Math.min(Math.max((v / f[24] + 1) / 2, 0), 1); return t * t * (3 - 2 * t); };
+    const r = halves(ox), b = halves(oy / f[32]);
+    const at = (i) => (f[i] * (1 - r) + f[6 + i] * r) * (1 - b) + (f[12 + i] * (1 - r) + f[18 + i] * r) * b;
+    const [blue, red, green, blueTall, redTall, greenTall] = [0, 1, 2, 3, 4, 5].map(at);
+    const radial = [ox * out * blue, oy * out * blueTall, ox * out * red, oy * out * redTall, ox * out * green, oy * out * greenTall];
+    if (c.length !== 80 || !f[31]) return radial;
     const between = (place, first) => {
-      const t = Math.min(Math.max((place - first - 0.5) / Math.max(f[17], 0.01) + 0.5, 0), 1); return t * t * (3 - 2 * t); };
-    const qx = x - f[15], qy = y - f[16];
-    const across = Math.min(Math.max((qx + 1) * 2.5 - 0.5, 0), 4), down = Math.min(Math.max((qy / f[20] + 1) * 2 - 0.5, 0), 3);
+      const t = Math.min(Math.max((place - first - 0.5) / Math.max(f[29], 0.01) + 0.5, 0), 1); return t * t * (3 - 2 * t); };
+    const qx = x - f[27], qy = y - f[28];
+    const across = Math.min(Math.max((qx + 1) * 2.5 - 0.5, 0), 4), down = Math.min(Math.max((qy / f[32] + 1) * 2 - 0.5, 0), 3);
     const column = Math.min(Math.floor(across), 3), row = Math.min(Math.floor(down), 2);
-    const right = between(across, column), below = between(down, row), near = Math.min(Math.hypot(qx, qy) / Math.max(f[18], 0.001), 1);
+    const right = between(across, column), below = between(down, row), near = Math.min(Math.hypot(qx, qy) / Math.max(f[30], 0.001), 1);
     const k = (row * 5 + column) * 4, all = near * near * (3 - 2 * near);
     return [0, 1, 2, 3, 4, 5].map((i) => radial[i] + (i > 3 ? 0 : (c[k + i] * (1 - right) + c[k + 4 + i] * right) * (1 - below)
       + (c[k + 20 + i] * (1 - right) + c[k + 24 + i] * right) * below) * all);

@@ -67,10 +67,11 @@ static bool nx_moves(float2 pixel, NXParams p, constant float4 *cells, thread NX
     float away = max(sqrt(x * x + y * y), 0.0001f);
     float2 out = NX_F2(x / away, y / away);
     float3 far = round ? nx_radial(fromCentre, p) : NX_F3(0.0f, 0.0f, 0.0f);
+    float3 tall = round ? nx_radial_tall(fromCentre, p) : NX_F3(0.0f, 0.0f, 0.0f);
     float4 more = squares ? nx_cells(fromCentre, cells, p) : NX_F4(0.0f, 0.0f, 0.0f, 0.0f);
-    to.red = NX_F2(p.redX + out.x * far.x + more.z, p.redY + out.y * far.x + more.w);
-    to.green = NX_F2(out.x * far.y, out.y * far.y);
-    to.blue = NX_F2(p.blueX + out.x * far.z + more.x, p.blueY + out.y * far.z + more.y);
+    to.red = NX_F2(p.redX + out.x * far.x + more.z, p.redY + out.y * tall.x + more.w);
+    to.green = NX_F2(out.x * far.y, out.y * tall.y);
+    to.blue = NX_F2(p.blueX + out.x * far.z + more.x, p.blueY + out.y * tall.z + more.y);
     return true;
 }
 

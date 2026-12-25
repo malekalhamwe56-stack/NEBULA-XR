@@ -423,26 +423,30 @@ int main() {
                && less.at(100, 0).b > 0.9f && less.at(100, 71).b > 0.9f, "blue ends inside the left border only");
         NXParams k = neutral(128, 72);
         k.topLeftBlue = 1.50f; k.topLeftRed = -0.50f; k.topLeftGreen = 0.75f;
+        k.topLeftBlueTall = 0.50f; k.topLeftRedTall = 1.00f; k.topLeftGreenTall = -1.00f;
         k.topRightBlue = -2.00f; k.topRightRed = 1.00f; k.topRightGreen = -1.25f;
+        k.topRightBlueTall = 2.00f; k.topRightRedTall = 0.00f; k.topRightGreenTall = 0.50f;
         k.lowLeftBlue = 3.00f; k.lowLeftRed = 0.25f; k.lowLeftGreen = 2.00f;
+        k.lowLeftBlueTall = -1.50f; k.lowLeftRedTall = -0.75f; k.lowLeftGreenTall = 1.25f;
         k.lowRightBlue = -1.00f; k.lowRightRed = -2.00f; k.lowRightGreen = 0.50f;
+        k.lowRightBlueTall = 1.00f; k.lowRightRedTall = 2.50f; k.lowRightGreenTall = 0.00f;
         k.quarterBlend = 0.3f; k.lensTall = 0.5625f; k.ring1 = 0.1f; k.ring4 = 0.9f;
-        const float known[][5] = {
-            {0.9000f, 0.1000f, -1.5095f, -0.9968f, 0.2806f},
-            {-0.8000f, -0.5000f, -0.4500f, 1.3500f, 0.6750f},
-            {0.0000f, 0.5000f, -0.4375f, 0.5000f, 0.6250f},
-            {0.2000f, -0.3600f, 0.3375f, -0.6609f, -0.4184f},
-            {0.7000f, 0.0500f, -0.8697f, -0.9737f, 0.0019f},
-            {0.0500f, 0.0200f, -0.0500f, 0.0016f, 0.0421f},
-            {-1.0000f, 0.5625f, 0.2250f, 2.7000f, 1.8000f},
-            {1.4000f, -0.9000f, 0.9000f, -1.8000f, -1.1250f},
-            {0.1700f, 0.1000f, -0.2809f, -0.1220f, 0.0963f},
+        const float known[][8] = {
+            {0.9000f, 0.1000f, -1.5095f, 0.2806f, -0.9968f, 2.0079f, 0.0484f, 0.9968f},
+            {-0.8000f, -0.5000f, -0.4500f, 0.6750f, 1.3500f, 0.9000f, -0.9000f, 0.4500f},
+            {0.0000f, 0.5000f, -0.4375f, 0.6250f, 0.5000f, 0.4375f, 0.3125f, -0.1250f},
+            {0.2000f, -0.3600f, 0.3375f, -0.4184f, -0.6609f, 0.0281f, 0.1477f, 0.7172f},
+            {0.7000f, 0.0500f, -0.8697f, 0.0019f, -0.9737f, 1.3566f, 0.1078f, 0.9737f},
+            {0.0500f, 0.0200f, -0.0500f, 0.0421f, 0.0016f, 0.0907f, 0.0250f, 0.0626f},
+            {-1.0000f, 0.5625f, 0.2250f, 1.8000f, 2.7000f, -0.6750f, 1.1250f, -1.3500f},
+            {1.4000f, -0.9000f, 0.9000f, -1.1250f, -1.8000f, 0.0000f, 0.4500f, 1.8000f},
+            {0.1700f, 0.1000f, -0.2809f, 0.0963f, -0.1220f, 0.3658f, 0.0326f, 0.1582f},
         };
         bool same = true;
         for (auto &row : known) {
-            float3 got = nx_radial((float2){row[0], row[1]}, k);
-            same = same && std::fabs(got.x - row[2]) < 0.002f && std::fabs(got.z - row[3]) < 0.002f
-                && std::fabs(got.y - row[4]) < 0.002f;
+            float3 side = nx_radial((float2){row[0], row[1]}, k), tall = nx_radial_tall((float2){row[0], row[1]}, k);
+            const float got[6] = {side.x, side.y, side.z, tall.x, tall.y, tall.z};
+            for (int i = 0; i < 6; ++i) { same = same && std::fabs(got[i] - row[2 + i]) < 0.002f; }
         }
         // The same step in bright and in dark colours: only the bright one is corrected.
         for (int dark = 0; dark < 2; ++dark) {

@@ -219,6 +219,7 @@ struct FringeStudioView: View {
 
     @ViewBuilder private var radialSections: some View {
         Section {
+            Label("Left and right", systemImage: "arrow.left.and.right").font(.headline)
             FineSlider(title: "Radial blue", value: $model.correction.quarters[quarter].blue, tint: .blue, text: pixels)
             FineSlider(title: "Radial red", value: $model.correction.quarters[quarter].red, tint: .red, text: pixels)
             FineSlider(title: "Radial green", value: $model.correction.quarters[quarter].green, tint: .green, text: pixels)
@@ -226,6 +227,18 @@ struct FringeStudioView: View {
             quarterTitle(quarter)
         } footer: {
             Text("The circles below set how much of this counts where. Plus moves the colour outwards and minus inwards. This is added to the squares.")
+        }
+        Section {
+            Label("Up and down", systemImage: "arrow.up.and.down").font(.headline)
+            FineSlider(title: "Radial blue", value: $model.correction.quarters[quarter].blueTall, tint: .blue, text: pixels)
+            FineSlider(title: "Radial red", value: $model.correction.quarters[quarter].redTall, tint: .red, text: pixels)
+            FineSlider(title: "Radial green", value: $model.correction.quarters[quarter].greenTall, tint: .green, text: pixels)
+            Button("Same as left and right") {
+                let one = model.correction.quarters[quarter]
+                model.correction.quarters[quarter] = .init(blue: one.blue, red: one.red, green: one.green)
+            }
+        } header: {
+            quarterTitle(quarter)
         }
         Section {
             Button("Copy to all four quarters") {

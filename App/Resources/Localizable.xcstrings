@@ -3906,6 +3906,22 @@
         }
       }
     },
+    "Left and right": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يمين ويسار"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left and right"
+          }
+        }
+      }
+    },
     "Lens edges": {
       "localizations": {
         "ar": {
@@ -6386,6 +6402,22 @@
         }
       }
     },
+    "Same as left and right": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نفس قيم اليمين واليسار"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same as left and right"
+          }
+        }
+      }
+    },
     "Saturation": {
       "localizations": {
         "ar": {
@@ -8702,6 +8734,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Up"
+          }
+        }
+      }
+    },
+    "Up and down": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فوق وتحت"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up and down"
           }
         }
       }

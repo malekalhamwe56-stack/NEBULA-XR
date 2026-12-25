@@ -179,13 +179,23 @@ static inline float nx_ring(float distance, NXParams p) {
 // with amounts of its own in each quarter. The place is in half screen widths, y downwards.
 static inline float3 nx_radial(float2 q, NXParams p) {
     float x = q.x - p.lensAtX, y = q.y - p.lensAtY;
-    float far = nx_ring(sqrt(x * x + y * y), p);
     float right = nx_half(x, p.quarterBlend), below = nx_half(y / p.lensTall, p.quarterBlend);
     float3 upper = NX_F3(p.topLeftRed, p.topLeftGreen, p.topLeftBlue) * (1.0f - right)
         + NX_F3(p.topRightRed, p.topRightGreen, p.topRightBlue) * right;
     float3 lower = NX_F3(p.lowLeftRed, p.lowLeftGreen, p.lowLeftBlue) * (1.0f - right)
         + NX_F3(p.lowRightRed, p.lowRightGreen, p.lowRightBlue) * right;
-    return (upper * (1.0f - below) + lower * below) * far;
+    return (upper * (1.0f - below) + lower * below) * nx_ring(sqrt(x * x + y * y), p);
+}
+
+// The same up and down.
+static inline float3 nx_radial_tall(float2 q, NXParams p) {
+    float x = q.x - p.lensAtX, y = q.y - p.lensAtY;
+    float right = nx_half(x, p.quarterBlend), below = nx_half(y / p.lensTall, p.quarterBlend);
+    float3 upper = NX_F3(p.topLeftRedTall, p.topLeftGreenTall, p.topLeftBlueTall) * (1.0f - right)
+        + NX_F3(p.topRightRedTall, p.topRightGreenTall, p.topRightBlueTall) * right;
+    float3 lower = NX_F3(p.lowLeftRedTall, p.lowLeftGreenTall, p.lowLeftBlueTall) * (1.0f - right)
+        + NX_F3(p.lowRightRedTall, p.lowRightGreenTall, p.lowRightBlueTall) * right;
+    return (upper * (1.0f - below) + lower * below) * nx_ring(sqrt(x * x + y * y), p);
 }
 
 static inline float nx_step_between(float place, float first, float blend) {
@@ -215,12 +225,15 @@ static inline float nx_bright(float brightness, NXParams p) {
 }
 
 static inline bool nx_has_green(NXParams p) {
-    return p.topLeftGreen != 0.0f || p.topRightGreen != 0.0f || p.lowLeftGreen != 0.0f || p.lowRightGreen != 0.0f;
+    return p.topLeftGreen != 0.0f || p.topRightGreen != 0.0f || p.lowLeftGreen != 0.0f || p.lowRightGreen != 0.0f
+        || p.topLeftGreenTall != 0.0f || p.topRightGreenTall != 0.0f || p.lowLeftGreenTall != 0.0f || p.lowRightGreenTall != 0.0f;
 }
 
 static inline bool nx_has_radial(NXParams p) {
     return p.topLeftBlue != 0.0f || p.topLeftRed != 0.0f || p.topRightBlue != 0.0f || p.topRightRed != 0.0f
         || p.lowLeftBlue != 0.0f || p.lowLeftRed != 0.0f || p.lowRightBlue != 0.0f || p.lowRightRed != 0.0f
+        || p.topLeftBlueTall != 0.0f || p.topLeftRedTall != 0.0f || p.topRightBlueTall != 0.0f || p.topRightRedTall != 0.0f
+        || p.lowLeftBlueTall != 0.0f || p.lowLeftRedTall != 0.0f || p.lowRightBlueTall != 0.0f || p.lowRightRedTall != 0.0f
         || nx_has_green(p);
 }
 

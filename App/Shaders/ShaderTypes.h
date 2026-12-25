@@ -39,6 +39,9 @@ typedef struct NXParams {
     // Colour correction per quarter of the screen, see nx_radial. Display pixels, above 0 outwards.
     float topLeftBlue, topLeftRed, topLeftGreen, topRightBlue, topRightRed, topRightGreen;
     float lowLeftBlue, lowLeftRed, lowLeftGreen, lowRightBlue, lowRightRed, lowRightGreen;
+    // The same up and down; the ones above are sideways.
+    float topLeftBlueTall, topLeftRedTall, topLeftGreenTall, topRightBlueTall, topRightRedTall, topRightGreenTall;
+    float lowLeftBlueTall, lowLeftRedTall, lowLeftGreenTall, lowRightBlueTall, lowRightRedTall, lowRightGreenTall;
     float quarterBlend;    // 0: each quarter keeps to itself
     float lensTall;        // half the height of the picture in half screen widths
     float ringEnd1, ringEnd2, ringEnd3;   // where the circles end, in half screen widths from the middle

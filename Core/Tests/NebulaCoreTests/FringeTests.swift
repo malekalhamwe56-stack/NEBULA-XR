@@ -149,29 +149,53 @@ final class FringeTests: XCTestCase {
     /// The same numbers are in shader_tests.cpp, so that the app and the shader cannot drift apart.
     func testQuartersAtKnownPlaces() {
         var fringe = ChannelCorrection()
-        fringe.quarters = [.init(blue: 1.5, red: -0.5, green: 0.75), .init(blue: -2, red: 1, green: -1.25), .init(blue: 3, red: 0.25, green: 2), .init(blue: -1, red: -2, green: 0.5)]
+        fringe.quarters = [
+            .init(blue: 1.5, red: -0.5, green: 0.75, blueTall: 0.5, redTall: 1, greenTall: -1),
+            .init(blue: -2, red: 1, green: -1.25, blueTall: 2, redTall: 0, greenTall: 0.5),
+            .init(blue: 3, red: 0.25, green: 2, blueTall: -1.5, redTall: -0.75, greenTall: 1.25),
+            .init(blue: -1, red: -2, green: 0.5, blueTall: 1, redTall: 2.5, greenTall: 0),
+        ]
         fringe.quarterBlend = 0.3
         fringe.rings = [0.1, 0.3, 0.5, 0.9]
         fringe.tall = 0.5625
         let known: [[Float]] = [
-            [0.9, 0.1, 0.9939, 0.1104, -1.5095, -0.9968, 0.2806],
-            [-0.8, -0.5, -0.8480, -0.5300, -0.4500, 1.3500, 0.6750],
-            [0, 0.5, 0.0000, 1.0000, -0.4375, 0.5000, 0.6250],
-            [0.2, -0.36, 0.4856, -0.8742, 0.3375, -0.6609, -0.4184],
-            [0.7, 0.05, 0.9975, 0.0712, -0.8697, -0.9737, 0.0019],
-            [0.05, 0.02, 0.9285, 0.3714, -0.0500, 0.0016, 0.0421],
-            [-1, 0.5625, -0.8716, 0.4903, 0.2250, 2.7000, 1.8000],
-            [1.4, -0.9, 0.8412, -0.5408, 0.9000, -1.8000, -1.1250],
-            [0.17, 0.1, 0.8619, 0.5070, -0.2809, -0.1220, 0.0963],
+            [0.9, 0.1, -1.5095, 0.2806, -0.9968, 2.0079, 0.0484, 0.9968],
+            [-0.8, -0.5, -0.4500, 0.6750, 1.3500, 0.9000, -0.9000, 0.4500],
+            [0, 0.5, -0.4375, 0.6250, 0.5000, 0.4375, 0.3125, -0.1250],
+            [0.2, -0.36, 0.3375, -0.4184, -0.6609, 0.0281, 0.1477, 0.7172],
+            [0.7, 0.05, -0.8697, 0.0019, -0.9737, 1.3566, 0.1078, 0.9737],
+            [0.05, 0.02, -0.0500, 0.0421, 0.0016, 0.0907, 0.0250, 0.0626],
+            [-1, 0.5625, 0.2250, 1.8000, 2.7000, -0.6750, 1.1250, -1.3500],
+            [1.4, -0.9, 0.9000, -1.1250, -1.8000, 0.0000, 0.4500, 1.8000],
+            [0.17, 0.1, -0.2809, 0.0963, -0.1220, 0.3658, 0.0326, 0.1582],
         ]
         for k in known {
             let got = fringe.radial(x: k[0], y: k[1])
-            XCTAssertEqual(got.x, k[2], accuracy: 0.002)
-            XCTAssertEqual(got.y, k[3], accuracy: 0.002)
-            XCTAssertEqual(got.red, k[4], accuracy: 0.002)
-            XCTAssertEqual(got.blue, k[5], accuracy: 0.002)
-            XCTAssertEqual(got.green, k[6], accuracy: 0.002)
+            for (value, want) in zip([got.red.x, got.green.x, got.blue.x, got.red.y, got.green.y, got.blue.y], k[2...]) {
+                XCTAssertEqual(value, want, accuracy: 0.002)
+            }
         }
+        XCTAssertEqual(fringe.numbers.count, ChannelCorrection.numberCount)
+    }
+
+    func testSidewaysAndUpAndDownAreApart() throws {
+        var fringe = ChannelCorrection()
+        fringe.quarters[1].blue = 3   // top right, sideways only
+        fringe.quarters[1].blueTall = 0
+        fringe.quarters[2].greenTall = -2   // bottom left, up and down only
+        let place = fringe.blue(x: 0.8, y: -0.6)
+        XCTAssertEqual(place.x, 2.4, accuracy: 0.001)
+        XCTAssertEqual(place.y, 0)
+        let green = fringe.green(x: -0.8, y: 0.6)
+        XCTAssertEqual(green.x, 0)
+        XCTAssertEqual(green.y, -1.2, accuracy: 0.001)
+        XCTAssertFalse(fringe.isOff)
+        XCTAssertEqual(try JSONDecoder().decode(ChannelCorrection.self, from: JSONEncoder().encode(fringe)), fringe)
+        // What was saved before goes both ways, as it did.
+        let old = try JSONDecoder().decode(ChannelCorrection.Quarter.self, from: Data(#"{"blue":1.5,"red":-1,"green":0.5}"#.utf8))
+        XCTAssertEqual(old.blueTall, 1.5)
+        XCTAssertEqual(old.redTall, -1)
+        XCTAssertEqual(old.greenTall, 0.5)
     }
 
     func testCirclesWeakenTowardsTheMiddle() throws {
@@ -194,7 +218,7 @@ final class FringeTests: XCTestCase {
 
     func testAQuarterKeepsToItself() throws {
         var fringe = ChannelCorrection()
-        fringe.quarters[1].blue = 3   // top right
+        fringe.quarters[1] = .init(blue: 3)   // top right
         XCTAssertFalse(fringe.isOff)
         for (x, y) in [(-0.01, -0.3), (0.4, 0.01), (-1, 0.6), (-0.9, -0.6), (1, 0.62)] as [(Float, Float)] {
             XCTAssertEqual(fringe.blue(x: x, y: y).x, 0)
