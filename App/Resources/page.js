@@ -6,14 +6,14 @@
   const none = { external: false, fill: false, css: "", look: "", upscale: false, maxEdge: 1920,
     sharpness: 0, denoise: 0, deblock: 0, clarity: 0, vignette: 0, grain: 0, halation: 0,
     compare: 0, divider: 0.5, original: false,
-    lensEdge: 0, lensStart: 0.55, fringe: [], cells: [], lensSpan: 1, lensX: 0, lensY: 0,
+    lensEdge: 0, lensStart: 0.55, fringe: [], cells: [], hide: 0, lensSpan: 1, lensX: 0, lensY: 0,
     stereo: 0, stereoSize: 1, screenW: 1920, screenH: 1200 };
   // Colour correction for each side of the glasses.
-  const spreads = () => nx.state.fringe.length === 41 && nx.state.fringe.some((n, i) => (i < 24 || i === 31) && n !== 0);
-  const evenly = new Float32Array(41).fill(0.5);
-  const noCells = new Float32Array(80);
-  const cellNumbers = () => nx.state.cells.length === 80 ? new Float32Array(nx.state.cells) : noCells;
-  const fringeNumbers = () => nx.state.fringe.length === 41 ? new Float32Array(nx.state.fringe) : evenly;
+  const spreads = () => nx.state.fringe.length === 18 && nx.state.fringe.some((n, i) => (i === 7 || i === 17) && n !== 0);
+  const evenly = new Float32Array(18).fill(0.5);
+  const noCells = new Float32Array(240);
+  const cellNumbers = () => nx.state.cells.length === 240 ? new Float32Array(nx.state.cells) : noCells;
+  const fringeNumbers = () => nx.state.fringe.length === 18 ? new Float32Array(nx.state.fringe) : evenly;
   // Two pictures side by side, one per eye, for glasses in 3D mode.
   const in3D = () => nx.state.stereo > 0 && nx.state.fill && nx.state.external;
   const nx = window.__nx = { state: Object.assign({}, none, window.__nxInitial || {}) };
@@ -124,44 +124,48 @@
   const head = `#version 300 es
     precision highp float; precision highp sampler3D; in vec2 uv; out vec4 o;
     uniform sampler2D src; uniform vec2 size;
-    // Blue, red and green of each quarter sideways and then up and down, their softness, the share on dark colours, the brightness that counts as
+    // Leaves out red (1) or blue (2) while the other one is being set.
+    uniform float hide;
+    vec3 seen(vec3 c) { return vec3(hide == 1.0 ? 0.0 : c.r, c.g, hide == 2.0 ? 0.0 : c.b); }
+    // The softness of the radial values, the share on dark colours, the brightness that counts as
     // bright, the middle of the lens, and the softness, the quiet part and the use of the 20 squares, the
     // height of the picture, and the circles: three borders, four shares and the step between them.
-    uniform float fringe[41];
+    uniform float fringe[18];
     // The way outwards, and how far red and blue go along it. The same as nx_radial in ColorMath.h.
-    float halves(float place) { return fringe[24] <= 0.001 ? step(0.0, place)
-      : smoothstep(0.0, 1.0, (place / fringe[24] + 1.0) * 0.5); }
-    vec3 quarter(int k) { return vec3(fringe[k + 1], fringe[k + 2], fringe[k]); }
-    float ringStep(float at, int k) { return smoothstep(0.0, 1.0, (at - fringe[k] + fringe[40]) / (2.0 * fringe[40])); }
+    float ringStep(float at, int k) { return smoothstep(0.0, 1.0, (at - fringe[k] + fringe[16]) / (2.0 * fringe[16])); }
     // How much counts in the circle at this distance from the middle. The same as nx_ring in ColorMath.h.
-    float ring(float at) { return fringe[36] + (fringe[37] - fringe[36]) * ringStep(at, 33)
-      + (fringe[38] - fringe[37]) * ringStep(at, 34) + (fringe[39] - fringe[38]) * ringStep(at, 35); }
-    // Sideways with 0, up and down with 3.
-    vec3 radial(vec2 d, int k) {
-      float far = ring(length(d)), right = halves(d.x), below = halves(d.y / fringe[32]);
-      return mix(mix(quarter(k), quarter(6 + k), right), mix(quarter(12 + k), quarter(18 + k), right), below) * far; }
+    float ring(float at) { return fringe[12] + (fringe[13] - fringe[12]) * ringStep(at, 9)
+      + (fringe[14] - fringe[13]) * ringStep(at, 10) + (fringe[15] - fringe[14]) * ringStep(at, 11); }
     // Blue right and down, red right and down, for each square. The same as nx_cells in ColorMath.h.
-    uniform vec4 cells[20];
+    uniform vec4 cells[60];
     float between(float place, float first) {
-      return smoothstep(0.0, 1.0, (place - first - 0.5) / max(fringe[29], 0.01) + 0.5); }
+      return smoothstep(0.0, 1.0, (place - first - 0.5) / max(fringe[5], 0.01) + 0.5); }
     vec4 squares(vec2 q) {
-      vec2 at = q - vec2(fringe[27], fringe[28]);
-      float across = clamp((at.x + 1.0) * 2.5 - 0.5, 0.0, 4.0), down = clamp((at.y / fringe[32] + 1.0) * 2.0 - 0.5, 0.0, 3.0);
+      vec2 at = q - vec2(fringe[3], fringe[4]);
+      float across = clamp((at.x + 1.0) * 2.5 - 0.5, 0.0, 4.0), down = clamp((at.y / fringe[8] + 1.0) * 2.0 - 0.5, 0.0, 3.0);
       float column = min(floor(across), 3.0), row = min(floor(down), 2.0), right = between(across, column);
       int k = int(row) * 5 + int(column);
       return mix(mix(cells[k], cells[k + 1], right), mix(cells[k + 5], cells[k + 6], right), between(down, row))
-        * smoothstep(0.0, max(fringe[30], 0.001), length(at)); }
+        * smoothstep(0.0, max(fringe[6], 0.001), length(at)); }
+    float apart(float place, float first) {
+      return smoothstep(0.0, 1.0, (place - first - 0.5) / max(fringe[0], 0.01) + 0.5); }
+    // Red, green and blue outwards, sideways with 0 and up and down with 1. The same as nx_radial in ColorMath.h.
+    vec3 radial(vec2 d, int tall) {
+      float across = clamp((d.x + 1.0) * 2.5 - 0.5, 0.0, 4.0), down = clamp((d.y / fringe[8] + 1.0) * 2.0 - 0.5, 0.0, 3.0);
+      float column = min(floor(across), 3.0), row = min(floor(down), 2.0), right = apart(across, column);
+      int k = 20 + (int(row) * 5 + int(column)) * 2 + tall;
+      return mix(mix(cells[k], cells[k + 2], right), mix(cells[k + 10], cells[k + 12], right), apart(down, row)).rgb * ring(length(d)); }
     // Where red and blue go, in display pixels.
     void moves(vec2 q, out vec2 red, out vec2 green, out vec2 blue) {
-      vec2 d = q - vec2(fringe[27], fringe[28]), away = d / max(length(d), 0.0001);
-      vec3 far = radial(d, 0), tall = radial(d, 3); vec4 more = fringe[31] > 0.5 ? squares(q) : vec4(0.0);
+      vec2 d = q - vec2(fringe[3], fringe[4]), away = d / max(length(d), 0.0001);
+      vec3 far = radial(d, 0), tall = radial(d, 1); vec4 more = fringe[7] > 0.5 ? squares(q) : vec4(0.0);
       red = away * vec2(far.r, tall.r) + more.zw; green = away * vec2(far.g, tall.g); blue = away * vec2(far.b, tall.b) + more.xy; }
     float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
     // The brightest thing within reach decides, so the dark side of a bright edge is corrected as well.
     float share(vec3 a, vec3 b, vec3 c, vec3 d, vec3 e) {
       float most = max(max(max(luma(a), luma(b)), max(luma(c), luma(d))), luma(e));
-      float t = clamp((most - 0.2 * fringe[26]) / (0.8 * max(fringe[26], 0.05)), 0.0, 1.0);
-      return fringe[25] + (1.0 - fringe[25]) * t * t * (3.0 - 2.0 * t); }`;
+      float t = clamp((most - 0.2 * fringe[2]) / (0.8 * max(fringe[2], 0.05)), 0.0, 1.0);
+      return fringe[1] + (1.0 - fringe[1]) * t * t * (3.0 - 2.0 * t); }`;
 
   // Noise reduction and compression repair, at the video's own resolution.
   const cleanSource = head + `
@@ -262,7 +266,7 @@
       if (vignette > 0.0) { vec2 v = p - 0.5; c *= 1.0 - 0.8 * vignette * smoothstep(0.15, 0.5, dot(v, v)); }
       if (grain > 0.0) { vec2 q = floor(p * size) + floor(time * 24.0) * vec2(17.0, 29.0);
         c += (fract(sin(dot(mod(q, 4096.0), vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.14 * grain * (1.0 - 0.6 * luma(c)); }
-      o = vec4(clamp(c, 0.0, 1.0), 1.0); }`;
+      o = vec4(seen(clamp(c, 0.0, 1.0)), 1.0); }`;
 
   // One picture per eye. Near things move apart one way and far things the other, by the estimated depth.
   // A screen narrower than two eyes side by side is stretched by the glasses, so there it is drawn squeezed.
@@ -293,7 +297,7 @@
         vec2 one = 1.0 / box / lensWidth; vec3 r = at(p - one * red), g = at(p - one * green), b = at(p - one * blue);
         float part = share(c, r, b, at(p + one * red), at(p + one * blue));
         c.r = mix(c.r, r.r, part); c.g = mix(c.g, g.g, part); c.b = mix(c.b, b.b, part); }
-      o = vec4(c, 1.0); }`;
+      o = vec4(seen(c), 1.0); }`;
 
   // A small upright copy of the video. Averages 16 points, so fine detail does not flicker in it.
   const smallSource = head + `void main() { vec3 c = vec3(0.0);
@@ -515,7 +519,7 @@
       // A video inside a page is only a part of the glasses, so its own place counts.
       const midX = box.left + box.width / 2 - window.innerWidth / 2, midY = box.top + box.height / 2 - window.innerHeight / 2;
       this.pass(2, current, two ? this.targets[2] : null, outW, outH, {
-        lensBox: [w * contain * unit, h * contain * unit], spreads: lens && spreads() ? 1 : 0, "fringe[0]": fringeNumbers(), "cells[0]": cellNumbers(),
+        lensBox: [w * contain * unit, h * contain * unit], hide: lens ? s.hide : 0, spreads: lens && spreads() ? 1 : 0, "fringe[0]": fringeNumbers(), "cells[0]": cellNumbers(),
         lensCentre: [s.lensX + (s.fill ? 0 : midX * unit), s.lensY + (s.fill ? 0 : midY * unit)],
         lensWidth: window.innerWidth * (window.devicePixelRatio || 1) / Math.max(s.lensSpan, 0.1), lensStart: s.lensStart,
         lensEdge: lens && s.fill ? s.lensEdge : 0, size: [outW, outH], plain: 1, look: 2, hasLook: s.look ? 1 : 0, scale,
@@ -526,7 +530,7 @@
         gl.bindTexture(gl.TEXTURE_2D, this.depth);
         this.pass(3, this.targets[2].texture, null, canW, canH, { depth: 1, hasDepth: this.hasDepth ? 1 : 0,
           stereo: s.stereo, eyeAspect: eyeW / s.screenH, content: w / h, room: s.stereoSize,
-          spreads: spreads() ? 1 : 0, "fringe[0]": fringeNumbers(), "cells[0]": cellNumbers(), lensEdge: s.lensEdge, lensStart: s.lensStart, lensWidth: eyeW });
+          hide: s.hide, spreads: spreads() ? 1 : 0, "fringe[0]": fringeNumbers(), "cells[0]": cellNumbers(), lensEdge: s.lensEdge, lensStart: s.lensStart, lensWidth: eyeW });
         this.askDepth();
       }
       this.canvas.style.visibility = "visible";
@@ -570,7 +574,7 @@
     const s = nx.state;
     return s.upscale || s.look || s.sharpness > 0 || s.denoise > 0 || s.deblock > 0 || s.clarity !== 0 ||
       s.vignette > 0 || s.grain > 0 || s.halation > 0 || in3D() ||
-      (s.external && ((s.fill && s.lensEdge !== 0) || spreads()));
+      (s.external && ((s.fill && s.lensEdge !== 0) || spreads() || s.hide > 0));
   };
 
   const update = () => {
@@ -699,9 +703,9 @@
 
   // The middle of the lens has moved over the picture. Often called, so it does nothing else.
   nx.look = (x, y) => {
-    if (nx.state.fringe.length !== 41) return;
-    nx.state.fringe[27] = x;
-    nx.state.fringe[28] = y;
+    if (nx.state.fringe.length !== 18) return;
+    nx.state.fringe[3] = x;
+    nx.state.fringe[4] = y;
     if (enhancer && enhancer.video.paused) enhancer.draw();
   };
 
@@ -792,26 +796,29 @@
   // filter that moves its red and blue by what its place on the glasses needs.
   const shiftAt = (x, y) => {
     const f = nx.state.fringe, c = nx.state.cells;
-    if (f.length !== 41) return null;
-    // Each quarter of the screen has its own radial part.
-    const ox = x - f[27], oy = y - f[28], away = Math.hypot(ox, oy);
+    if (f.length !== 18) return null;
+    const ox = x - f[3], oy = y - f[4], away = Math.hypot(ox, oy);
     const soft = (t) => { t = Math.min(Math.max(t, 0), 1); return t * t * (3 - 2 * t); };
-    let out = f[36];
-    for (let i = 0; i < 3; i++) out += (f[37 + i] - f[36 + i]) * soft((away - f[33 + i] + f[40]) / (2 * f[40]));
+    let out = f[12];
+    for (let i = 0; i < 3; i++) out += (f[13 + i] - f[12 + i]) * soft((away - f[9 + i] + f[16]) / (2 * f[16]));
     out = away > 0.0001 ? out / away : 0;
-    const halves = (v) => { if (f[24] <= 0.001) return v >= 0 ? 1 : 0;
-      const t = Math.min(Math.max((v / f[24] + 1) / 2, 0), 1); return t * t * (3 - 2 * t); };
-    const r = halves(ox), b = halves(oy / f[32]);
-    const at = (i) => (f[i] * (1 - r) + f[6 + i] * r) * (1 - b) + (f[12 + i] * (1 - r) + f[18 + i] * r) * b;
-    const [blue, red, green, blueTall, redTall, greenTall] = [0, 1, 2, 3, 4, 5].map(at);
+    // Each square has radial values of its own.
+    if (c.length !== 240) return null;
+    const part = (at, count, blend) => {
+      const place = Math.min(Math.max(at * count - 0.5, 0), count - 1), first = Math.min(Math.floor(place), count - 2);
+      return [first, soft((place - first - 0.5) / Math.max(blend, 0.01) + 0.5)]; };
+    const [col, r] = part((ox + 1) / 2, 5, f[0]), [line, b] = part((oy / f[8] + 1) / 2, 4, f[0]);
+    const value = (n) => { const v = (d) => c[80 + (line * 5 + col + d) * 8 + n];
+      return (v(0) * (1 - r) + v(1) * r) * (1 - b) + (v(5) * (1 - r) + v(6) * r) * b; };
+    const [red, green, blue, , redTall, greenTall, blueTall] = [0, 1, 2, 3, 4, 5, 6].map(value);
     const radial = [ox * out * blue, oy * out * blueTall, ox * out * red, oy * out * redTall, ox * out * green, oy * out * greenTall];
-    if (c.length !== 80 || !f[31]) return radial;
+    if (!f[7]) return radial;
     const between = (place, first) => {
-      const t = Math.min(Math.max((place - first - 0.5) / Math.max(f[29], 0.01) + 0.5, 0), 1); return t * t * (3 - 2 * t); };
-    const qx = x - f[27], qy = y - f[28];
-    const across = Math.min(Math.max((qx + 1) * 2.5 - 0.5, 0), 4), down = Math.min(Math.max((qy / f[32] + 1) * 2 - 0.5, 0), 3);
+      const t = Math.min(Math.max((place - first - 0.5) / Math.max(f[5], 0.01) + 0.5, 0), 1); return t * t * (3 - 2 * t); };
+    const qx = x - f[3], qy = y - f[4];
+    const across = Math.min(Math.max((qx + 1) * 2.5 - 0.5, 0), 4), down = Math.min(Math.max((qy / f[8] + 1) * 2 - 0.5, 0), 3);
     const column = Math.min(Math.floor(across), 3), row = Math.min(Math.floor(down), 2);
-    const right = between(across, column), below = between(down, row), near = Math.min(Math.hypot(qx, qy) / Math.max(f[30], 0.001), 1);
+    const right = between(across, column), below = between(down, row), near = Math.min(Math.hypot(qx, qy) / Math.max(f[6], 0.001), 1);
     const k = (row * 5 + column) * 4, all = near * near * (3 - 2 * near);
     return [0, 1, 2, 3, 4, 5].map((i) => radial[i] + (i > 3 ? 0 : (c[k + i] * (1 - right) + c[k + 4 + i] * right) * (1 - below)
       + (c[k + 20 + i] * (1 - right) + c[k + 24 + i] * right) * below) * all);
@@ -819,8 +826,9 @@
   let filters = null;
   const filterFor = (shift) => {
     const ratio = window.devicePixelRatio || 1, n = shift.map((v) => Math.round(v / ratio * 5) / 5);
-    if (n.every((v) => v === 0)) return "";
-    const id = "nx-" + n.map((v) => String(v).replace("-", "m").replace(".", "_")).join("-");
+    const hide = nx.state.hide;
+    if (!hide && n.every((v) => v === 0)) return "";
+    const id = "nx-" + hide + "-" + n.map((v) => String(v).replace("-", "m").replace(".", "_")).join("-");
     if (!filters || !filters.isConnected) {
       filters = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       filters.setAttribute("style", "position:absolute;width:0;height:0;pointer-events:none");
@@ -834,8 +842,8 @@
         for (const k in values) e.setAttribute(k, values[k]);
         parent.appendChild(e); return e; };
       const filter = make("filter", { id, x: "-20%", y: "-20%", width: "140%", height: "140%", "color-interpolation-filters": "sRGB" }, filters);
-      [["r", "1 0 0 0 0 0 0 0 0 0 0 0 0 0 0", n[2], n[3]], ["g", "0 0 0 0 0 0 1 0 0 0 0 0 0 0 0", n[4], n[5]],
-        ["b", "0 0 0 0 0 0 0 0 0 0 0 0 1 0 0", n[0], n[1]]].forEach(([name, rows, dx, dy]) => {
+      [["r", (hide === 1 ? "0" : "1") + " 0 0 0 0 0 0 0 0 0 0 0 0 0 0", n[2], n[3]], ["g", "0 0 0 0 0 0 1 0 0 0 0 0 0 0 0", n[4], n[5]],
+        ["b", "0 0 0 0 0 0 0 0 0 0 0 0 " + (hide === 2 ? "0" : "1") + " 0 0", n[0], n[1]]].forEach(([name, rows, dx, dy]) => {
         make("feColorMatrix", { in: "SourceGraphic", type: "matrix", values: rows + " 0 0 0 1 0", result: name + "0" }, filter);
         make("feOffset", { in: name + "0", dx, dy, result: name }, filter); });
       make("feBlend", { in: "r", in2: "g", mode: "screen", result: "rg" }, filter);
@@ -847,7 +855,7 @@
   let coloured = new Set();
   const colourButtons = () => {
     const v = nx.state.external && enhancer && !in3D() ? enhancer.video : null;
-    const player = v && spreads() ? playerOf(v) : null, next = new Set();
+    const player = v && (spreads() || nx.state.hide) ? playerOf(v) : null, next = new Set();
     if (player) {
       const box = v.getBoundingClientRect(), unit = 2 * nx.state.lensSpan / Math.max(innerWidth, 1);
       for (const e of player.querySelectorAll(small)) {
@@ -861,7 +869,7 @@
         if (r.right < box.left || r.left > box.right || r.bottom < box.top || r.top > box.bottom) continue;
         const shift = shiftAt(nx.state.lensX + (r.left + r.width / 2 - innerWidth / 2) * unit,
           nx.state.lensY + (r.top + r.height / 2 - innerHeight / 2) * unit);
-        const url = shift && filterFor(shift);
+        const url = (shift || nx.state.hide) && filterFor(shift || [0, 0, 0, 0, 0, 0]);
         if (!url) continue;
         next.add(e);
         if (e.nxFilter !== url) { e.nxFilter = url; e.style.setProperty("filter", url, "important"); }

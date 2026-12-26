@@ -60,14 +60,14 @@ static float2 nx_lens_move(float2 pixel, NXParams p) {
 struct NXMoves { float2 red; float2 green; float2 blue; };
 
 static bool nx_moves(float2 pixel, NXParams p, constant float4 *cells, thread NXMoves &to) {
-    bool round = nx_has_radial(p), squares = p.hasCells > 0.5f;
+    bool round = p.hasRounds > 0.5f, squares = p.hasCells > 0.5f;
     if (!round && !squares && p.redX == 0.0f && p.redY == 0.0f && p.blueX == 0.0f && p.blueY == 0.0f) { return false; }
     float2 fromCentre = NX_F2((pixel.x - p.lensCenterX) / p.lensHalfWidth, (pixel.y - p.lensCenterY) / p.lensHalfWidth);
     float x = fromCentre.x - p.lensAtX, y = fromCentre.y - p.lensAtY;
     float away = max(sqrt(x * x + y * y), 0.0001f);
     float2 out = NX_F2(x / away, y / away);
-    float3 far = round ? nx_radial(fromCentre, p) : NX_F3(0.0f, 0.0f, 0.0f);
-    float3 tall = round ? nx_radial_tall(fromCentre, p) : NX_F3(0.0f, 0.0f, 0.0f);
+    float3 far = round ? nx_radial(fromCentre, cells, p, 0) : NX_F3(0.0f, 0.0f, 0.0f);
+    float3 tall = round ? nx_radial(fromCentre, cells, p, 1) : NX_F3(0.0f, 0.0f, 0.0f);
     float4 more = squares ? nx_cells(fromCentre, cells, p) : NX_F4(0.0f, 0.0f, 0.0f, 0.0f);
     to.red = NX_F2(p.redX + out.x * far.x + more.z, p.redY + out.y * tall.x + more.w);
     to.green = NX_F2(out.x * far.y, out.y * tall.y);
@@ -108,7 +108,8 @@ fragment float4 nx_overlay(NXVertexOut in [[stage_in]],
         c.z += (blue.z - c.z) * share;
         c.w = max(c.w, max(c.y, max(c.x, c.z)));   // colours never go beyond their cover
     }
-    return c;
+    float3 seen = nx_shown(NX_F3(c.x, c.y, c.z), p);
+    return NX_F4(seen.x, seen.y, seen.z, c.w);
 }
 
 fragment float4 nx_fragment(NXVertexOut in [[stage_in]],
@@ -156,7 +157,7 @@ fragment float4 nx_fragment(NXVertexOut in [[stage_in]],
             c.r += (nx_grade(red, p).r - c.r) * share;
             c.b += (nx_grade(blue, p).b - c.b) * share;
         }
-        return nx_opaque(c);
+        return nx_opaque(nx_shown(c, p));
     }
 
     if (p.curvature > 0.0f) {
@@ -256,7 +257,7 @@ fragment float4 nx_fragment(NXVertexOut in [[stage_in]],
         float noise = nx_hash(floor(pixel.x) + frame * 17.0f, floor(pixel.y) + frame * 29.0f) - 0.5f;
         c = c + noise * (0.14f * p.grain * (1.0f - 0.6f * clamp(nx_luma(c), 0.0f, 1.0f)));
     }
-    return nx_opaque(clamp(c, NX_F3(0.0f, 0.0f, 0.0f), NX_F3(1.0f, 1.0f, 1.0f)));
+    return nx_opaque(nx_shown(clamp(c, NX_F3(0.0f, 0.0f, 0.0f), NX_F3(1.0f, 1.0f, 1.0f)), p));
 }
 
 // The glow around the screen, coloured by the nearest picture edge. The picture is drawn over it.
@@ -279,7 +280,7 @@ fragment float4 nx_ambient(NXVertexOut in [[stage_in]],
                       clamp((nearY - p.screenY) / p.screenH, 0.04f, 0.96f));
     float3 c = nx_ring(source, nx_source_uv(uv, p), 0.04f, 0.06f);
     float falloff = exp(-distance / (p.screenH * 0.22f + 1.0f));
-    return nx_opaque(c * (0.85f * p.ambient * falloff));
+    return nx_opaque(nx_shown(c * (0.85f * p.ambient * falloff), p));
 }
 
 // The enhanced colour of one point of the picture, for the room and sphere views.
@@ -353,5 +354,6 @@ fragment float4 nx_theatre(NXVertexOut in [[stage_in]],
         c.y += (green.y - c.y) * share;
         c.z += (blue.z - c.z) * share;
     }
-    return c;
+    float3 seen = nx_shown(NX_F3(c.x, c.y, c.z), p);
+    return NX_F4(seen.x, seen.y, seen.z, c.w);
 }

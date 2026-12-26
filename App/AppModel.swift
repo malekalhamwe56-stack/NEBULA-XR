@@ -180,10 +180,44 @@ final class AppModel: ObservableObject {
     }
 
     /// The square being set, drawn on the glasses like the side.
-    /// The quarter being set, in the same way.
-    @Published var guideQuarter: Int? {
-        didSet { if guideQuarter != oldValue { DisplayCoordinator.shared.relayout() } }
+    /// The square whose radial values are being set, drawn with the circles.
+    @Published var guideRadial: Int? {
+        didSet { if guideRadial != oldValue { DisplayCoordinator.shared.relayout() } }
     }
+
+    enum FringeColour { case red, green, blue }
+    enum Hidden: Int { case nothing = 0, red = 1, blue = 2 }
+    enum ColourView: String, CaseIterable { case automatic, all, blue, red }
+
+    /// What the glasses show while colours are being set. Green always stays, to compare with.
+    @Published var colourView = ColourView.automatic {
+        didSet {
+            colourTimer?.cancel()
+            switch colourView {
+            case .automatic, .all: hiddenColour = .nothing
+            case .blue: hiddenColour = .red
+            case .red: hiddenColour = .blue
+            }
+        }
+    }
+    @Published private(set) var hiddenColour = Hidden.nothing {
+        didSet { if hiddenColour != oldValue { lensChanged() } }
+    }
+    private var colourTimer: Task<Void, Never>?
+
+    /// A value of this colour has been moved. The other one goes away until nothing has moved for a while.
+    func setting(_ colour: FringeColour) {
+        guard colourView == .automatic else { return }
+        let next: Hidden = colour == .blue ? .red : colour == .red ? .blue : .nothing
+        if hiddenColour != next { hiddenColour = next }
+        colourTimer?.cancel()
+        guard next != .nothing else { return }
+        colourTimer = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(6))
+            if !Task.isCancelled { self?.hiddenColour = .nothing }
+        }
+    }
+
     @Published var guideCell: Int? {
         didSet { if guideCell != oldValue { DisplayCoordinator.shared.relayout() } }
     }
@@ -296,6 +330,7 @@ final class AppModel: ObservableObject {
     /// Rooms and spheres are drawn by our renderer even with enhancement off.
     var needsRenderer: Bool {
         enhancementOn || viewMode != .flat || trialOn || !correction.isOff || lens.edge != 0
+            || hiddenColour != .nothing
     }
     private var hadRenderer = true
 
@@ -529,7 +564,7 @@ final class AppModel: ObservableObject {
     /// Whether pages and the home screen need any work at all.
     var pagesNeedWork: Bool {
         guard correctPages else { return false }
-        if lens.edge != 0 || !fringe.isOff { return true }
+        if lens.edge != 0 || !fringe.isOff || hiddenColour != .nothing { return true }
         return pagesHaveLook && (table.texture != nil || adjustments != ColorAdjustments())
     }
 
@@ -596,47 +631,25 @@ final class AppModel: ObservableObject {
         p.blueX = fringe.blueX
         p.blueY = fringe.blueY
         let n = fringe.numbers
-        p.topLeftBlue = n[0]
-        p.topLeftRed = n[1]
-        p.topLeftGreen = n[2]
-        p.topLeftBlueTall = n[3]
-        p.topLeftRedTall = n[4]
-        p.topLeftGreenTall = n[5]
-        p.topRightBlue = n[6]
-        p.topRightRed = n[7]
-        p.topRightGreen = n[8]
-        p.topRightBlueTall = n[9]
-        p.topRightRedTall = n[10]
-        p.topRightGreenTall = n[11]
-        p.lowLeftBlue = n[12]
-        p.lowLeftRed = n[13]
-        p.lowLeftGreen = n[14]
-        p.lowLeftBlueTall = n[15]
-        p.lowLeftRedTall = n[16]
-        p.lowLeftGreenTall = n[17]
-        p.lowRightBlue = n[18]
-        p.lowRightRed = n[19]
-        p.lowRightGreen = n[20]
-        p.lowRightBlueTall = n[21]
-        p.lowRightRedTall = n[22]
-        p.lowRightGreenTall = n[23]
-        p.quarterBlend = n[24]
-        p.fringeDark = n[25]
-        p.fringeBright = n[26]
-        p.lensAtX = n[27]
-        p.lensAtY = n[28]
-        p.cellBlend = n[29]
-        p.cellQuiet = n[30]
-        p.hasCells = n[31]
-        p.lensTall = n[32]
-        p.ringEnd1 = n[33]
-        p.ringEnd2 = n[34]
-        p.ringEnd3 = n[35]
-        p.ring1 = n[36]
-        p.ring2 = n[37]
-        p.ring3 = n[38]
-        p.ring4 = n[39]
-        p.ringStep = n[40]
+        p.roundBlend = n[0]
+        p.fringeDark = n[1]
+        p.fringeBright = n[2]
+        p.lensAtX = n[3]
+        p.lensAtY = n[4]
+        p.cellBlend = n[5]
+        p.cellQuiet = n[6]
+        p.hasCells = n[7]
+        p.lensTall = n[8]
+        p.ringEnd1 = n[9]
+        p.ringEnd2 = n[10]
+        p.ringEnd3 = n[11]
+        p.ring1 = n[12]
+        p.ring2 = n[13]
+        p.ring3 = n[14]
+        p.ring4 = n[15]
+        p.ringStep = n[16]
+        p.hasRounds = n[17]
+        p.hideColour = Float(hiddenColour.rawValue)
         if holdingOriginal {
             p.compareMode = 3
         } else if compare == .vertical || compare == .horizontal {

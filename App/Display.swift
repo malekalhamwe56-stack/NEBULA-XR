@@ -314,7 +314,7 @@ final class ExternalViewController: UIViewController {
         barCorrector.view.frame = view.bounds
         let bar = GlassesBar.shared, model = AppModel.shared
         let shown = bar.visible || bar.dockVisible || bar.message != nil
-        guard barHost != nil, shown, !model.fringe.isOff || model.lens.edge != 0 else {
+        guard barHost != nil, shown, !model.fringe.isOff || model.lens.edge != 0 || model.hiddenColour != .nothing else {
             barCorrector.stop()
             barShade.alpha = 1
             return
@@ -619,9 +619,10 @@ final class ExternalViewController: UIViewController {
         guide.transform = .identity
         guide.frame = view.bounds
         moveGuide()
-        guide.isHidden = isStereo || (AppModel.shared.guideCell == nil && AppModel.shared.guideQuarter == nil)
-        if let quarter = AppModel.shared.guideQuarter {
-            guide.show(quarter, columns: 2, rows: 2, circles: AppModel.shared.correction.ringBorders.map { CGFloat($0) })
+        guide.isHidden = isStereo || (AppModel.shared.guideCell == nil && AppModel.shared.guideRadial == nil)
+        if let square = AppModel.shared.guideRadial {
+            guide.show(square, columns: ChannelCorrection.columns, rows: ChannelCorrection.rows,
+                       circles: AppModel.shared.correction.ringBorders.map { CGFloat($0) })
         } else {
             guide.show(AppModel.shared.guideCell, columns: ChannelCorrection.columns, rows: ChannelCorrection.rows)
         }
@@ -630,6 +631,10 @@ final class ExternalViewController: UIViewController {
         layoutStereo()
         layoutCorrector()
         layoutBars()
+        if FringeDrawing.hide != AppModel.shared.hiddenColour.rawValue {
+            FringeDrawing.hide = AppModel.shared.hiddenColour.rawValue
+            [cursorView, secondCursor, subtitleLabel, secondSubtitle, statusLabel].forEach { $0.setNeedsDisplay() }
+        }
         colourLabels()
     }
 

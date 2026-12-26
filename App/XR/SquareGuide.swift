@@ -29,10 +29,10 @@ final class SquareGuide: UIView {
 
     private static let accent = UIColor(red: 1, green: 0.74, blue: 0.36, alpha: 1)
 
-    /// The 20 squares or the four quarters, with the one being set in colour.
+    /// The 20 squares, and the circles if there are any, with the one being set in colour.
     func show(_ cell: Int?, columns: Int, rows: Int, circles: [CGFloat] = []) {
         guard let cell, bounds.width > 0 else { return }
-        let state = "\(columns) \(cell) \(bounds) \(circles)"
+        let state = "\(columns) \(circles.count) \(cell) \(bounds) \(circles)"
         guard state != shown else { return }
         shown = state
         let size = CGSize(width: bounds.width / CGFloat(columns), height: bounds.height / CGFloat(rows))

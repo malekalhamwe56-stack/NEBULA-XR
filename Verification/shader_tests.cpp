@@ -48,7 +48,18 @@ struct Image {
 };
 
 static texture3d<float> currentTable = {0, nullptr};
-static float4 currentCells[20] = {};
+static float4 currentCells[60] = {};
+
+// The same radial blue, red and green in every square, or only in those of one side: -1 left, 1 right.
+static void radialValues(NXParams &p, float blue, float red, float green, int side = 0) {
+    for (int i = 0; i < 20; ++i) {
+        bool on = side == 0 || (side < 0 ? i % 5 < 2 : i % 5 > 2);
+        float4 value = on ? (float4){red, green, blue, 0} : (float4){0, 0, 0, 0};
+        currentCells[20 + i * 2] = value;
+        currentCells[21 + i * 2] = value;
+    }
+    p.hasRounds = green != 0 ? 2 : blue != 0 || red != 0 ? 1 : 0;
+}
 static texture2d<float> currentDepth = {0, 0, nullptr};
 
 // Renders like the GPU would with a viewport the size of the output.
@@ -417,34 +428,31 @@ int main() {
         Image white(128, 72);
         for (auto &pixel : white.px) pixel = (float4){1, 1, 1, 1};
         p.lensEdge = 0;
-        p.topLeftBlue = p.lowLeftBlue = -3;
+        radialValues(p, -3, 0, 0, -1);
         Image less = render(white, p, 128, 72);
         expect(less.at(0, 36).b == 0 && less.at(0, 36).g > 0.9f && less.at(127, 36).b > 0.9f && less.at(64, 36).b > 0.9f
                && less.at(100, 0).b > 0.9f && less.at(100, 71).b > 0.9f, "blue ends inside the left border only");
         NXParams k = neutral(128, 72);
-        k.topLeftBlue = 1.50f; k.topLeftRed = -0.50f; k.topLeftGreen = 0.75f;
-        k.topLeftBlueTall = 0.50f; k.topLeftRedTall = 1.00f; k.topLeftGreenTall = -1.00f;
-        k.topRightBlue = -2.00f; k.topRightRed = 1.00f; k.topRightGreen = -1.25f;
-        k.topRightBlueTall = 2.00f; k.topRightRedTall = 0.00f; k.topRightGreenTall = 0.50f;
-        k.lowLeftBlue = 3.00f; k.lowLeftRed = 0.25f; k.lowLeftGreen = 2.00f;
-        k.lowLeftBlueTall = -1.50f; k.lowLeftRedTall = -0.75f; k.lowLeftGreenTall = 1.25f;
-        k.lowRightBlue = -1.00f; k.lowRightRed = -2.00f; k.lowRightGreen = 0.50f;
-        k.lowRightBlueTall = 1.00f; k.lowRightRedTall = 2.50f; k.lowRightGreenTall = 0.00f;
-        k.quarterBlend = 0.3f; k.lensTall = 0.5625f; k.ring1 = 0.1f; k.ring4 = 0.9f;
+        k.roundBlend = 0.4f; k.hasRounds = 2; k.ring1 = 0.1f; k.ring4 = 0.9f;
+        for (int i = 0; i < 20; ++i) {
+            auto v = [&](int n) { return ((i * 7 + n * 3) % 11 - 5) * 0.25f; };
+            currentCells[20 + i * 2] = (float4){v(1), v(2), v(0), 0};
+            currentCells[21 + i * 2] = (float4){v(4), v(5), v(3), 0};
+        }
         const float known[][8] = {
-            {0.9000f, 0.1000f, -1.5095f, 0.2806f, -0.9968f, 2.0079f, 0.0484f, 0.9968f},
-            {-0.8000f, -0.5000f, -0.4500f, 0.6750f, 1.3500f, 0.9000f, -0.9000f, 0.4500f},
-            {0.0000f, 0.5000f, -0.4375f, 0.6250f, 0.5000f, 0.4375f, 0.3125f, -0.1250f},
-            {0.2000f, -0.3600f, 0.3375f, -0.4184f, -0.6609f, 0.0281f, 0.1477f, 0.7172f},
-            {0.7000f, 0.0500f, -0.8697f, 0.0019f, -0.9737f, 1.3566f, 0.1078f, 0.9737f},
-            {0.0500f, 0.0200f, -0.0500f, 0.0421f, 0.0016f, 0.0907f, 0.0250f, 0.0626f},
-            {-1.0000f, 0.5625f, 0.2250f, 1.8000f, 2.7000f, -0.6750f, 1.1250f, -1.3500f},
-            {1.4000f, -0.9000f, 0.9000f, -1.1250f, -1.8000f, 0.0000f, 0.4500f, 1.8000f},
-            {0.1700f, 0.1000f, -0.2809f, 0.0963f, -0.1220f, 0.3658f, 0.0326f, 0.1582f},
+            {0.9000f, 0.1000f, -0.6750f, 0.0000f, 1.1250f, -1.1250f, -0.4500f, 0.6750f},
+            {-0.8000f, -0.5000f, -0.4500f, 0.2250f, -1.1250f, -0.9000f, -0.2250f, 0.9000f},
+            {0.0000f, 0.5000f, -0.5000f, -0.1250f, 0.5000f, 0.6250f, -0.3750f, 0.2500f},
+            {0.2000f, -0.3600f, -0.0874f, 0.1766f, 0.1292f, -0.2772f, 0.0075f, -0.0399f},
+            {0.6200f, 0.0500f, -0.2238f, 0.1512f, 0.3411f, -0.4475f, -0.0988f, 0.1033f},
+            {0.0500f, 0.0200f, 0.1116f, -0.0884f, 0.0366f, 0.0616f, -0.0647f, -0.0134f},
+            {-1.0000f, 0.6250f, 0.9000f, -0.9000f, 0.2250f, 0.4500f, 1.1250f, -0.2250f},
+            {1.4000f, -0.9000f, 0.9000f, -0.9000f, 0.2250f, 0.4500f, 1.1250f, -0.2250f},
+            {0.1700f, 0.3100f, 0.0781f, -0.1227f, 0.1509f, 0.2259f, -0.1827f, 0.0009f},
         };
         bool same = true;
         for (auto &row : known) {
-            float3 side = nx_radial((float2){row[0], row[1]}, k), tall = nx_radial_tall((float2){row[0], row[1]}, k);
+            float3 side = nx_radial((float2){row[0], row[1]}, currentCells, k, 0), tall = nx_radial((float2){row[0], row[1]}, currentCells, k, 1);
             const float got[6] = {side.x, side.y, side.z, tall.x, tall.y, tall.z};
             for (int i = 0; i < 6; ++i) { same = same && std::fabs(got[i] - row[2 + i]) < 0.002f; }
         }
@@ -454,7 +462,7 @@ int main() {
             for (int y = 0; y < 72; ++y) for (int x = 0; x < 128; ++x) { float v = (x < 110 ? 1.0f : 0.0f) * (dark ? 0.1f : 1.0f); step.at(x, y) = (float4){v, v, v, 1}; }
             NXParams e = neutral(128, 72);
             e.lensCenterX = 64; e.lensCenterY = 36; e.lensHalfWidth = 64;
-            e.topRightBlue = e.lowRightBlue = -6;
+            radialValues(e, -6, 0, 0, 1);
             Image got = render(step, e, 128, 72);
             float change = got.at(108, 36).g - got.at(108, 36).b;
             expect(dark ? change < 0.002f : change > 0.9f, dark ? "dark colours stay" : "bright colours are corrected");
@@ -488,7 +496,7 @@ int main() {
             for (auto &cell : currentCells) { cell = (float4){0, 0, 0, 0}; }
             NXParams e = neutral(128, 72);
             e.lensCenterX = 64; e.lensCenterY = 36; e.lensHalfWidth = 64;
-            e.topRightBlue = e.lowRightBlue = -6;
+            radialValues(e, -6, 0, 0, 1);
             float resting = render(white, e, 128, 72).at(126, 36).b;
             e.lensAtX = 1;
             expect(resting == 0 && render(white, e, 128, 72).at(126, 36).b > 0.9f, "nothing where the middle of the lens is");
@@ -514,11 +522,20 @@ int main() {
             for (int y = 0; y < 72; ++y) for (int x = 0; x < 128; ++x) { float v = x < 100 ? 1.0f : 0.0f; step.at(x, y) = (float4){v, v, v, 1}; }
             NXParams g = neutral(128, 72);
             g.lensCenterX = 64; g.lensCenterY = 36; g.lensHalfWidth = 64;
-            g.topRightGreen = g.lowRightGreen = 6;
+            radialValues(g, 0, 0, 6, 1);
             Image got = render(step, g, 128, 72);
             expect(got.at(101, 36).g > 0.9f && got.at(101, 36).r < 0.01f && got.at(101, 36).b < 0.01f && got.at(90, 36).g > 0.99f, "green moves by itself");
         }
-        expect(same, "four quarters give the known amounts");
+        {
+            NXParams h = neutral(128, 72);
+            h.hideColour = 1;
+            float4 noRed = render(white, h, 128, 72).at(64, 36);
+            h.hideColour = 2;
+            float4 noBlue = render(white, h, 128, 72).at(64, 36);
+            expect(noRed.r == 0 && noRed.g > 0.9f && noRed.b > 0.9f && noBlue.b == 0 && noBlue.g > 0.9f && noBlue.r > 0.9f,
+                   "one colour can be left out while the other is set");
+        }
+        expect(same, "radial values of the squares give the known amounts");
         expect(bent.at(127, 0).r == 0, "corners outside the picture are black");
     }
     std::printf("%d of %d shader checks passed\n", checks - failures, checks);

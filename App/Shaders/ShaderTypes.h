@@ -36,13 +36,9 @@ typedef struct NXParams {
     float screenX, screenY, screenW, screenH;  // picture rectangle, in pixels of one eye's surface
     float depth3D;         // 0 off; otherwise strength of the 2D-to-3D shift, texture 2 holds depth
     float lensEdge, lensStart;   // rim correction; lensEdge 0 is off
-    // Colour correction per quarter of the screen, see nx_radial. Display pixels, above 0 outwards.
-    float topLeftBlue, topLeftRed, topLeftGreen, topRightBlue, topRightRed, topRightGreen;
-    float lowLeftBlue, lowLeftRed, lowLeftGreen, lowRightBlue, lowRightRed, lowRightGreen;
-    // The same up and down; the ones above are sideways.
-    float topLeftBlueTall, topLeftRedTall, topLeftGreenTall, topRightBlueTall, topRightRedTall, topRightGreenTall;
-    float lowLeftBlueTall, lowLeftRedTall, lowLeftGreenTall, lowRightBlueTall, lowRightRedTall, lowRightGreenTall;
-    float quarterBlend;    // 0: each quarter keeps to itself
+    float roundBlend;      // softness between the radial values of the squares, 0: each keeps to itself
+    float hasRounds;       // 1: red and blue have radial values, 2: green as well, see nx_radial
+    float hideColour;      // 1: no red, 2: no blue, while the other one is being set
     float lensTall;        // half the height of the picture in half screen widths
     float ringEnd1, ringEnd2, ringEnd3;   // where the circles end, in half screen widths from the middle
     float ring1, ring2, ring3, ring4;     // how much counts in each circle and outside

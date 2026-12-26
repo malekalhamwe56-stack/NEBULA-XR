@@ -27,6 +27,8 @@ enum WebScript {
         /// Colour correction per side, as ChannelCorrection.numbers gives it.
         var fringe: [Float] = []
         var cells: [Float] = []
+        /// 1: no red, 2: no blue, while the other one is being set.
+        var hide = 0
         var lensSpan = 1.0
         var lensX = 0.0
         var lensY = 0.0

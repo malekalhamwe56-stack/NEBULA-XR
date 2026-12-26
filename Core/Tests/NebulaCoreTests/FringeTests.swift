@@ -106,7 +106,7 @@ final class FringeTests: XCTestCase {
             XCTAssertEqual(got.redX, k[4], accuracy: 0.002)
             XCTAssertEqual(got.redY, k[5], accuracy: 0.002)
         }
-        XCTAssertEqual(fringe.cellNumbers.count, 80)
+        XCTAssertEqual(fringe.cellNumbers.count, ChannelCorrection.cellNumberCount)
     }
 
     /// Wherever the middle of the lens is, nothing moves there, not even at the edge of the picture.
@@ -147,27 +147,24 @@ final class FringeTests: XCTestCase {
     }
 
     /// The same numbers are in shader_tests.cpp, so that the app and the shader cannot drift apart.
-    func testQuartersAtKnownPlaces() {
+    func testRadialValuesAtKnownPlaces() {
         var fringe = ChannelCorrection()
-        fringe.quarters = [
-            .init(blue: 1.5, red: -0.5, green: 0.75, blueTall: 0.5, redTall: 1, greenTall: -1),
-            .init(blue: -2, red: 1, green: -1.25, blueTall: 2, redTall: 0, greenTall: 0.5),
-            .init(blue: 3, red: 0.25, green: 2, blueTall: -1.5, redTall: -0.75, greenTall: 1.25),
-            .init(blue: -1, red: -2, green: 0.5, blueTall: 1, redTall: 2.5, greenTall: 0),
-        ]
-        fringe.quarterBlend = 0.3
+        fringe.rounds = (0..<20).map { i in
+            let v = (0..<6).map { k in Float((i * 7 + k * 3) % 11 - 5) * 0.25 }
+            return .init(blue: v[0], red: v[1], green: v[2], blueTall: v[3], redTall: v[4], greenTall: v[5])
+        }
+        fringe.roundBlend = 0.4
         fringe.rings = [0.1, 0.3, 0.5, 0.9]
-        fringe.tall = 0.5625
         let known: [[Float]] = [
-            [0.9, 0.1, -1.5095, 0.2806, -0.9968, 2.0079, 0.0484, 0.9968],
-            [-0.8, -0.5, -0.4500, 0.6750, 1.3500, 0.9000, -0.9000, 0.4500],
-            [0, 0.5, -0.4375, 0.6250, 0.5000, 0.4375, 0.3125, -0.1250],
-            [0.2, -0.36, 0.3375, -0.4184, -0.6609, 0.0281, 0.1477, 0.7172],
-            [0.7, 0.05, -0.8697, 0.0019, -0.9737, 1.3566, 0.1078, 0.9737],
-            [0.05, 0.02, -0.0500, 0.0421, 0.0016, 0.0907, 0.0250, 0.0626],
-            [-1, 0.5625, 0.2250, 1.8000, 2.7000, -0.6750, 1.1250, -1.3500],
-            [1.4, -0.9, 0.9000, -1.1250, -1.8000, 0.0000, 0.4500, 1.8000],
-            [0.17, 0.1, -0.2809, 0.0963, -0.1220, 0.3658, 0.0326, 0.1582],
+            [0.9, 0.1, -0.6750, 0.0000, 1.1250, -1.1250, -0.4500, 0.6750],
+            [-0.8, -0.5, -0.4500, 0.2250, -1.1250, -0.9000, -0.2250, 0.9000],
+            [0, 0.5, -0.5000, -0.1250, 0.5000, 0.6250, -0.3750, 0.2500],
+            [0.2, -0.36, -0.0874, 0.1766, 0.1292, -0.2772, 0.0075, -0.0399],
+            [0.62, 0.05, -0.2238, 0.1512, 0.3411, -0.4475, -0.0988, 0.1033],
+            [0.05, 0.02, 0.1116, -0.0884, 0.0366, 0.0616, -0.0647, -0.0134],
+            [-1, 0.625, 0.9000, -0.9000, 0.2250, 0.4500, 1.1250, -0.2250],
+            [1.4, -0.9, 0.9000, -0.9000, 0.2250, 0.4500, 1.1250, -0.2250],
+            [0.17, 0.31, 0.0781, -0.1227, 0.1509, 0.2259, -0.1827, 0.0009],
         ]
         for k in known {
             let got = fringe.radial(x: k[0], y: k[1])
@@ -176,13 +173,25 @@ final class FringeTests: XCTestCase {
             }
         }
         XCTAssertEqual(fringe.numbers.count, ChannelCorrection.numberCount)
+        XCTAssertEqual(fringe.numbers.last, 2)
+    }
+
+    /// Four quarters were saved before; every square keeps what its place had.
+    func testQuartersBecomeSquares() throws {
+        let old = Data(#"{"quarters":[{"blue":1},{"blue":3},{"blue":-1,"red":2},{"blue":-3}],"quarterBlend":0.2}"#.utf8)
+        let read = try JSONDecoder().decode(ChannelCorrection.self, from: old)
+        XCTAssertEqual(read.rounds.map(\.blue), [1, 1, 2, 3, 3, 1, 1, 2, 3, 3, -1, -1, -2, -3, -3, -1, -1, -2, -3, -3])
+        XCTAssertEqual(read.rounds[10].red, 2)
+        XCTAssertEqual(read.rounds[10].redTall, 2)
+        XCTAssertEqual(read.roundBlend, 0.2)
+        XCTAssertEqual(try JSONDecoder().decode(ChannelCorrection.self, from: JSONEncoder().encode(read)), read)
     }
 
     func testSidewaysAndUpAndDownAreApart() throws {
         var fringe = ChannelCorrection()
-        fringe.quarters[1].blue = 3   // top right, sideways only
-        fringe.quarters[1].blueTall = 0
-        fringe.quarters[2].greenTall = -2   // bottom left, up and down only
+        fringe.rounds[4].blue = 3   // top right, sideways only
+        fringe.rounds[4].blueTall = 0
+        fringe.rounds[15].greenTall = -2   // bottom left, up and down only
         let place = fringe.blue(x: 0.8, y: -0.6)
         XCTAssertEqual(place.x, 2.4, accuracy: 0.001)
         XCTAssertEqual(place.y, 0)
@@ -192,7 +201,7 @@ final class FringeTests: XCTestCase {
         XCTAssertFalse(fringe.isOff)
         XCTAssertEqual(try JSONDecoder().decode(ChannelCorrection.self, from: JSONEncoder().encode(fringe)), fringe)
         // What was saved before goes both ways, as it did.
-        let old = try JSONDecoder().decode(ChannelCorrection.Quarter.self, from: Data(#"{"blue":1.5,"red":-1,"green":0.5}"#.utf8))
+        let old = try JSONDecoder().decode(ChannelCorrection.Round.self, from: Data(#"{"blue":1.5,"red":-1,"green":0.5}"#.utf8))
         XCTAssertEqual(old.blueTall, 1.5)
         XCTAssertEqual(old.redTall, -1)
         XCTAssertEqual(old.greenTall, 0.5)
@@ -216,29 +225,28 @@ final class FringeTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(ChannelCorrection.self, from: JSONEncoder().encode(fringe)), fringe)
     }
 
-    func testAQuarterKeepsToItself() throws {
+    func testASquareKeepsItsRadialValuesToItself() throws {
         var fringe = ChannelCorrection()
-        fringe.quarters[1] = .init(blue: 3)   // top right
+        fringe.rounds[9] = .init(blue: 3)   // at the right edge, second row
         XCTAssertFalse(fringe.isOff)
-        for (x, y) in [(-0.01, -0.3), (0.4, 0.01), (-1, 0.6), (-0.9, -0.6), (1, 0.62)] as [(Float, Float)] {
+        for (x, y) in [(0.59, -0.15), (0.9, 0.01), (0.9, -0.32), (-0.9, -0.15), (0, 0.5)] as [(Float, Float)] {
             XCTAssertEqual(fringe.blue(x: x, y: y).x, 0)
             XCTAssertEqual(fringe.blue(x: x, y: y).y, 0)
         }
-        let corner = fringe.blue(x: 1, y: -0.625)
-        XCTAssertEqual((corner.x * corner.x + corner.y * corner.y).squareRoot(), 3, accuracy: 0.001)
-        XCTAssertGreaterThan(corner.x, 0)
-        XCTAssertLessThan(corner.y, 0)
-        XCTAssertEqual(fringe.red(x: 1, y: -0.6).x, 0)
+        let inside = fringe.blue(x: 0.8, y: -0.15)
+        XCTAssertEqual((inside.x * inside.x + inside.y * inside.y).squareRoot(), 3, accuracy: 0.001)
+        XCTAssertGreaterThan(inside.x, 0)
+        XCTAssertLessThan(inside.y, 0)
+        XCTAssertEqual(fringe.red(x: 0.8, y: -0.15).x, 0)
         XCTAssertEqual(try JSONDecoder().decode(ChannelCorrection.self, from: JSONEncoder().encode(fringe)), fringe)
     }
 
-    /// The radial values of the version before stay the same in all four quarters.
+    /// The radial values of the version before stay the same in all squares.
     func testRadialValuesOfTheVersionBefore() throws {
         let side = #"{"blueInner":-0.7,"blueEdge":-1.4,"redInner":0.3,"redEdge":0.6,"middle":0.5}"#
         let old = Data(#"{"redX":0,"redY":0,"blueX":0,"blueY":0,"even":true,"sides":[\#(side),\#(side),\#(side),\#(side)]}"#.utf8)
         let read = try JSONDecoder().decode(ChannelCorrection.self, from: old)
-        XCTAssertEqual(read.quarters, [.init(blue: -1.4, red: 0.6), .init(blue: -1.4, red: 0.6),
-                                       .init(blue: -1.4, red: 0.6), .init(blue: -1.4, red: 0.6)])
+        XCTAssertEqual(read.rounds, [ChannelCorrection.Round](repeating: .init(blue: -1.4, red: 0.6), count: 20))
         XCTAssertTrue(read.sides.allSatisfy(\.isOff))
         XCTAssertEqual(read.blue(x: 1, y: 0).x, -1.4, accuracy: 0.001)
     }

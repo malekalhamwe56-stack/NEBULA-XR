@@ -418,6 +418,22 @@
         }
       }
     },
+    "All colours": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كل الألوان"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All colours"
+          }
+        }
+      }
+    },
     "All dots in view": {
       "localizations": {
         "ar": {
@@ -722,18 +738,18 @@
         }
       }
     },
-    "At 0% no quarter touches another. If you see a line where two quarters meet, raise it a little.": {
+    "At 0% each square keeps its radial values to itself. If you see a line where two squares meet, raise it a little.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "عند 0% لا يؤثر أي مربع على الآخر. إذا رأيت خطًا عند التقائهما فارفعها قليلًا."
+            "value": "على 0% كل مربع بتضل قيمه الشعاعية إله لحاله. إذا شفتي خط بين مربعين، ارفعيها شوي."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "At 0% no quarter touches another. If you see a line where two quarters meet, raise it a little."
+            "value": "At 0% each square keeps its radial values to itself. If you see a line where two squares meet, raise it a little."
           }
         }
       }
@@ -914,6 +930,22 @@
         }
       }
     },
+    "Blue and green": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أزرق وأخضر"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blue and green"
+          }
+        }
+      }
+    },
     "Blue horizontal": {
       "localizations": {
         "ar": {
@@ -926,6 +958,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Blue horizontal"
+          }
+        }
+      }
+    },
+    "Blue is hidden now": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الأزرق مخفي هلق"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blue is hidden now"
           }
         }
       }
@@ -1086,6 +1134,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Built, not yet tested on a device"
+          }
+        }
+      }
+    },
+    "By itself, while I set one": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تلقائي، وقت عدّل لون"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By itself, while I set one"
           }
         }
       }
@@ -1490,6 +1554,22 @@
         }
       }
     },
+    "Colours on the glasses": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الألوان على النظارة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colours on the glasses"
+          }
+        }
+      }
+    },
     "Compare": {
       "localizations": {
         "ar": {
@@ -1650,22 +1730,6 @@
         }
       }
     },
-    "Copy to all four quarters": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "نسخ إلى المربعات الأربعة"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copy to all four quarters"
-          }
-        }
-      }
-    },
     "Copy to all squares": {
       "localizations": {
         "ar": {
@@ -1678,6 +1742,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Copy to all squares"
+          }
+        }
+      }
+    },
+    "Copy to the opposite side": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انسخ للجهة المقابلة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy to the opposite side"
           }
         }
       }
@@ -3378,18 +3458,18 @@
         }
       }
     },
-    "How much of the radial values counts in each circle. The same circles hold for all four quarters.": {
+    "How much of the radial values counts in each circle. The same circles hold for all squares.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "قدر ما يُحسب من القيم الشعاعية في كل دائرة. نفس الدوائر للمربعات الأربعة."
+            "value": "قديش بينحسب من القيم الشعاعية بكل دائرة. نفس الدوائر لكل المربعات."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How much of the radial values counts in each circle. The same circles hold for all four quarters."
+            "value": "How much of the radial values counts in each circle. The same circles hold for all squares."
           }
         }
       }
@@ -5730,70 +5810,6 @@
         }
       }
     },
-    "Quarter 1: top left": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "المربع الشعاعي 1: فوق يسار"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quarter 1: top left"
-          }
-        }
-      }
-    },
-    "Quarter 2: top right": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "المربع الشعاعي 2: فوق يمين"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quarter 2: top right"
-          }
-        }
-      }
-    },
-    "Quarter 3: bottom left": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "المربع الشعاعي 3: تحت يسار"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quarter 3: bottom left"
-          }
-        }
-      }
-    },
-    "Quarter 4: bottom right": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "المربع الشعاعي 4: تحت يمين"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quarter 4: bottom right"
-          }
-        }
-      }
-    },
     "Radial blue": {
       "localizations": {
         "ar": {
@@ -5842,18 +5858,18 @@
         }
       }
     },
-    "Radial, 4 quarters": {
+    "Radial, 20 squares": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "شعاعي، 4 مربعات"
+            "value": "شعاعي، 20 مربع"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Radial, 4 quarters"
+            "value": "Radial, 20 squares"
           }
         }
       }
@@ -5954,6 +5970,22 @@
         }
       }
     },
+    "Red and green": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أحمر وأخضر"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Red and green"
+          }
+        }
+      }
+    },
     "Red horizontal": {
       "localizations": {
         "ar": {
@@ -5966,6 +5998,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Red horizontal"
+          }
+        }
+      }
+    },
+    "Red is hidden now": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الأحمر مخفي هلق"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Red is hidden now"
           }
         }
       }
@@ -6690,22 +6738,6 @@
         }
       }
     },
-    "Set this quarter to zero": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تصفير هذا المربع الشعاعي"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Set this quarter to zero"
-          }
-        }
-      }
-    },
     "Set this square to zero": {
       "localizations": {
         "ar": {
@@ -7150,22 +7182,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Softness between the circles"
-          }
-        }
-      }
-    },
-    "Softness between the quarters": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "نعومة الحدود بين الأربعة"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Softness between the quarters"
           }
         }
       }
@@ -9214,6 +9230,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Where the middle of the lens is, there is no effect. When the glasses hold the screen still in the room and you turn your head to the edge, the effect there goes away and moves with the lens. If the screen moves with your head, leave it in the middle."
+          }
+        }
+      }
+    },
+    "While you move blue, red goes away, and the other way round. Green stays to compare with. All colours come back after 6 seconds without a change.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وقت تحريك الأزرق بيختفي الأحمر، والعكس. الأخضر بيضل للمقارنة. بترجع كل الألوان بعد 6 ثواني بلا تعديل."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While you move blue, red goes away, and the other way round. Green stays to compare with. All colours come back after 6 seconds without a change."
           }
         }
       }

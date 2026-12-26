@@ -227,7 +227,8 @@ final class BrowserModel: NSObject, ObservableObject {
             state.lensStart = model.lens.start
             let fringe = model.fringe
             state.fringe = fringe.isOff ? [] : fringe.numbers
-            state.cells = fringe.hasCells ? fringe.cellNumbers : []
+            state.cells = fringe.isOff ? [] : fringe.cellNumbers
+            state.hide = model.hiddenColour.rawValue
             if videoFill, model.glassesStereoOutput, let screen = DisplayCoordinator.shared.info {
                 state.stereo = max(model.convert3D, 0.01)
                 state.stereoSize = model.screen.size

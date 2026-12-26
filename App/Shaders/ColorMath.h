@@ -155,13 +155,6 @@ static inline float nx_lens_scale(float radius, float edge, float start) {
     return 1.0f + edge * t * t;
 }
 
-// 0 on the left or upper half and 1 on the other, sharp or soft.
-static inline float nx_half(float place, float blend) {
-    if (blend <= 0.001f) { return place >= 0.0f ? 1.0f : 0.0f; }
-    float t = clamp((place / blend + 1.0f) * 0.5f, 0.0f, 1.0f);
-    return t * t * (3.0f - 2.0f * t);
-}
-
 static inline float nx_ring_step(float distance, float end, float half_) {
     float t = clamp((distance - end + half_) / (2.0f * half_), 0.0f, 1.0f);
     return t * t * (3.0f - 2.0f * t);
@@ -175,32 +168,24 @@ static inline float nx_ring(float distance, NXParams p) {
         + (p.ring4 - p.ring3) * nx_ring_step(distance, p.ringEnd3, half_);
 }
 
-// How many pixels red, green and blue move outwards at a place: what its circle lets through,
-// with amounts of its own in each quarter. The place is in half screen widths, y downwards.
-static inline float3 nx_radial(float2 q, NXParams p) {
-    float x = q.x - p.lensAtX, y = q.y - p.lensAtY;
-    float right = nx_half(x, p.quarterBlend), below = nx_half(y / p.lensTall, p.quarterBlend);
-    float3 upper = NX_F3(p.topLeftRed, p.topLeftGreen, p.topLeftBlue) * (1.0f - right)
-        + NX_F3(p.topRightRed, p.topRightGreen, p.topRightBlue) * right;
-    float3 lower = NX_F3(p.lowLeftRed, p.lowLeftGreen, p.lowLeftBlue) * (1.0f - right)
-        + NX_F3(p.lowRightRed, p.lowRightGreen, p.lowRightBlue) * right;
-    return (upper * (1.0f - below) + lower * below) * nx_ring(sqrt(x * x + y * y), p);
-}
-
-// The same up and down.
-static inline float3 nx_radial_tall(float2 q, NXParams p) {
-    float x = q.x - p.lensAtX, y = q.y - p.lensAtY;
-    float right = nx_half(x, p.quarterBlend), below = nx_half(y / p.lensTall, p.quarterBlend);
-    float3 upper = NX_F3(p.topLeftRedTall, p.topLeftGreenTall, p.topLeftBlueTall) * (1.0f - right)
-        + NX_F3(p.topRightRedTall, p.topRightGreenTall, p.topRightBlueTall) * right;
-    float3 lower = NX_F3(p.lowLeftRedTall, p.lowLeftGreenTall, p.lowLeftBlueTall) * (1.0f - right)
-        + NX_F3(p.lowRightRedTall, p.lowRightGreenTall, p.lowRightBlueTall) * right;
-    return (upper * (1.0f - below) + lower * below) * nx_ring(sqrt(x * x + y * y), p);
-}
-
 static inline float nx_step_between(float place, float first, float blend) {
     float t = clamp((place - first - 0.5f) / max(blend, 0.01f) + 0.5f, 0.0f, 1.0f);
     return t * t * (3.0f - 2.0f * t);
+}
+
+// How many pixels red, green and blue move outwards at a place, sideways (0) or up and down (1): what its circle
+// lets through of the values of its square. They follow the 20 squares themselves in the list.
+static inline float3 nx_radial(float2 q, constant float4 *cells, NXParams p, int tall) {
+    float x = q.x - p.lensAtX, y = q.y - p.lensAtY;
+    float across = clamp((x + 1.0f) * 2.5f - 0.5f, 0.0f, 4.0f);
+    float down = clamp((y / p.lensTall + 1.0f) * 2.0f - 0.5f, 0.0f, 3.0f);
+    float column = min(floor(across), 3.0f), row = min(floor(down), 2.0f);
+    float right = nx_step_between(across, column, p.roundBlend), below = nx_step_between(down, row, p.roundBlend);
+    int at = 20 + (int(row) * 5 + int(column)) * 2 + tall;
+    float4 upper = cells[at] * (1.0f - right) + cells[at + 2] * right;
+    float4 lower = cells[at + 10] * (1.0f - right) + cells[at + 12] * right;
+    float4 all = (upper * (1.0f - below) + lower * below) * nx_ring(sqrt(x * x + y * y), p);
+    return NX_F3(all.x, all.y, all.z);
 }
 
 // What the 20 squares add: blue right and down, red right and down. They belong to the lens, so they
@@ -224,17 +209,11 @@ static inline float nx_bright(float brightness, NXParams p) {
     return p.fringeDark + (1.0f - p.fringeDark) * t * t * (3.0f - 2.0f * t);
 }
 
-static inline bool nx_has_green(NXParams p) {
-    return p.topLeftGreen != 0.0f || p.topRightGreen != 0.0f || p.lowLeftGreen != 0.0f || p.lowRightGreen != 0.0f
-        || p.topLeftGreenTall != 0.0f || p.topRightGreenTall != 0.0f || p.lowLeftGreenTall != 0.0f || p.lowRightGreenTall != 0.0f;
-}
+static inline bool nx_has_green(NXParams p) { return p.hasRounds > 1.5f; }
 
-static inline bool nx_has_radial(NXParams p) {
-    return p.topLeftBlue != 0.0f || p.topLeftRed != 0.0f || p.topRightBlue != 0.0f || p.topRightRed != 0.0f
-        || p.lowLeftBlue != 0.0f || p.lowLeftRed != 0.0f || p.lowRightBlue != 0.0f || p.lowRightRed != 0.0f
-        || p.topLeftBlueTall != 0.0f || p.topLeftRedTall != 0.0f || p.topRightBlueTall != 0.0f || p.topRightRedTall != 0.0f
-        || p.lowLeftBlueTall != 0.0f || p.lowLeftRedTall != 0.0f || p.lowRightBlueTall != 0.0f || p.lowRightRedTall != 0.0f
-        || nx_has_green(p);
+// Leaves out red or blue, so that only the colour being set is seen beside green.
+static inline float3 nx_shown(float3 c, NXParams p) {
+    return NX_F3(p.hideColour == 1.0f ? 0.0f : c.x, c.y, p.hideColour == 2.0f ? 0.0f : c.z);
 }
 
 // Calibration patterns, drawn in exact display pixels around the lens centre.

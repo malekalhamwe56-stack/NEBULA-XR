@@ -64,7 +64,7 @@ struct LensMeterView: View {
             before = before ?? model.correction
             UIApplication.shared.isIdleTimerDisabled = true
             model.guideCell = nil
-            model.guideQuarter = nil
+            model.guideRadial = nil
             model.trialOn = false   // the squares are what gets measured and set
             start(checking: false)
             await meter.open()
@@ -127,8 +127,7 @@ struct LensMeterView: View {
         var value = model.correction
         let now = meter.checking ? value.cells : [FringeCell](repeating: FringeCell(), count: spread.count)
         value.cells = FringeMeter.correction(for: spread, on: now)
-        value.radialBlue = 0
-        value.radialRed = 0
+        value.rounds = value.rounds.map { _ in ChannelCorrection.Round() }
         value.redX = 0
         value.redY = 0
         value.blueX = 0
