@@ -30,9 +30,9 @@ final class SquareGuide: UIView {
     private static let accent = UIColor(red: 1, green: 0.74, blue: 0.36, alpha: 1)
 
     /// The 20 squares, and the circles if there are any, with the one being set in colour.
-    func show(_ cell: Int?, columns: Int, rows: Int, circles: [CGFloat] = []) {
+    func show(_ cell: Int?, columns: Int, rows: Int, circles: [CGFloat] = [], numbers: Bool = true) {
         guard let cell, bounds.width > 0 else { return }
-        let state = "\(columns) \(circles.count) \(cell) \(bounds) \(circles)"
+        let state = "\(columns) \(circles.count) \(cell) \(bounds) \(circles) \(numbers)"
         guard state != shown else { return }
         shown = state
         let size = CGSize(width: bounds.width / CGFloat(columns), height: bounds.height / CGFloat(rows))
@@ -56,7 +56,7 @@ final class SquareGuide: UIView {
         chosen.lineWidth = max(bounds.height / 400, 2)
         CATransaction.commit()
         for (index, label) in labels.enumerated() {
-            label.isHidden = index >= columns * rows
+            label.isHidden = !numbers || index >= columns * rows
             label.frame = place(index)
             label.font = .systemFont(ofSize: bounds.height * 0.035, weight: .bold)
             label.textColor = index == cell ? Self.accent : UIColor(white: 0.45, alpha: 1)

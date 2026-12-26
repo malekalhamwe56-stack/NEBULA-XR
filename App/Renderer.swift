@@ -275,9 +275,27 @@ final class VideoRenderer: NSObject, MTKViewDelegate {
         params.pattern = Float(model.testPattern)
         params.compareMode = model.holdingOriginal ? 3 : 0
         if model.testPattern == 4 { params.lensEdge = 0 }   // the camera wants the bare lens
-        encoder.setFragmentTexture(blank, index: 0)
-        encoder.setFragmentTexture(blank, index: 2)
         let width = surface.width / CGFloat(eyeCount)
+        var picture = blank
+        if WritingCard.patterns.contains(model.testPattern) {
+            // Writing is a picture like any other, but nothing except the lens correction may change it.
+            params = model.shaderParams(plain: ColorAdjustments())
+            params.useLUT = 0
+            params.shiftX = 0
+            params.shiftY = 0
+            params.zoom = 0
+            params.curvature = 0
+            params.compareMode = model.holdingOriginal ? 3 : 0
+            if let device = MetalContext.shared?.device,
+               let card = WritingCard.shared.texture(width: Int(width), height: Int(surface.height),
+                                                     dark: model.testPattern == 6, device: device) {
+                picture = card
+            }
+            params.texelWidth = 1 / Float(picture.width)
+            params.texelHeight = 1 / Float(picture.height)
+        }
+        encoder.setFragmentTexture(picture, index: 0)
+        encoder.setFragmentTexture(blank, index: 2)
         for eye in 0..<eyeCount {
             let rect = CGRect(x: CGFloat(eye) * width, y: 0, width: width, height: surface.height)
             params.lensCenterX = Float(rect.midX)

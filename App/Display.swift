@@ -620,11 +620,14 @@ final class ExternalViewController: UIViewController {
         guide.frame = view.bounds
         moveGuide()
         guide.isHidden = isStereo || (AppModel.shared.guideCell == nil && AppModel.shared.guideRadial == nil)
+        // The writing has the numbers in it.
+        let numbers = !WritingCard.patterns.contains(AppModel.shared.testPattern)
         if let square = AppModel.shared.guideRadial {
             guide.show(square, columns: ChannelCorrection.columns, rows: ChannelCorrection.rows,
-                       circles: AppModel.shared.correction.ringBorders.map { CGFloat($0) })
+                       circles: AppModel.shared.correction.ringBorders.map { CGFloat($0) }, numbers: numbers)
         } else {
-            guide.show(AppModel.shared.guideCell, columns: ChannelCorrection.columns, rows: ChannelCorrection.rows)
+            guide.show(AppModel.shared.guideCell, columns: ChannelCorrection.columns, rows: ChannelCorrection.rows,
+                       numbers: numbers)
         }
         view.bringSubviewToFront(guide)
         rim.alpha = isStereo ? 0 : 1

@@ -266,7 +266,12 @@ final class AppModel: ObservableObject {
         glassesStereoOutput = on
         GlassesBar.shared.say(on ? .turnOn3D : .turnOff3D)
     }
-    @Published var testPattern = 0 { didSet { DisplayCoordinator.shared.refresh() } }
+    @Published var testPattern = 0 {
+        didSet {
+            DisplayCoordinator.shared.refresh()
+            DisplayCoordinator.shared.relayout()
+        }
+    }
     @Published private(set) var profiles = ProfileLibrary()
     @Published private(set) var activeProfileID: String?
     @Published private(set) var tier = QualityTier.full

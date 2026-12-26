@@ -103,6 +103,8 @@ struct StudioView: View {
                     Text("Colour bars").tag(1)
                     Text("Grey steps").tag(2)
                     Text("Grid").tag(3)
+                    Text("Writing, white on black").tag(5)
+                    Text("Writing, black on white").tag(6)
                 }
                 .disabled(display.info == nil)
             }

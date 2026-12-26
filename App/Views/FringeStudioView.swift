@@ -29,6 +29,17 @@ struct FringeStudioView: View {
             }
             trialSection
             savedSection
+            Section {
+                Picker("Picture for setting the colours", selection: $model.testPattern) {
+                    Text("None").tag(0)
+                    Text("Writing, white on black").tag(5)
+                    Text("Writing, black on white").tag(6)
+                    Text("Grid").tag(3)
+                }
+                .disabled(display.info == nil)
+            } footer: {
+                Text("The writing fills all 20 squares with the same sizes, from large to tiny. The first line starts with the number of the square, the others with their size.")
+            }
             coloursSection
             if radial { radialSections } else { squareSections }
             reportSection
@@ -45,9 +56,6 @@ struct FringeStudioView: View {
             }
             Section {
                 Toggle("Show the shapes on the glasses", isOn: $guide)
-                Toggle("Show a grid on the glasses", isOn: Binding(
-                    get: { model.testPattern == 3 }, set: { model.testPattern = $0 ? 3 : 0 }))
-                    .disabled(display.info == nil)
                 Toggle("Show without correction", isOn: $model.fringePaused)
             } footer: {
                 Text("On the iPhone or in a screenshot the corrected lines have coloured borders. Judge them only through the lens. If they are green there, the values are too large.")

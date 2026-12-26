@@ -5410,6 +5410,22 @@
         }
       }
     },
+    "Picture for setting the colours": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صورة المعايرة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Picture for setting the colours"
+          }
+        }
+      }
+    },
     "Play or pause": {
       "localizations": {
         "ar": {
@@ -8114,6 +8130,22 @@
         }
       }
     },
+    "The writing fills all 20 squares with the same sizes, from large to tiny. The first line starts with the number of the square, the others with their size.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الكتابة بتعبّي الـ20 مربع بنفس الأحجام، من الكبير للصغير كتير. أول سطر بيبدا برقم المربع، والباقي بحجم الخط."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The writing fills all 20 squares with the same sizes, from large to tiny. The first line starts with the number of the square, the others with their size."
+          }
+        }
+      }
+    },
     "Theatre and 360°": {
       "localizations": {
         "ar": {
@@ -9358,6 +9390,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Workspaces"
+          }
+        }
+      }
+    },
+    "Writing, black on white": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كتابة سودا على أبيض"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writing, black on white"
+          }
+        }
+      }
+    },
+    "Writing, white on black": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كتابة بيضا على أسود"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writing, white on black"
           }
         }
       }
