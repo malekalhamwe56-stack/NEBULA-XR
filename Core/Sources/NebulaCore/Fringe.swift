@@ -328,10 +328,8 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
         set { sides[side.rawValue] = newValue }
     }
 
-    /// Only read, never written.
-    private enum OldKeys: String, CodingKey { case quarters }
     private enum CodingKeys: String, CodingKey { case redX, redY, blueX, blueY, sides, blend, centreX, centreY, even, atEdge, atMiddle, onDark, brightFrom, cells, cellBlend, quiet, rounds, roundBlend = "quarterBlend", rings, ringBorders, ringSoftness }
-    private enum OldKeys: String, CodingKey { case redRadial, blueRadial, redInner, blueInner, top }
+    private enum OldKeys: String, CodingKey { case redRadial, blueRadial, redInner, blueInner, top, quarters }
 
     public init(from decoder: Decoder) throws {
         let saved = try decoder.container(keyedBy: CodingKeys.self)
