@@ -328,7 +328,9 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
         set { sides[side.rawValue] = newValue }
     }
 
-    private enum CodingKeys: String, CodingKey { case redX, redY, blueX, blueY, sides, blend, centreX, centreY, even, atEdge, atMiddle, onDark, brightFrom, cells, cellBlend, quiet, rounds, quarters, roundBlend = "quarterBlend", rings, ringBorders, ringSoftness }
+    /// Only read, never written.
+    private enum OldKeys: String, CodingKey { case quarters }
+    private enum CodingKeys: String, CodingKey { case redX, redY, blueX, blueY, sides, blend, centreX, centreY, even, atEdge, atMiddle, onDark, brightFrom, cells, cellBlend, quiet, rounds, roundBlend = "quarterBlend", rings, ringBorders, ringSoftness }
     private enum OldKeys: String, CodingKey { case redRadial, blueRadial, redInner, blueInner, top }
 
     public init(from decoder: Decoder) throws {
@@ -355,7 +357,7 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
         ringSoftness = try saved.decodeIfPresent(Float.self, forKey: .ringSoftness) ?? 0.6
         roundBlend = try saved.decodeIfPresent(Float.self, forKey: .roundBlend) ?? 0
         let kept = try saved.decodeIfPresent([Round].self, forKey: .rounds)
-        let quarters = try saved.decodeIfPresent([Round].self, forKey: .quarters)
+        let quarters = try decoder.container(keyedBy: OldKeys.self).decodeIfPresent([Round].self, forKey: .quarters)
         if let kept, kept.count == rounds.count {
             rounds = kept
         } else if let quarters, quarters.count == 4 {
