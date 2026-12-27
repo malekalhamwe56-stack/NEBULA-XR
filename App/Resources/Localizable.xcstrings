@@ -2242,18 +2242,18 @@
         }
       }
     },
-    "Each press moves the colour by 0.05 of a pixel. Hold an arrow to go on.": {
+    "Each press moves by": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "كل ضغطة تحرّك اللون 0.05 بكسل. اضغط مطولًا على السهم للاستمرار."
+            "value": "كل كبسة بتحرّك"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Each press moves the colour by 0.05 of a pixel. Hold an arrow to go on."
+            "value": "Each press moves by"
           }
         }
       }
@@ -3294,6 +3294,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "History"
+          }
+        }
+      }
+    },
+    "Hold an arrow to go on.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ضلّي ضاغطة على السهم ليكمّل."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold an arrow to go on."
           }
         }
       }

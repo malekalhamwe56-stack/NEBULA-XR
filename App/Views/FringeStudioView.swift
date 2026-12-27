@@ -18,6 +18,7 @@ struct FringeStudioView: View {
     @State private var asking = false
     @State private var hasCopy = AppModel.shared.hasCorrectionCopy
     @State private var before: ChannelCorrection?
+    @AppStorage(PixelStep.key) private var step = PixelStep.first
     @AppStorage("fringeGuide") private var guide = true
 
     private func pixels(_ value: Float) -> String { String(format: "%+.2f px", value) }
@@ -45,6 +46,17 @@ struct FringeStudioView: View {
                 Text("The writing fills all 20 squares with the same sizes, from large to tiny. The first line starts with the number of the square, the others with their size.")
             }
             coloursSection
+            Section {
+                Picker("Each press moves by", selection: $step) {
+                    ForEach([0.01, 0.05, 0.1], id: \.self) { size in
+                        Text(verbatim: "\(size) px").tag(size)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .environment(\.layoutDirection, .leftToRight)
+            } header: {
+                Text("Each press moves by")
+            }
             if shape == .square { squareSections } else { radialSections }
             reportSection
             lensSection
@@ -182,7 +194,7 @@ struct FringeStudioView: View {
         } header: {
             squareTitle(cell)
         } footer: {
-            Text("Each press moves the colour by 0.05 of a pixel. Hold an arrow to go on.")
+            Text("Hold an arrow to go on.")
         }
         Section {
             Button("Copy mirrored to the other half") { model.correction.cells[opposite] = model.correction.cells[cell].mirrored }
@@ -518,16 +530,28 @@ private struct SquarePicker: View {
     }
 }
 
+/// How far one press moves a colour, in pixels of the glasses. Chosen on the page and kept.
+private enum PixelStep {
+    static let key = "fringePixelStep"
+    static let first = 0.1
+
+    /// Goes on from where the value is, also when it was set in other steps before.
+    static func moved(_ value: Float, by step: Float, in range: ClosedRange<Float>) -> Float {
+        let next = ((value + step) * 100).rounded() / 100
+        return min(max(next, range.lowerBound), range.upperBound)
+    }
+}
+
 /// Moves one colour up, down, left and right in very small steps.
 private struct ArrowPad: View {
+    @AppStorage(PixelStep.key) private var step = PixelStep.first
     let title: LocalizedStringKey
     let tint: Color
     @Binding var x: Float
     @Binding var y: Float
 
     private func moved(_ value: Float, _ way: Float) -> Float {
-        let next = ((value / 0.05).rounded() + way) * 0.05
-        return min(max(next, ChannelCorrection.sideRange.lowerBound), ChannelCorrection.sideRange.upperBound)
+        PixelStep.moved(value, by: way * Float(step), in: ChannelCorrection.sideRange)
     }
 
     private func arrow(_ symbol: String, _ name: LocalizedStringKey, _ action: @escaping () -> Void) -> some View {
@@ -571,16 +595,19 @@ private struct ArrowPad: View {
 
 /// A slider with buttons for very small steps.
 private struct FineSlider: View {
+    @AppStorage(PixelStep.key) private var pixelStep = PixelStep.first
     let title: LocalizedStringKey
     @Binding var value: Float
     var range = ChannelCorrection.sideRange
-    var step: Float = 0.05
+    /// Nothing for pixels, which have the step chosen on the page.
+    var step: Float?
     let tint: Color
     let text: (Float) -> String
 
+    private var size: Float { step ?? Float(pixelStep) }
+
     private func move(_ way: Float) {
-        let next = ((value / step).rounded() + way) * step
-        value = min(max(next, range.lowerBound), range.upperBound)
+        value = PixelStep.moved(value, by: way * size, in: range)
     }
 
     private func key(_ symbol: String, _ way: Float) -> some View {
@@ -603,7 +630,7 @@ private struct FineSlider: View {
             }
             HStack(spacing: 10) {
                 key("minus", -1)
-                Slider(value: $value, in: range, step: step).tint(tint)
+                Slider(value: $value, in: range, step: size).tint(tint)
                 key("plus", 1)
             }
             .environment(\.layoutDirection, .leftToRight)
