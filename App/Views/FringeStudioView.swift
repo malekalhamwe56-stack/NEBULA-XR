@@ -3,13 +3,17 @@ import SwiftUI
 
 /// Colour fringes, set apart for the 20 squares of the glasses.
 struct FringeStudioView: View {
+    /// What is being set: a move of the whole square, radial around its own middle, or radial around the lens.
+    enum Shape { case square, own, lens }
+
     @ObservedObject private var model = AppModel.shared
     @ObservedObject private var display = DisplayCoordinator.shared
     @ObservedObject private var lens = LensCentre.shared
     @State private var cell = 9
     @State private var edgeMissed = false
     @State private var measuring = false
-    @State private var radial = false
+    @State private var shape = Shape.own
+    private var values: WritableKeyPath<ChannelCorrection, [ChannelCorrection.Round]> { shape == .own ? \.own : \.rounds }
     @State private var pasted: Bool?
     @State private var asking = false
     @State private var hasCopy = AppModel.shared.hasCorrectionCopy
@@ -41,7 +45,7 @@ struct FringeStudioView: View {
                 Text("The writing fills all 20 squares with the same sizes, from large to tiny. The first line starts with the number of the square, the others with their size.")
             }
             coloursSection
-            if radial { radialSections } else { squareSections }
+            if shape == .square { squareSections } else { radialSections }
             reportSection
             lensSection
             Section {
@@ -69,13 +73,14 @@ struct FringeStudioView: View {
         .nebulaList()
         .safeAreaInset(edge: .top, spacing: 0) {
             VStack(spacing: 8) {
-                Picker("Shape", selection: $radial) {
-                    Text("20 squares").tag(false)
-                    Text("Radial, 20 squares").tag(true)
+                Picker("Shape", selection: $shape) {
+                    Text("Move").tag(Shape.square)
+                    Text("Radial, square").tag(Shape.own)
+                    Text("Radial, lens").tag(Shape.lens)
                 }
                 .pickerStyle(.segmented)
                 .padding(.horizontal)
-                SquarePicker(cell: $cell, radial: radial).frame(maxHeight: 150)
+                SquarePicker(cell: $cell, shape: shape).frame(maxHeight: 150)
                 HStack(spacing: 10) {
                     squareTitle(cell).font(.headline).foregroundStyle(Theme.accent)
                     switch model.hiddenColour {
@@ -106,7 +111,7 @@ struct FringeStudioView: View {
             showGuide()
         }
         .onChange(of: cell) { showGuide() }
-        .onChange(of: radial) { showGuide() }
+        .onChange(of: shape) { showGuide() }
         .onChange(of: guide) { showGuide() }
         .onChange(of: model.trialOn) { showGuide() }
         .onDisappear {
@@ -119,8 +124,8 @@ struct FringeStudioView: View {
     }
 
     private func showGuide() {
-        model.guideCell = guide && !radial ? cell : nil
-        model.guideRadial = guide && radial ? cell : nil
+        model.guideCell = guide && shape != .lens ? cell : nil
+        model.guideRadial = guide && shape == .lens ? cell : nil
     }
 
     /// Tells the glasses which colour is being moved, so that the other one can go away meanwhile.
@@ -132,7 +137,7 @@ struct FringeStudioView: View {
     }
 
     private var round: Binding<ChannelCorrection.Round> {
-        Binding(get: { model.correction.rounds[cell] }, set: { model.correction.rounds[cell] = $0 })
+        Binding(get: { model.correction[keyPath: values][cell] }, set: { model.correction[keyPath: values][cell] = $0 })
     }
 
     private var coloursSection: some View {
@@ -261,7 +266,11 @@ struct FringeStudioView: View {
         } header: {
             squareTitle(cell)
         } footer: {
-            Text("The circles below set how much of this counts where. Plus moves the colour outwards and minus inwards. This is added to the squares.")
+            if shape == .own {
+                Text("Plus moves the colour to the left and to the right by the same amount, away from the middle of this square. Minus brings it in from both sides.")
+            } else {
+                Text("The circles below set how much of this counts where. Plus moves the colour outwards and minus inwards. This is added to the squares.")
+            }
         }
         Section {
             Label("Up and down", systemImage: "arrow.up.and.down").font(.headline)
@@ -269,25 +278,42 @@ struct FringeStudioView: View {
             FineSlider(title: "Radial red", value: watched(round.redTall, .red), tint: .red, text: pixels)
             FineSlider(title: "Radial green", value: watched(round.greenTall, .green), tint: .green, text: pixels)
             Button("Same as left and right") {
-                let one = model.correction.rounds[cell]
-                model.correction.rounds[cell] = .init(blue: one.blue, red: one.red, green: one.green)
+                let one = model.correction[keyPath: values][cell]
+                model.correction[keyPath: values][cell] = .init(blue: one.blue, red: one.red, green: one.green)
             }
         } header: {
             squareTitle(cell)
+        } footer: {
+            if shape == .own {
+                Text("Plus moves the colour up and down by the same amount, away from the middle of this square. Minus brings it in from both sides.")
+            }
+        }
+        if shape == .own, model.correction.hasRounds {
+            Section {
+                Button("Set the radial values around the lens to zero", role: .destructive) {
+                    model.correction.rounds = model.correction.rounds.map { _ in ChannelCorrection.Round() }
+                }
+            } footer: {
+                Text("Your earlier radial values around the lens still count and are added to these. Set them to zero to start afresh.")
+            }
         }
         Section {
             // Outwards is outwards on both halves, so the values stay as they are.
-            Button("Copy to the opposite side") { model.correction.rounds[opposite] = model.correction.rounds[cell] }
+            Button("Copy to the opposite side") { model.correction[keyPath: values][opposite] = model.correction[keyPath: values][cell] }
                 .disabled(opposite == cell)
             Button("Copy to all squares") {
-                let one = model.correction.rounds[cell]
-                model.correction.rounds = model.correction.rounds.map { _ in one }
+                let one = model.correction[keyPath: values][cell]
+                model.correction[keyPath: values] = model.correction[keyPath: values].map { _ in one }
             }
-            Button("Set this square to zero", role: .destructive) { model.correction.rounds[cell] = ChannelCorrection.Round() }
+            Button("Set this square to zero", role: .destructive) { model.correction[keyPath: values][cell] = ChannelCorrection.Round() }
             Button("Set all squares to zero", role: .destructive) {
-                model.correction.rounds = model.correction.rounds.map { _ in ChannelCorrection.Round() }
+                model.correction[keyPath: values] = model.correction[keyPath: values].map { _ in ChannelCorrection.Round() }
             }
         }
+        if shape == .lens { circleSections }
+    }
+
+    @ViewBuilder private var circleSections: some View {
         Section {
             FineSlider(title: "Circle 1, in the middle", value: $model.correction.rings[0], range: 0...1,
                        step: 0.01, tint: Theme.accent, text: percent)
@@ -420,8 +446,16 @@ private func squareTitle(_ index: Int) -> Text {
 private struct SquarePicker: View {
     @ObservedObject private var model = AppModel.shared
     @Binding var cell: Int
-    /// Shows the circles, and which squares have radial values.
-    let radial: Bool
+    /// Decides which squares have a dot, and shows the circles for the lens.
+    let shape: FringeStudioView.Shape
+
+    private func isSet(_ index: Int) -> Bool {
+        switch shape {
+        case .square: !model.correction.cells[index].isOff
+        case .own: model.correction.own[index] != ChannelCorrection.Round()
+        case .lens: model.correction.rounds[index] != ChannelCorrection.Round()
+        }
+    }
 
     private var circles: some View {
         GeometryReader { space in
@@ -455,7 +489,7 @@ private struct SquarePicker: View {
                 }
             }
         }
-        .overlay { if radial { circles } }
+        .overlay { if shape == .lens { circles } }
         .aspectRatio(1.6, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .environment(\.layoutDirection, .leftToRight)
@@ -469,7 +503,7 @@ private struct SquarePicker: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(lit ? Theme.accent : Theme.raised)
             .overlay(alignment: .topTrailing) {
-                if radial ? model.correction.rounds[index] != ChannelCorrection.Round() : !model.correction.cells[index].isOff {
+                if isSet(index) {
                     Circle().fill(lit ? Color.black : Theme.accent).frame(width: 6, height: 6).padding(5)
                 }
             }

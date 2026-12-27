@@ -96,6 +96,9 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
     public var rounds = [Round](repeating: Round(), count: columns * rows)
     /// How softly a square's radial values go over into the ones beside it. 0 keeps each to itself.
     public var roundBlend: Float = 0
+    /// Radial values of a square around its own middle: both sides, and top and bottom, move by the same amount.
+    /// Neither the lens nor the circles have a say in them. They come on top of the ones above.
+    public var own = [Round](repeating: Round(), count: columns * rows)
     /// How much of the radial values counts in each circle, from the innermost to all that lies outside.
     public var rings: [Float] = [0, 0.3, 0.5, 1]
     /// Where the three circles end, in half screen widths from the middle.
@@ -223,6 +226,33 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
         return (first, t * t * (3 - 2 * t))
     }
 
+    /// The square a place lies in and how far it is moved away from the square's middle, -1...1: nothing in the middle,
+    /// all of it near the border. At the border itself it goes back to nothing, so that two squares never tear the
+    /// picture between them; at the edge of the screen it stays. Same formula as nx_wave in ColorMath.h.
+    private func wave(_ place: Float, _ count: Int) -> (square: Int, share: Float) {
+        let square = min(max(Int(place.rounded(.down)), 0), count - 1)
+        let from = min(max((place - Float(square)) * 2 - 1, -1), 1), away = abs(from)
+        let rise = min(away / 0.85, 1)
+        let edge = from < 0 ? square == 0 : square == count - 1
+        let t = min(max((1 - away) / 0.15, 0), 1)
+        return (square, (from < 0 ? -1 : 1) * rise * (edge ? 1 : t * t * (3 - 2 * t)))
+    }
+
+    /// How many pixels the squares' own radial values move the colours to the right and down.
+    public func around(x: Float, y: Float) -> (red: SIMD2<Float>, green: SIMD2<Float>, blue: SIMD2<Float>) {
+        guard hasOwn else { return (.zero, .zero, .zero) }
+        let left = (x + 1) / 2, top = (y / tall + 1) / 2
+        let column = wave(left * Float(Self.columns), Self.columns), row = wave(top * Float(Self.rows), Self.rows)
+        let across = part(left, Self.columns, 0.1), down = part(top, Self.rows, 0.1)
+        func moved(_ side: KeyPath<Round, Float>, _ upright: KeyPath<Round, Float>) -> SIMD2<Float> {
+            let first = down.first * Self.columns + column.square, second = row.square * Self.columns + across.first
+            let sideways = own[first][keyPath: side] * (1 - down.share) + own[first + Self.columns][keyPath: side] * down.share
+            let vertical = own[second][keyPath: upright] * (1 - across.share) + own[second + 1][keyPath: upright] * across.share
+            return SIMD2(sideways * column.share, vertical * row.share)
+        }
+        return (moved(\.red, \.redTall), moved(\.green, \.greenTall), moved(\.blue, \.blueTall))
+    }
+
     /// How many pixels the radial values move the colours outwards at a place: sideways by the x and up or down by the y
     /// of each. Same formula as nx_radial in ColorMath.h and radial in page.js.
     public func radial(x: Float, y: Float) -> (red: SIMD2<Float>, green: SIMD2<Float>, blue: SIMD2<Float>) {
@@ -270,9 +300,12 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
         value.ringBorders = zip(ringBorders, [0.2, 0.42, 0.69] as [Float]).map { fine($0, $1) }
         value.ringSoftness = fine(ringSoftness, 0.6)
         value.tall = Self.height
-        value.rounds = rounds.map { Round(blue: fine($0.blue), red: fine($0.red), green: fine($0.green),
-                                                          blueTall: fine($0.blueTall), redTall: fine($0.redTall),
-                                                          greenTall: fine($0.greenTall)) }
+        func whole(_ all: [Round]) -> [Round] {
+            all.map { Round(blue: fine($0.blue), red: fine($0.red), green: fine($0.green), blueTall: fine($0.blueTall),
+                            redTall: fine($0.redTall), greenTall: fine($0.greenTall)) }
+        }
+        value.rounds = whole(rounds)
+        value.own = whole(own)
         value.cells = cells.map {
             FringeCell(blueX: fine($0.blueX), blueY: fine($0.blueY), redX: fine($0.redX), redY: fine($0.redY))
         }
@@ -328,7 +361,7 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
         set { sides[side.rawValue] = newValue }
     }
 
-    private enum CodingKeys: String, CodingKey { case redX, redY, blueX, blueY, sides, blend, centreX, centreY, even, atEdge, atMiddle, onDark, brightFrom, cells, cellBlend, quiet, rounds, roundBlend = "quarterBlend", rings, ringBorders, ringSoftness }
+    private enum CodingKeys: String, CodingKey { case redX, redY, blueX, blueY, sides, blend, centreX, centreY, even, atEdge, atMiddle, onDark, brightFrom, cells, cellBlend, quiet, rounds, own, roundBlend = "quarterBlend", rings, ringBorders, ringSoftness }
     private enum OldKeys: String, CodingKey { case redRadial, blueRadial, redInner, blueInner, top, quarters }
 
     public init(from decoder: Decoder) throws {
@@ -354,6 +387,7 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
         if let three = try saved.decodeIfPresent([Float].self, forKey: .ringBorders), three.count == 3 { ringBorders = three }
         ringSoftness = try saved.decodeIfPresent(Float.self, forKey: .ringSoftness) ?? 0.6
         roundBlend = try saved.decodeIfPresent(Float.self, forKey: .roundBlend) ?? 0
+        if let all = try saved.decodeIfPresent([Round].self, forKey: .own), all.count == own.count { own = all }
         let kept = try saved.decodeIfPresent([Round].self, forKey: .rounds)
         let quarters = try decoder.container(keyedBy: OldKeys.self).decodeIfPresent([Round].self, forKey: .quarters)
         if let kept, kept.count == rounds.count {
@@ -394,19 +428,23 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
     /// Everything the shaders need besides the squares: the softness of the radial values, the share on dark colours,
     /// the brightness that counts as bright, the middle of the lens, the softness, quiet part and use of the squares,
     /// the height of the picture, the circles (three borders, four shares and the step between them), and the use of
-    /// the radial values: 1 for red and blue, 2 with green.
+    /// the radial values, around the lens and around each square: 1 for red and blue, 2 with green.
     public var numbers: [Float] {
-        let radial: Float = rounds.contains { $0.green != 0 || $0.greenTall != 0 } ? 2 : hasRounds ? 1 : 0
+        func use(_ all: [Round]) -> Float {
+            all.contains { $0.green != 0 || $0.greenTall != 0 } ? 2 : all.contains { $0 != Round() } ? 1 : 0
+        }
         return [roundBlend, onDark, max(brightFrom, 0.05), offsetX, offsetY, cellBlend, max(quiet, 0.001), hasCells ? 1 : 0, tall]
-            + circles.borders + rings + [circles.step, radial]
+            + circles.borders + rings + [circles.step, use(rounds), use(own)]
     }
-    public static let numberCount = 18
+    public static let numberCount = 19
 
     public var hasRounds: Bool { !rounds.allSatisfy { $0 == Round() } }
+    public var hasOwn: Bool { !own.allSatisfy { $0 == Round() } }
     public var hasCells: Bool { !cells.allSatisfy(\.isOff) }
-    /// Four numbers for each square: blue right and down, red right and down. Then eight for each one's radial values.
-    public var cellNumbers: [Float] { cells.flatMap(\.numbers) + rounds.flatMap(\.numbers) }
-    public static let cellNumberCount = columns * rows * 12
+    /// Four numbers for each square: blue right and down, red right and down. Then eight for each one's radial values
+    /// around the lens, and eight for those around its own middle.
+    public var cellNumbers: [Float] { cells.flatMap(\.numbers) + rounds.flatMap(\.numbers) + own.flatMap(\.numbers) }
+    public static let cellNumberCount = columns * rows * 20
 
     /// What the squares add at a place seen from the middle of the lens.
     /// Same formula as nx_cells in ColorMath.h and squares in page.js.
@@ -450,23 +488,27 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
         let way = spread(x: x, y: y)
         let more = squares(x: x - offsetX, y: y - offsetY)
         let round = outwards(radial(x: x - offsetX, y: y - offsetY).red, x: x - offsetX, y: y - offsetY)
-        return (redX + way.x * way.red + round.x + more.redX, redY + way.y * way.red + round.y + more.redY)
+        let own = around(x: x - offsetX, y: y - offsetY).red
+        return (redX + way.x * way.red + round.x + more.redX + own.x, redY + way.y * way.red + round.y + more.redY + own.y)
     }
 
     public func blue(x: Float, y: Float) -> (x: Float, y: Float) {
         let way = spread(x: x, y: y)
         let more = squares(x: x - offsetX, y: y - offsetY)
         let round = outwards(radial(x: x - offsetX, y: y - offsetY).blue, x: x - offsetX, y: y - offsetY)
-        return (blueX + way.x * way.blue + round.x + more.blueX, blueY + way.y * way.blue + round.y + more.blueY)
+        let own = around(x: x - offsetX, y: y - offsetY).blue
+        return (blueX + way.x * way.blue + round.x + more.blueX + own.x, blueY + way.y * way.blue + round.y + more.blueY + own.y)
     }
 
     /// Green only moves with the radial values.
     public func green(x: Float, y: Float) -> (x: Float, y: Float) {
-        outwards(radial(x: x - offsetX, y: y - offsetY).green, x: x - offsetX, y: y - offsetY)
+        let round = outwards(radial(x: x - offsetX, y: y - offsetY).green, x: x - offsetX, y: y - offsetY)
+        let own = around(x: x - offsetX, y: y - offsetY).green
+        return (round.x + own.x, round.y + own.y)
     }
 
     public var isOff: Bool {
         redX == 0 && redY == 0 && blueX == 0 && blueY == 0 && drawn.allSatisfy(\.isOff) && !hasCells
-            && !hasRounds
+            && !hasRounds && !hasOwn
     }
 }

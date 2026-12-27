@@ -38,6 +38,7 @@ typedef struct NXParams {
     float lensEdge, lensStart;   // rim correction; lensEdge 0 is off
     float roundBlend;      // softness between the radial values of the squares, 0: each keeps to itself
     float hasRounds;       // 1: red and blue have radial values, 2: green as well, see nx_radial
+    float hasOwn;          // the same for the radial values around the middle of each square, see nx_around
     float hideColour;      // 1: no red, 2: no blue, while the other one is being set
     float lensTall;        // half the height of the picture in half screen widths
     float ringEnd1, ringEnd2, ringEnd3;   // where the circles end, in half screen widths from the middle

@@ -48,7 +48,7 @@ struct Image {
 };
 
 static texture3d<float> currentTable = {0, nullptr};
-static float4 currentCells[60] = {};
+static float4 currentCells[100] = {};
 
 // The same radial blue, red and green in every square, or only in those of one side: -1 left, 1 right.
 static void radialValues(NXParams &p, float blue, float red, float green, int side = 0) {
@@ -534,6 +534,34 @@ int main() {
             float4 noBlue = render(white, h, 128, 72).at(64, 36);
             expect(noRed.r == 0 && noRed.g > 0.9f && noRed.b > 0.9f && noBlue.b == 0 && noBlue.g > 0.9f && noBlue.r > 0.9f,
                    "one colour can be left out while the other is set");
+        }
+        {
+            NXParams o = k;
+            o.lensTall = 0.625f; o.lensAtX = 0; o.lensAtY = 0; o.hasOwn = 2;
+            for (int i = 0; i < 20; ++i) {
+                auto v = [&](int n) { return ((i * 5 + n * 3) % 9 - 4) * 0.25f; };
+                currentCells[60 + i * 2] = (float4){v(1), v(2), v(0), 0};
+                currentCells[61 + i * 2] = (float4){v(4), v(5), v(3), 0};
+            }
+            const float around[][8] = {
+                {0.9500f, 0.1000f, -0.6618f, 0.0000f, 0.6618f, 0.3176f, -0.0000f, -0.3176f},
+                {-0.8000f, -0.5000f, 0.0000f, -0.0000f, 0.0000f, 0.0588f, -0.1176f, 0.2353f},
+                {0.1000f, 0.5000f, 0.4412f, -0.4412f, 0.0000f, 0.1765f, -0.1765f, 0.0000f},
+                {0.2500f, -0.3600f, 0.8824f, 0.2206f, -0.4412f, -0.8188f, -0.2047f, 0.4094f},
+                {0.6200f, 0.0500f, 0.5556f, -0.0000f, -0.5556f, 0.6000f, -0.0000f, -0.6000f},
+                {0.0500f, 0.0200f, -0.2941f, -0.0735f, 0.1471f, 0.9418f, 0.2354f, -0.4709f},
+                {-1.0000f, 0.6250f, -0.5000f, 1.0000f, 0.2500f, 0.5000f, -1.0000f, -0.2500f},
+                {1.4000f, -0.9000f, 0.2500f, 1.0000f, -0.5000f, -0.2500f, -1.0000f, 0.5000f},
+                {0.1700f, 0.3100f, -0.3332f, -0.4405f, 0.3095f, -0.0317f, -0.0079f, 0.0159f},
+                {-0.4500f, 0.0030f, -0.0526f, -0.0364f, 0.1680f, -0.0000f, -0.0337f, 0.0337f},
+            };
+            bool all = true;
+            for (auto &row : around) {
+                float3 side = nx_around((float2){row[0], row[1]}, currentCells, o, 0), up = nx_around((float2){row[0], row[1]}, currentCells, o, 1);
+                const float got[] = {side.x, side.y, side.z, up.x, up.y, up.z};
+                for (int i = 0; i < 6; ++i) { all = all && fabsf(got[i] - row[i + 2]) < 0.003f; }
+            }
+            expect(all, "each square moves its colours around its own middle");
         }
         expect(same, "radial values of the squares give the known amounts");
         expect(bent.at(127, 0).r == 0, "corners outside the picture are black");

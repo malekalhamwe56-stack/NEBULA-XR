@@ -122,6 +122,7 @@ struct LensFitView: View {
                 model.lens = LensFit()
                 model.removeBlueEdge(0)
                 model.correction.rounds = model.correction.rounds.map { _ in ChannelCorrection.Round() }
+                model.correction.own = model.correction.rounds
             }
             Button("Use the values measured on The Beast") { model.correction = .beast }
         }

@@ -209,7 +209,35 @@ static inline float nx_bright(float brightness, NXParams p) {
     return p.fringeDark + (1.0f - p.fringeDark) * t * t * (3.0f - 2.0f * t);
 }
 
-static inline bool nx_has_green(NXParams p) { return p.hasRounds > 1.5f; }
+// How far a place is moved away from the middle of its square, -1...1. Nothing in the middle, all of it near the
+// border, and nothing again right on it, so that two squares do not tear the picture. At the screen's edge it stays.
+static inline float nx_wave(float place, float square, float count) {
+    float from = clamp((place - square) * 2.0f - 1.0f, -1.0f, 1.0f);
+    float away = abs(from), t = clamp((1.0f - away) / 0.15f, 0.0f, 1.0f);
+    bool edge = from < 0.0f ? square < 0.5f : square > count - 1.5f;
+    return (from < 0.0f ? -1.0f : 1.0f) * min(away / 0.85f, 1.0f) * (edge ? 1.0f : t * t * (3.0f - 2.0f * t));
+}
+
+// How many pixels red, green and blue move to the right (0) or down (1) around the middle of each square.
+// These values come last in the list.
+static inline float3 nx_around(float2 q, constant float4 *cells, NXParams p, int tall) {
+    float u = (q.x - p.lensAtX + 1.0f) * 2.5f, v = ((q.y - p.lensAtY) / p.lensTall + 1.0f) * 2.0f;
+    float4 all;
+    if (tall == 0) {
+        float column = clamp(floor(u), 0.0f, 4.0f), down = clamp(v - 0.5f, 0.0f, 3.0f), row = min(floor(down), 2.0f);
+        float share = nx_step_between(down, row, 0.1f);
+        int at = 60 + (int(row) * 5 + int(column)) * 2;
+        all = (cells[at] * (1.0f - share) + cells[at + 10] * share) * nx_wave(u, column, 5.0f);
+    } else {
+        float row = clamp(floor(v), 0.0f, 3.0f), across = clamp(u - 0.5f, 0.0f, 4.0f), column = min(floor(across), 3.0f);
+        float share = nx_step_between(across, column, 0.1f);
+        int at = 61 + (int(row) * 5 + int(column)) * 2;
+        all = (cells[at] * (1.0f - share) + cells[at + 2] * share) * nx_wave(v, row, 4.0f);
+    }
+    return NX_F3(all.x, all.y, all.z);
+}
+
+static inline bool nx_has_green(NXParams p) { return p.hasRounds > 1.5f || p.hasOwn > 1.5f; }
 
 // Leaves out red or blue, so that only the colour being set is seen beside green.
 static inline float3 nx_shown(float3 c, NXParams p) {

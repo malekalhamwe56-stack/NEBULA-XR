@@ -128,6 +128,7 @@ struct LensMeterView: View {
         let now = meter.checking ? value.cells : [FringeCell](repeating: FringeCell(), count: spread.count)
         value.cells = FringeMeter.correction(for: spread, on: now)
         value.rounds = value.rounds.map { _ in ChannelCorrection.Round() }
+        value.own = value.rounds
         value.redX = 0
         value.redY = 0
         value.blueX = 0

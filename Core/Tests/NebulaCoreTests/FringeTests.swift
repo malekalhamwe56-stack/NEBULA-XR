@@ -173,7 +173,48 @@ final class FringeTests: XCTestCase {
             }
         }
         XCTAssertEqual(fringe.numbers.count, ChannelCorrection.numberCount)
-        XCTAssertEqual(fringe.numbers.last, 2)
+        XCTAssertEqual(fringe.numbers[17], 2)
+        XCTAssertEqual(fringe.numbers[18], 0)
+    }
+
+    func testRadialValuesAroundEachSquare() throws {
+        var fringe = ChannelCorrection()
+        fringe.own = (0..<20).map { i in
+            let v = (0..<6).map { k in Float((i * 5 + k * 3) % 9 - 4) * 0.25 }
+            return .init(blue: v[0], red: v[1], green: v[2], blueTall: v[3], redTall: v[4], greenTall: v[5])
+        }
+        let known: [[Float]] = [
+            [0.95, 0.1, -0.6618, 0.0000, 0.6618, 0.3176, -0.0000, -0.3176],
+            [-0.8, -0.5, 0.0000, -0.0000, 0.0000, 0.0588, -0.1176, 0.2353],
+            [0.1, 0.5, 0.4412, -0.4412, 0.0000, 0.1765, -0.1765, 0.0000],
+            [0.25, -0.36, 0.8824, 0.2206, -0.4412, -0.8188, -0.2047, 0.4094],
+            [0.62, 0.05, 0.5556, -0.0000, -0.5556, 0.6000, -0.0000, -0.6000],
+            [0.05, 0.02, -0.2941, -0.0735, 0.1471, 0.9418, 0.2354, -0.4709],
+            [-1, 0.625, -0.5000, 1.0000, 0.2500, 0.5000, -1.0000, -0.2500],
+            [1.4, -0.9, 0.2500, 1.0000, -0.5000, -0.2500, -1.0000, 0.5000],
+            [0.17, 0.31, -0.3332, -0.4405, 0.3095, -0.0317, -0.0079, 0.0159],
+            [-0.45, 0.003, -0.0526, -0.0364, 0.1680, -0.0000, -0.0337, 0.0337],
+        ]
+        for k in known {
+            let got = fringe.around(x: k[0], y: k[1])
+            for (value, want) in zip([got.red.x, got.green.x, got.blue.x, got.red.y, got.green.y, got.blue.y], k[2...]) {
+                XCTAssertEqual(value, want, accuracy: 0.003)
+            }
+        }
+        XCTAssertEqual(try JSONDecoder().decode(ChannelCorrection.self, from: JSONEncoder().encode(fringe)), fringe)
+
+        // Both sides of square 8 by the same amount, away from its middle; nothing in the squares beside it.
+        var one = ChannelCorrection()
+        one.own[7] = .init(blue: 2, red: 0, blueTall: 1)
+        XCTAssertFalse(one.isOff)
+        XCTAssertEqual(one.numbers[18], 1)
+        XCTAssertEqual(one.blue(x: 0.17, y: -0.15625).x, 2, accuracy: 0.001)
+        XCTAssertEqual(one.blue(x: -0.17, y: -0.15625).x, -2, accuracy: 0.001)
+        XCTAssertEqual(one.blue(x: 0, y: -0.15625 + 0.1328).y, 1, accuracy: 0.001)
+        XCTAssertEqual(one.blue(x: 0, y: -0.15625 - 0.1328).y, -1, accuracy: 0.001)
+        XCTAssertEqual(one.blue(x: 0, y: -0.15625).x, 0, accuracy: 0.001)
+        XCTAssertEqual(one.blue(x: 0.3, y: -0.15625).x, 0)
+        XCTAssertEqual(one.blue(x: 0, y: 0.15).y, 0)
     }
 
     /// Four quarters were saved before; every square keeps what its place had.

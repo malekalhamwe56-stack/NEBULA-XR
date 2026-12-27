@@ -654,6 +654,7 @@ final class AppModel: ObservableObject {
         p.ring4 = n[15]
         p.ringStep = n[16]
         p.hasRounds = n[17]
+        p.hasOwn = n[18]
         p.hideColour = Float(hiddenColour.rawValue)
         if holdingOriginal {
             p.compareMode = 3

@@ -82,22 +82,6 @@
         }
       }
     },
-    "20 squares": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "20 مربعًا"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "20 squares"
-          }
-        }
-      }
-    },
     "20 squares, each with its own blue and red. Put the pointer on a square and move the colours until they come together.": {
       "localizations": {
         "ar": {
@@ -4450,6 +4434,22 @@
         }
       }
     },
+    "Move": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحريك المربع"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move"
+          }
+        }
+      }
+    },
     "Move the pointer here": {
       "localizations": {
         "ar": {
@@ -5506,6 +5506,38 @@
         }
       }
     },
+    "Plus moves the colour to the left and to the right by the same amount, away from the middle of this square. Minus brings it in from both sides.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الزائد بيحرّك اللون يمين ويسار بنفس المقدار، من نص هالمربع لبرّا. الناقص بيرجّعه لجوّا من الجهتين."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus moves the colour to the left and to the right by the same amount, away from the middle of this square. Minus brings it in from both sides."
+          }
+        }
+      }
+    },
+    "Plus moves the colour up and down by the same amount, away from the middle of this square. Minus brings it in from both sides.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الزائد بيحرّك اللون لفوق ولتحت بنفس المقدار، من نص هالمربع لبرّا. الناقص بيرجّعه لجوّا من الجهتين."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus moves the colour up and down by the same amount, away from the middle of this square. Minus brings it in from both sides."
+          }
+        }
+      }
+    },
     "Pointer": {
       "localizations": {
         "ar": {
@@ -5874,18 +5906,34 @@
         }
       }
     },
-    "Radial, 20 squares": {
+    "Radial, lens": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "شعاعي، 20 مربع"
+            "value": "شعاعي العدسة"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Radial, 20 squares"
+            "value": "Radial, lens"
+          }
+        }
+      }
+    },
+    "Radial, square": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شعاعي المربع"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radial, square"
           }
         }
       }
@@ -6750,6 +6798,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Set all squares to zero"
+          }
+        }
+      }
+    },
+    "Set the radial values around the lens to zero": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صفّر الشعاعي حوالين العدسة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set the radial values around the lens to zero"
           }
         }
       }
@@ -9486,6 +9550,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your IPTV subscription"
+          }
+        }
+      }
+    },
+    "Your earlier radial values around the lens still count and are added to these. Set them to zero to start afresh.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قيمك الشعاعية القديمة حوالين العدسة لسا شغّالة وبتنجمع مع هدول. صفّريها إذا بدك تبلشي من جديد."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your earlier radial values around the lens still count and are added to these. Set them to zero to start afresh."
           }
         }
       }
