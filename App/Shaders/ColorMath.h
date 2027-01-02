@@ -237,6 +237,17 @@ static inline float3 nx_around(float2 q, constant float4 *cells, NXParams p, int
     return NX_F3(all.x, all.y, all.z);
 }
 
+// The sliders for the whole glasses, as in BeastPlay: blue right and down, red right and down. One move for everything,
+// one for each side (top, right, bottom, left) that grows from nothing in the middle, and one outwards.
+// These values come last in the list.
+static inline float4 nx_sliders(float2 q, constant float4 *cells, NXParams p) {
+    float x = q.x - p.lensAtX, y = q.y - p.lensAtY, down = y / p.lensTall;
+    float4 sum = cells[100] + cells[101] * max(-down, 0.0f) + cells[102] * max(x, 0.0f)
+        + cells[103] * max(down, 0.0f) + cells[104] * max(-x, 0.0f);
+    float blue = cells[105].x, red = cells[105].y;
+    return sum + NX_F4(x * blue, y * blue, x * red, y * red);
+}
+
 static inline bool nx_has_green(NXParams p) { return p.hasRounds > 1.5f || p.hasOwn > 1.5f; }
 
 // Leaves out red or blue, so that only the colour being set is seen beside green.
@@ -268,6 +279,13 @@ static inline float3 nx_pattern(float2 pixel, NXParams p) {
         float radius = row > 0.5f ? 0.021f : column < 0.5f ? 0.036f : column > 3.5f ? 0.028f : 0.021f;
         float cover = clamp((radius - sqrt(dx * dx + dy * dy)) * p.lensHalfWidth + 0.5f, 0.0f, 1.0f);
         return NX_F3(cover, cover, cover);
+    }
+    if (p.pattern == 7.0f) {
+        // The thin lines of BeastPlay: 2 pixels wide, every 120 pixels. They split into colours easily.
+        float x = pixel.x - floor(p.lensCenterX) - 1.0f, y = pixel.y - floor(p.lensCenterY) - 1.0f;
+        float fromLine = min(abs(x - 120.0f * floor(x / 120.0f + 0.5f)), abs(y - 120.0f * floor(y / 120.0f + 0.5f)));
+        float line = clamp(1.5f - fromLine, 0.0f, 1.0f);
+        return NX_F3(line, line, line);
     }
     // Lines with soft borders, so that a move of a part of a pixel shows.
     float dx = abs(pixel.x - floor(p.lensCenterX) - 0.5f);

@@ -60,8 +60,8 @@ static float2 nx_lens_move(float2 pixel, NXParams p) {
 struct NXMoves { float2 red; float2 green; float2 blue; };
 
 static bool nx_moves(float2 pixel, NXParams p, constant float4 *cells, thread NXMoves &to) {
-    bool round = p.hasRounds > 0.5f, squares = p.hasCells > 0.5f, own = p.hasOwn > 0.5f;
-    if (!round && !squares && !own && p.redX == 0.0f && p.redY == 0.0f && p.blueX == 0.0f && p.blueY == 0.0f) { return false; }
+    bool round = p.hasRounds > 0.5f, squares = p.hasCells > 0.5f, own = p.hasOwn > 0.5f, sliders = p.hasSliders > 0.5f;
+    if (!round && !squares && !own && !sliders && p.redX == 0.0f && p.redY == 0.0f && p.blueX == 0.0f && p.blueY == 0.0f) { return false; }
     float2 fromCentre = NX_F2((pixel.x - p.lensCenterX) / p.lensHalfWidth, (pixel.y - p.lensCenterY) / p.lensHalfWidth);
     float x = fromCentre.x - p.lensAtX, y = fromCentre.y - p.lensAtY;
     float away = max(sqrt(x * x + y * y), 0.0001f);
@@ -77,6 +77,11 @@ static bool nx_moves(float2 pixel, NXParams p, constant float4 *cells, thread NX
         to.red += NX_F2(side.x, up.x);
         to.green += NX_F2(side.y, up.y);
         to.blue += NX_F2(side.z, up.z);
+    }
+    if (sliders) {
+        float4 whole = nx_sliders(fromCentre, cells, p);
+        to.red += NX_F2(whole.z, whole.w);
+        to.blue += NX_F2(whole.x, whole.y);
     }
     return true;
 }

@@ -150,6 +150,7 @@ final class AppModel: ObservableObject {
         value.tall = DisplayCoordinator.shared.tall
         // Only the squares that the shader names; the saved values stay as they are.
         if trialOn { value = FringePoints.put(trialPoints, into: value) }
+        value = value.inUse
         value.offsetX = LensCentre.shared.offset.x
         value.offsetY = LensCentre.shared.offset.y
         return value
@@ -547,7 +548,8 @@ final class AppModel: ObservableObject {
     /// pictures. Drawing blue a little further in brings it back, and a thin fade hides what is left.
     /// The ready-made strength in use, or nil when the sides were set by hand.
     var blueLevel: Float? {
-        EdgeLevel.blue.map(\.value).first { level in
+        guard !correction.slidersOn else { return nil }
+        return EdgeLevel.blue.map(\.value).first { level in
             zip(correction.cells, ChannelCorrection.beast.cells).allSatisfy { mine, beast in
                 level == 0 ? mine.isOff : mine == beast.scaled(level / -2)
             }
@@ -556,6 +558,7 @@ final class AppModel: ObservableObject {
 
     func removeBlueEdge(_ level: Float) {
         correction.cells = ChannelCorrection.beast.cells.map { $0.scaled(level / -2) }
+        correction.slidersOn = false   // the squares count only without the sliders
         if level != 0, lens.fade == 0 { lens.fade = 0.012 }
     }
 
@@ -655,6 +658,7 @@ final class AppModel: ObservableObject {
         p.ringStep = n[16]
         p.hasRounds = n[17]
         p.hasOwn = n[18]
+        p.hasSliders = n[19]
         p.hideColour = Float(hiddenColour.rawValue)
         if holdingOriginal {
             p.compareMode = 3

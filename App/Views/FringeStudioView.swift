@@ -26,6 +26,12 @@ struct FringeStudioView: View {
 
     var body: some View {
         List {
+            if model.correction.slidersOn {
+                Section {
+                    Label("The sliders from BeastPlay are on, so the squares do nothing now.", systemImage: "pause.circle")
+                    Button("Use the squares again") { model.correction.slidersOn = false }
+                }
+            }
             Section {
                 Button { measuring = true } label: { Label("Measure with the camera", systemImage: "camera.viewfinder") }
                     .disabled(display.info == nil)

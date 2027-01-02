@@ -135,6 +135,7 @@ struct LensMeterView: View {
         value.blueY = 0
         value.cellBlend = 1   // the values belong to the middle of each square and change evenly between them
         value.quiet = 0
+        value.slidersOn = false   // the squares count only without the sliders
         model.correction = value
         start(checking: true)   // the same picture again, now corrected, shows what is left
     }

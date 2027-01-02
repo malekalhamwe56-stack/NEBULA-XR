@@ -118,11 +118,29 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
     /// Around the middle of the lens the squares fade out over this distance, in half screen widths.
     public var quiet: Float = 0.15
 
+    /// The sliders of BeastPlay for the whole glasses. While they are on, they alone correct the colours.
+    public var sliders = FringeSliders.beastPlay
+    public var slidersOn = false
+
     /// Where the middle of the lens is on the picture right now, in half screen widths. Never saved.
     public var offsetX: Float = 0
     public var offsetY: Float = 0
 
     public init() {}
+
+    /// What the glasses show: everything here, or the sliders and nothing else. As in BeastPlay, those count
+    /// for dark colours just as much as for bright ones.
+    public var inUse: ChannelCorrection {
+        guard slidersOn else { return self }
+        var value = ChannelCorrection()
+        value.sliders = sliders
+        value.slidersOn = true
+        value.onDark = 1
+        value.tall = tall
+        value.offsetX = offsetX
+        value.offsetY = offsetY
+        return value
+    }
 
     /// Same formula as nx_bright in ColorMath.h and bright in page.js.
     public func share(brightness: Float) -> Float {
@@ -309,6 +327,7 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
         value.cells = cells.map {
             FringeCell(blueX: fine($0.blueX), blueY: fine($0.blueY), redX: fine($0.redX), redY: fine($0.redY))
         }
+        value.sliders = sliders.finite
         value.sides = sides.map {
             FringeSide(blueInner: fine($0.blueInner), blueEdge: fine($0.blueEdge), redInner: fine($0.redInner),
                        redEdge: fine($0.redEdge), middle: fine($0.middle, 0.5))
@@ -361,7 +380,7 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
         set { sides[side.rawValue] = newValue }
     }
 
-    private enum CodingKeys: String, CodingKey { case redX, redY, blueX, blueY, sides, blend, centreX, centreY, even, atEdge, atMiddle, onDark, brightFrom, cells, cellBlend, quiet, rounds, own, roundBlend = "quarterBlend", rings, ringBorders, ringSoftness }
+    private enum CodingKeys: String, CodingKey { case redX, redY, blueX, blueY, sides, blend, centreX, centreY, even, atEdge, atMiddle, onDark, brightFrom, cells, cellBlend, quiet, rounds, own, roundBlend = "quarterBlend", rings, ringBorders, ringSoftness, sliders, slidersOn }
     private enum OldKeys: String, CodingKey { case redRadial, blueRadial, redInner, blueInner, top, quarters }
 
     public init(from decoder: Decoder) throws {
@@ -387,6 +406,8 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
         if let three = try saved.decodeIfPresent([Float].self, forKey: .ringBorders), three.count == 3 { ringBorders = three }
         ringSoftness = try saved.decodeIfPresent(Float.self, forKey: .ringSoftness) ?? 0.6
         roundBlend = try saved.decodeIfPresent(Float.self, forKey: .roundBlend) ?? 0
+        if let all = try saved.decodeIfPresent(FringeSliders.self, forKey: .sliders), all.sides.count == 4 { sliders = all }
+        slidersOn = try saved.decodeIfPresent(Bool.self, forKey: .slidersOn) ?? false
         if let all = try saved.decodeIfPresent([Round].self, forKey: .own), all.count == own.count { own = all }
         let kept = try saved.decodeIfPresent([Round].self, forKey: .rounds)
         let quarters = try decoder.container(keyedBy: OldKeys.self).decodeIfPresent([Round].self, forKey: .quarters)
@@ -428,23 +449,29 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
     /// Everything the shaders need besides the squares: the softness of the radial values, the share on dark colours,
     /// the brightness that counts as bright, the middle of the lens, the softness, quiet part and use of the squares,
     /// the height of the picture, the circles (three borders, four shares and the step between them), and the use of
-    /// the radial values, around the lens and around each square: 1 for red and blue, 2 with green.
+    /// the radial values, around the lens and around each square: 1 for red and blue, 2 with green. Last the use of
+    /// the sliders for the whole glasses.
     public var numbers: [Float] {
         func use(_ all: [Round]) -> Float {
             all.contains { $0.green != 0 || $0.greenTall != 0 } ? 2 : all.contains { $0 != Round() } ? 1 : 0
         }
+        let whole: Float = slidersOn && !sliders.isOff ? 1 : 0
         return [roundBlend, onDark, max(brightFrom, 0.05), offsetX, offsetY, cellBlend, max(quiet, 0.001), hasCells ? 1 : 0, tall]
-            + circles.borders + rings + [circles.step, use(rounds), use(own)]
+            + circles.borders + rings + [circles.step, use(rounds), use(own), whole]
     }
-    public static let numberCount = 19
+    public static let numberCount = 20
 
     public var hasRounds: Bool { !rounds.allSatisfy { $0 == Round() } }
     public var hasOwn: Bool { !own.allSatisfy { $0 == Round() } }
     public var hasCells: Bool { !cells.allSatisfy(\.isOff) }
     /// Four numbers for each square: blue right and down, red right and down. Then eight for each one's radial values
-    /// around the lens, and eight for those around its own middle.
-    public var cellNumbers: [Float] { cells.flatMap(\.numbers) + rounds.flatMap(\.numbers) + own.flatMap(\.numbers) }
-    public static let cellNumberCount = columns * rows * 20
+    /// around the lens, and eight for those around its own middle. Last the 24 of the sliders.
+    public var cellNumbers: [Float] {
+        let whole = slidersOn ? sliders.numbers : [Float](repeating: 0, count: FringeSliders.numberCount)
+        let squares: [Float] = cells.flatMap(\.numbers) + rounds.flatMap(\.numbers) + own.flatMap(\.numbers)
+        return squares + whole
+    }
+    public static let cellNumberCount = columns * rows * 20 + FringeSliders.numberCount
 
     /// What the squares add at a place seen from the middle of the lens.
     /// Same formula as nx_cells in ColorMath.h and squares in page.js.
@@ -484,20 +511,27 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
         return (dx / length, dy / length, red / total, blue / total)
     }
 
+    /// What the sliders for the whole glasses add at a place, if they are on.
+    private func bySliders(x: Float, y: Float) -> FringeCell {
+        slidersOn ? sliders.move(x: x - offsetX, y: y - offsetY, tall: tall) : FringeCell()
+    }
+
     public func red(x: Float, y: Float) -> (x: Float, y: Float) {
         let way = spread(x: x, y: y)
         let more = squares(x: x - offsetX, y: y - offsetY)
         let round = outwards(radial(x: x - offsetX, y: y - offsetY).red, x: x - offsetX, y: y - offsetY)
-        let own = around(x: x - offsetX, y: y - offsetY).red
-        return (redX + way.x * way.red + round.x + more.redX + own.x, redY + way.y * way.red + round.y + more.redY + own.y)
+        let own = around(x: x - offsetX, y: y - offsetY).red, slid = bySliders(x: x, y: y)
+        return (redX + way.x * way.red + round.x + more.redX + own.x + slid.redX,
+                redY + way.y * way.red + round.y + more.redY + own.y + slid.redY)
     }
 
     public func blue(x: Float, y: Float) -> (x: Float, y: Float) {
         let way = spread(x: x, y: y)
         let more = squares(x: x - offsetX, y: y - offsetY)
         let round = outwards(radial(x: x - offsetX, y: y - offsetY).blue, x: x - offsetX, y: y - offsetY)
-        let own = around(x: x - offsetX, y: y - offsetY).blue
-        return (blueX + way.x * way.blue + round.x + more.blueX + own.x, blueY + way.y * way.blue + round.y + more.blueY + own.y)
+        let own = around(x: x - offsetX, y: y - offsetY).blue, slid = bySliders(x: x, y: y)
+        return (blueX + way.x * way.blue + round.x + more.blueX + own.x + slid.blueX,
+                blueY + way.y * way.blue + round.y + more.blueY + own.y + slid.blueY)
     }
 
     /// Green only moves with the radial values.
@@ -508,7 +542,8 @@ public struct ChannelCorrection: Codable, Equatable, Sendable {
     }
 
     public var isOff: Bool {
-        redX == 0 && redY == 0 && blueX == 0 && blueY == 0 && drawn.allSatisfy(\.isOff) && !hasCells
+        if slidersOn { return sliders.isOff }
+        return redX == 0 && redY == 0 && blueX == 0 && blueY == 0 && drawn.allSatisfy(\.isOff) && !hasCells
             && !hasRounds && !hasOwn
     }
 }

@@ -110,10 +110,14 @@ struct StudioView: View {
             }
 
             Section {
-                channelSlider("Red horizontal", $model.correction.redX)
-                channelSlider("Red vertical", $model.correction.redY)
-                channelSlider("Blue horizontal", $model.correction.blueX)
-                channelSlider("Blue vertical", $model.correction.blueY)
+                NavigationLink("Fringe sliders from BeastPlay") { FringeSlidersView() }
+                Group {
+                    channelSlider("Red horizontal", $model.correction.redX)
+                    channelSlider("Red vertical", $model.correction.redY)
+                    channelSlider("Blue horizontal", $model.correction.blueX)
+                    channelSlider("Blue vertical", $model.correction.blueY)
+                }
+                .disabled(model.correction.slidersOn)   // the sliders of BeastPlay have their own
                 NavigationLink("Colour by square") { FringeStudioView() }
                 Button("Reset correction") { model.correction = ChannelCorrection() }
             } header: {

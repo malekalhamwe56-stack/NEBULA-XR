@@ -15,7 +15,7 @@ typedef struct NXParams {
     float texelWidth, texelHeight;
     float viewportWidth, viewportHeight;
     float lensCenterX, lensCenterY, lensHalfWidth;
-    float pattern;         // 0 video, 1 colour bars, 2 grey steps, 3 grid
+    float pattern;         // 0 video, 1 colour bars, 2 grey steps, 3 grid, 7 thin lines
     float useLUT;          // 1 when texture 1 holds a colour table
     float lutSize;
     float clarity;         // local contrast, -1...1
@@ -46,6 +46,7 @@ typedef struct NXParams {
     float ringStep;        // half the width of the soft step between two circles
     float lensAtX, lensAtY;      // the middle of the lens on the picture, in half screen widths
     float cellBlend, cellQuiet, hasCells;   // the squares, see nx_cells
+    float hasSliders;      // 1: the sliders for the whole glasses are on, see nx_sliders
     float fringeDark, fringeBright;   // share on dark colours, and the brightness that counts as bright
 } NXParams;
 

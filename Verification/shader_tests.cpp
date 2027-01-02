@@ -48,7 +48,7 @@ struct Image {
 };
 
 static texture3d<float> currentTable = {0, nullptr};
-static float4 currentCells[100] = {};
+static float4 currentCells[106] = {};
 
 // The same radial blue, red and green in every square, or only in those of one side: -1 left, 1 right.
 static void radialValues(NXParams &p, float blue, float red, float green, int side = 0) {
@@ -562,6 +562,75 @@ int main() {
                 for (int i = 0; i < 6; ++i) { all = all && fabsf(got[i] - row[i + 2]) < 0.003f; }
             }
             expect(all, "each square moves its colours around its own middle");
+        }
+        {   // The sliders for the whole glasses move the colours exactly as chromaPixel in BeastPlay's ChromaShader.metal.
+            for (auto &cell : currentCells) { cell = (float4){0, 0, 0, 0}; }
+            // Blue right and down, red right and down: everywhere, top, right, bottom, left. Then radial blue and red.
+            const float4 set[6] = {{0.3f, -0.7f, 1.1f, -0.2f}, {2.0f, -3.5f, 0.6f, 1.9f}, {-4.1f, 0.8f, 5.2f, -1.3f},
+                                   {0.9f, 2.4f, -6.0f, 3.3f}, {6.0f, -0.4f, -2.2f, 0.7f}, {-4.0f, 2.8f, 0, 0}};
+            for (int i = 0; i < 6; ++i) { currentCells[100 + i] = set[i]; }
+            NXParams s = neutral(1920, 1200);
+            s.hasSliders = 1;
+            s.fringeDark = 1;
+            bool equal = true;
+            for (int y = 0; y < 1200; y += 7) for (int x = 0; x < 1920; x += 7) {
+                float2 position = {x + 0.5f, y + 0.5f};
+                float2 fromCentre = {(position.x - 960) / 960, (position.y - 600) / 960};
+                float2 place = {(position.x - 960) / 960, (position.y - 600) / 600};
+                float4 side = {max(-place.y, 0.0f), max(place.y, 0.0f), max(-place.x, 0.0f), max(place.x, 0.0f)};  // top, bottom, left, right
+                float2 blue = set[0].xy + fromCentre * set[5].x + set[1].xy * side.x + set[3].xy * side.y + set[4].xy * side.z + set[2].xy * side.w;
+                float2 red = set[0].zw + fromCentre * set[5].y + set[1].zw * side.x + set[3].zw * side.y + set[4].zw * side.z + set[2].zw * side.w;
+                NXMoves to = {{9, 9}, {9, 9}, {9, 9}};
+                equal = nx_moves(position, s, currentCells, to) && equal && near(to.red.x, red.x) && near(to.red.y, red.y)
+                    && near(to.blue.x, blue.x) && near(to.blue.y, blue.y) && to.green.x == 0 && to.green.y == 0;
+            }
+            expect(equal, "the sliders move the colours as BeastPlay does");
+            // The same numbers are in FringeSlidersTests.swift.
+            const float known[][6] = {
+                {0.0000f, 0.0000f, 0.3000f, -0.7000f, 1.1000f, -0.2000f},
+                {1.0000f, 0.0000f, -7.8000f, 0.1000f, 9.1000f, -1.5000f},
+                {-1.0000f, 0.0000f, 10.3000f, -1.1000f, -3.9000f, 0.5000f},
+                {0.0000f, -0.6250f, 2.3000f, -1.7000f, 1.7000f, -0.0500f},
+                {0.5000f, 0.3125f, -3.3000f, -0.3500f, 2.1000f, 1.6750f},
+                {-0.2500f, -0.1250f, 3.2000f, -1.0000f, -0.0300f, 0.0050f},
+            };
+            s.lensAtX = 0.2f; s.lensAtY = -0.1f;
+            bool right = true;
+            for (auto &row : known) {
+                float4 got = nx_sliders((float2){row[0] + 0.2f, row[1] - 0.1f}, currentCells, s);
+                right = right && near(got.x, row[2]) && near(got.y, row[3]) && near(got.z, row[4]) && near(got.w, row[5]);
+            }
+            expect(right, "the sliders give the known amounts and move with the lens");
+            s.hasSliders = 0;
+            NXMoves none = {{0, 0}, {0, 0}, {0, 0}};
+            expect(!nx_moves((float2){10, 10}, s, currentCells, none), "nothing moves while the sliders are off");
+
+            // The owner's values: at the right edge dark grey turns into red outside and blue inside, in the middle nothing.
+            for (auto &cell : currentCells) { cell = (float4){0, 0, 0, 0}; }
+            currentCells[105] = (float4){-4.0f, 2.8f, 0, 0};
+            Image bars(1920, 4);
+            for (int y = 0; y < 4; ++y) for (int x = 0; x < 1920; ++x) {
+                float v = (x >= 1880 && x < 1900) || (x >= 950 && x < 970) ? 0.1f : 0.0f;
+                bars.at(x, y) = (float4){v, v, v, 1};
+            }
+            NXParams o = neutral(1920, 4);
+            o.hasSliders = 1;
+            o.fringeDark = 1;
+            Image got = render(bars, o, 1920, 4);
+            expect(near(got.at(1901, 2).r, 0.1f) && near(got.at(1901, 2).g, 0) && near(got.at(1901, 2).b, 0)
+                   && near(got.at(1877, 2).b, 0.1f) && near(got.at(1877, 2).g, 0) && near(got.at(1877, 2).r, 0)
+                   && near(got.at(960, 2).r, 0.1f) && near(got.at(960, 2).b, 0.1f) && near(got.at(972, 2).r, 0),
+                   "dark colours move as far as bright ones");
+            for (auto &cell : currentCells) { cell = (float4){0, 0, 0, 0}; }
+
+            NXParams lines = neutral(1920, 1200);
+            lines.pattern = 7;
+            bool thin = true;
+            for (int y = 0; y < 1200; y += 11) for (int x = 0; x < 1920; ++x) {
+                int mx = ((x - 960) % 120 + 120) % 120, my = ((y - 600) % 120 + 120) % 120;
+                thin = thin && near(nx_pattern((float2){x + 0.5f, y + 0.5f}, lines).x, mx < 2 || my < 2 ? 1.0f : 0.0f);
+            }
+            expect(thin, "the thin lines lie where BeastPlay draws them");
         }
         expect(same, "radial values of the squares give the known amounts");
         expect(bent.at(127, 0).r == 0, "corners outside the picture are black");

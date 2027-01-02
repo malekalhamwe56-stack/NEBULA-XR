@@ -834,6 +834,22 @@
         }
       }
     },
+    "Back to the values from BeastPlay": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إرجاع قيم BeastPlay"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to the values from BeastPlay"
+          }
+        }
+      }
+    },
     "Bass": {
       "localizations": {
         "ar": {
@@ -974,6 +990,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Blue vertical"
+          }
+        }
+      }
+    },
+    "Bottom": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحت"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bottom"
           }
         }
       }
@@ -1150,6 +1182,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "By the sea"
+          }
+        }
+      }
+    },
+    "Calibration lines on the glasses": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نمط المعايرة على النظارة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calibration lines on the glasses"
           }
         }
       }
@@ -1506,6 +1554,22 @@
         }
       }
     },
+    "Colour fringes": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الانحراف اللوني"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colour fringes"
+          }
+        }
+      }
+    },
     "Colour fringes at the edges": {
       "localizations": {
         "ar": {
@@ -1774,6 +1838,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Correct web pages and the home screen too"
+          }
+        }
+      }
+    },
+    "Correct with these sliders": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التصحيح بهذه الإعدادات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Correct with these sliders"
           }
         }
       }
@@ -2850,6 +2930,22 @@
         }
       }
     },
+    "Fringe sliders from BeastPlay": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعدادات الانحراف من BeastPlay"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fringe sliders from BeastPlay"
+          }
+        }
+      }
+    },
     "From": {
       "localizations": {
         "ar": {
@@ -2862,6 +2958,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "From"
+          }
+        }
+      }
+    },
+    "From BeastPlay: radial red +2.80, radial blue -4.00 and the rest zero.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قيم BeastPlay: أحمر شعاعي ‎+2.80، أزرق شعاعي ‎-4.00، والباقي صفر."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From BeastPlay: radial red +2.80, radial blue -4.00 and the rest zero."
           }
         }
       }
@@ -3570,6 +3682,22 @@
         }
       }
     },
+    "If a colour is left at one side, choose it and set it here. The opposite side and the middle stay as they are.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إذا بقي لون عند جهة معينة، اخترها واضبط قيمها وحدها. الجهة المقابلة والوسط لا يتغيران."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If a colour is left at one side, choose it and set it here. The opposite side and the middle stay as they are."
+          }
+        }
+      }
+    },
     "Import a .cube file": {
       "localizations": {
         "ar": {
@@ -4206,6 +4334,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Look around by turning the iPhone"
+          }
+        }
+      }
+    },
+    "Look at the lines in the middle and move horizontal and vertical until their coloured borders are gone. Then look at the edges and do the same with the radial values.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شغّل النمط وانظر إلى خطوط الوسط، واضبط الأفقي والعمودي حتى تختفي الحواف الملونة. بعدها انظر إلى الأطراف واضبط الشعاعي."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Look at the lines in the middle and move horizontal and vertical until their coloured borders are gone. Then look at the edges and do the same with the radial values."
           }
         }
       }
@@ -5182,6 +5326,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "One finger moves and taps. Slide on the strip at the right to scroll, or tap its arrows for a whole screen."
+          }
+        }
+      }
+    },
+    "One side only, in pixels": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ضبط منفصل لكل جهة (بالبكسل)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One side only, in pixels"
           }
         }
       }
@@ -6818,6 +6978,22 @@
         }
       }
     },
+    "Set all values to zero": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تصفير كل القيم"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set all values to zero"
+          }
+        }
+      }
+    },
     "Set the radial values around the lens to zero": {
       "localizations": {
         "ar": {
@@ -6830,6 +7006,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Set the radial values around the lens to zero"
+          }
+        }
+      }
+    },
+    "Set this side to zero": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تصفير هذه الجهة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set this side to zero"
           }
         }
       }
@@ -7070,6 +7262,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Showing"
+          }
+        }
+      }
+    },
+    "Side": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الجهة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Side"
           }
         }
       }
@@ -8162,6 +8370,22 @@
         }
       }
     },
+    "The sliders from BeastPlay are on, so the squares do nothing now.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعدادات BeastPlay شغّالة، لذلك المربعات متوقفة الآن."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sliders from BeastPlay are on, so the squares do nothing now."
+          }
+        }
+      }
+    },
     "The trial sets this square. Turn it off, or keep its numbers, to change it here.": {
       "localizations": {
         "ar": {
@@ -8206,6 +8430,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "The video could not be read"
+          }
+        }
+      }
+    },
+    "The whole screen, in pixels": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الشاشة كلها (بالبكسل)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The whole screen, in pixels"
           }
         }
       }
@@ -8558,6 +8798,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tools"
+          }
+        }
+      }
+    },
+    "Top": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فوق"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top"
           }
         }
       }
@@ -8926,6 +9182,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Use the details your provider gave you. NEBULA has no channels or films of its own."
+          }
+        }
+      }
+    },
+    "Use the squares again": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الرجوع إلى المربعات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the squares again"
           }
         }
       }
@@ -9342,6 +9614,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Where the middle of the lens is, there is no effect. When the glasses hold the screen still in the room and you turn your head to the edge, the effect there goes away and moves with the lens. If the screen moves with your head, leave it in the middle."
+          }
+        }
+      }
+    },
+    "While this is on, only these sliders correct the colours, in bright and dark places alike, as in BeastPlay. Your squares stay saved and come back when you turn it off.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وقت يكون شغّال، هذه الإعدادات وحدها تصحح الألوان، بالفاتح والغامق بنفس القوة، مثل BeastPlay. قيم المربعات تبقى محفوظة وترجع عند إيقافه."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While this is on, only these sliders correct the colours, in bright and dark places alike, as in BeastPlay. Your squares stay saved and come back when you turn it off."
           }
         }
       }

@@ -102,6 +102,7 @@ struct LensFitView: View {
             }
             Section {
                 BlueEdgePicker()
+                NavigationLink("Fringe sliders from BeastPlay") { FringeSlidersView() }
                 NavigationLink("Colour by square") { FringeStudioView() }
             } header: {
                 Text("Colour fringes at the edges")
@@ -124,7 +125,11 @@ struct LensFitView: View {
                 model.correction.rounds = model.correction.rounds.map { _ in ChannelCorrection.Round() }
                 model.correction.own = model.correction.rounds
             }
-            Button("Use the values measured on The Beast") { model.correction = .beast }
+            Button("Use the values measured on The Beast") {
+                var value = ChannelCorrection.beast
+                value.sliders = model.correction.sliders
+                model.correction = value
+            }
         }
         .nebulaList()
         .navigationTitle("Lens edges")

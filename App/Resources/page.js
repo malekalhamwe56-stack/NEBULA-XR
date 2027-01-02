@@ -9,11 +9,11 @@
     lensEdge: 0, lensStart: 0.55, fringe: [], cells: [], hide: 0, lensSpan: 1, lensX: 0, lensY: 0,
     stereo: 0, stereoSize: 1, screenW: 1920, screenH: 1200 };
   // Colour correction for each side of the glasses.
-  const spreads = () => nx.state.fringe.length === 19 && nx.state.fringe.some((n, i) => (i === 7 || i > 16) && n !== 0);
-  const evenly = new Float32Array(19).fill(0.5);
-  const noCells = new Float32Array(400);
-  const cellNumbers = () => nx.state.cells.length === 400 ? new Float32Array(nx.state.cells) : noCells;
-  const fringeNumbers = () => nx.state.fringe.length === 19 ? new Float32Array(nx.state.fringe) : evenly;
+  const spreads = () => nx.state.fringe.length === 20 && nx.state.fringe.some((n, i) => (i === 7 || i > 16) && n !== 0);
+  const evenly = new Float32Array(20).fill(0.5);
+  const noCells = new Float32Array(424);
+  const cellNumbers = () => nx.state.cells.length === 424 ? new Float32Array(nx.state.cells) : noCells;
+  const fringeNumbers = () => nx.state.fringe.length === 20 ? new Float32Array(nx.state.fringe) : evenly;
   // Two pictures side by side, one per eye, for glasses in 3D mode.
   const in3D = () => nx.state.stereo > 0 && nx.state.fill && nx.state.external;
   const nx = window.__nx = { state: Object.assign({}, none, window.__nxInitial || {}) };
@@ -129,15 +129,16 @@
     vec3 seen(vec3 c) { return vec3(hide == 1.0 ? 0.0 : c.r, c.g, hide == 2.0 ? 0.0 : c.b); }
     // The softness of the radial values, the share on dark colours, the brightness that counts as
     // bright, the middle of the lens, and the softness, the quiet part and the use of the 20 squares, the
-    // height of the picture, and the circles: three borders, four shares and the step between them.
-    uniform float fringe[19];
+    // height of the picture, and the circles: three borders, four shares and the step between them. Then the use
+    // of the radial values, around the lens and around each square, and of the sliders for the whole glasses.
+    uniform float fringe[20];
     // The way outwards, and how far red and blue go along it. The same as nx_radial in ColorMath.h.
     float ringStep(float at, int k) { return smoothstep(0.0, 1.0, (at - fringe[k] + fringe[16]) / (2.0 * fringe[16])); }
     // How much counts in the circle at this distance from the middle. The same as nx_ring in ColorMath.h.
     float ring(float at) { return fringe[12] + (fringe[13] - fringe[12]) * ringStep(at, 9)
       + (fringe[14] - fringe[13]) * ringStep(at, 10) + (fringe[15] - fringe[14]) * ringStep(at, 11); }
     // Blue right and down, red right and down, for each square. The same as nx_cells in ColorMath.h.
-    uniform vec4 cells[100];
+    uniform vec4 cells[106];
     float between(float place, float first) {
       return smoothstep(0.0, 1.0, (place - first - 0.5) / max(fringe[5], 0.01) + 0.5); }
     vec4 squares(vec2 q) {
@@ -170,6 +171,11 @@
       float row = clamp(floor(v), 0.0, 3.0), across = clamp(u - 0.5, 0.0, 4.0), column = min(floor(across), 3.0);
       int k = 61 + (int(row) * 5 + int(column)) * 2;
       return mix(cells[k], cells[k + 2], narrow(across, column)).rgb * wave(v, row, 4.0); }
+    // The sliders for the whole glasses: blue right and down, red right and down. The same as nx_sliders in ColorMath.h.
+    vec4 sliders(vec2 d) {
+      float down = d.y / fringe[8];
+      return cells[100] + cells[101] * max(-down, 0.0) + cells[102] * max(d.x, 0.0) + cells[103] * max(down, 0.0)
+        + cells[104] * max(-d.x, 0.0) + vec4(d * cells[105].x, d * cells[105].y); }
     // Where red and blue go, in display pixels.
     void moves(vec2 q, out vec2 red, out vec2 green, out vec2 blue) {
       vec2 d = q - vec2(fringe[3], fringe[4]), away = d / max(length(d), 0.0001);
@@ -177,7 +183,8 @@
       red = away * vec2(far.r, tall.r) + more.zw; green = away * vec2(far.g, tall.g); blue = away * vec2(far.b, tall.b) + more.xy;
       if (fringe[18] > 0.5) {
         vec3 side = around(d, 0), up = around(d, 1);
-        red += vec2(side.r, up.r); green += vec2(side.g, up.g); blue += vec2(side.b, up.b); } }
+        red += vec2(side.r, up.r); green += vec2(side.g, up.g); blue += vec2(side.b, up.b); }
+      if (fringe[19] > 0.5) { vec4 whole = sliders(d); red += whole.zw; blue += whole.xy; } }
     float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
     // The brightest thing within reach decides, so the dark side of a bright edge is corrected as well.
     float share(vec3 a, vec3 b, vec3 c, vec3 d, vec3 e) {
@@ -721,7 +728,7 @@
 
   // The middle of the lens has moved over the picture. Often called, so it does nothing else.
   nx.look = (x, y) => {
-    if (nx.state.fringe.length !== 19) return;
+    if (nx.state.fringe.length !== 20) return;
     nx.state.fringe[3] = x;
     nx.state.fringe[4] = y;
     if (enhancer && enhancer.video.paused) enhancer.draw();
@@ -814,14 +821,14 @@
   // filter that moves its red and blue by what its place on the glasses needs.
   const shiftAt = (x, y) => {
     const f = nx.state.fringe, c = nx.state.cells;
-    if (f.length !== 19) return null;
+    if (f.length !== 20) return null;
     const ox = x - f[3], oy = y - f[4], away = Math.hypot(ox, oy);
     const soft = (t) => { t = Math.min(Math.max(t, 0), 1); return t * t * (3 - 2 * t); };
     let out = f[12];
     for (let i = 0; i < 3; i++) out += (f[13 + i] - f[12 + i]) * soft((away - f[9 + i] + f[16]) / (2 * f[16]));
     out = away > 0.0001 ? out / away : 0;
     // Each square has radial values of its own.
-    if (c.length !== 400) return null;
+    if (c.length !== 424) return null;
     const part = (at, count, blend) => {
       const place = Math.min(Math.max(at * count - 0.5, 0), count - 1), first = Math.min(Math.floor(place), count - 2);
       return [first, soft((place - first - 0.5) / Math.max(blend, 0.01) + 0.5)]; };
@@ -839,6 +846,12 @@
     const side = (n) => (c[240 + (ry * 5 + ux) * 8 + n] * (1 - rs) + c[240 + (ry * 5 + 5 + ux) * 8 + n] * rs) * wx;
     const up = (n) => (c[244 + (vy * 5 + cx) * 8 + n] * (1 - cs) + c[244 + (vy * 5 + cx + 1) * 8 + n] * cs) * wy;
     const own = [side(2), up(2), side(0), up(0), side(1), up(1)];
+    // And the sliders for the whole glasses. The same as nx_sliders in ColorMath.h.
+    if (f[19]) {
+      const rise = oy / f[8], shares = [1, Math.max(-rise, 0), Math.max(ox, 0), Math.max(rise, 0), Math.max(-ox, 0)];
+      for (let n = 0; n < 4; n++) {
+        own[n] += shares.reduce((sum, share, i) => sum + c[400 + i * 4 + n] * share, 0) + (n % 2 ? oy : ox) * c[n < 2 ? 420 : 421]; }
+    }
     const radial = [ox * out * blue, oy * out * blueTall, ox * out * red, oy * out * redTall, ox * out * green, oy * out * greenTall].map((n, i) => n + own[i]);
     if (!f[7]) return radial;
     const between = (place, first) => {
