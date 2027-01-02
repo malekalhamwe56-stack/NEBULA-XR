@@ -4,6 +4,8 @@ import Foundation
 /// same here. Display pixels: right and down are above 0, and so is outwards for the radial values.
 public struct FringeSliders: Codable, Equatable, Sendable {
     public static let range: ClosedRange<Float> = -4...4
+    /// Further than in BeastPlay, where 4 was not enough for the edges of the glasses.
+    public static let radialRange: ClosedRange<Float> = -12...12
     public static let sideRange: ClosedRange<Float> = -6...6
 
     /// The same everywhere on the glasses.

@@ -39,6 +39,18 @@ final class FringeSlidersTests: XCTestCase {
         }
     }
 
+    func testRadialValuesReachBeyondFour() throws {
+        XCTAssertEqual(FringeSliders.radialRange, -12...12)
+        var value = ChannelCorrection()
+        value.slidersOn = true
+        value.sliders = FringeSliders(redRadial: 12, blueRadial: -12)
+        let back = try JSONDecoder().decode(ChannelCorrection.self, from: JSONEncoder().encode(value)).inUse
+        XCTAssertEqual(back.red(x: 1, y: 0).x, 12, accuracy: 0.001)
+        XCTAssertEqual(back.blue(x: 1, y: 0).x, -12, accuracy: 0.001)
+        XCTAssertEqual(back.red(x: 0, y: 0).x, 0, accuracy: 0.001)
+        XCTAssertEqual(Array(back.cellNumbers[420..<422]), [-12, 12])
+    }
+
     func testSlidersCountAloneWhileTheyAreOn() {
         var value = filled
         value.cells[9] = FringeCell(blueX: 3, redY: 2)

@@ -1,7 +1,7 @@
 import NebulaCore
 import SwiftUI
 
-/// The colour fringe sliders of BeastPlay: the same values, ranges, steps and formula.
+/// The colour fringe sliders of BeastPlay: the same values, steps and formula. The radial ones reach further.
 struct FringeSlidersView: View {
     @ObservedObject private var model = AppModel.shared
     @ObservedObject private var display = DisplayCoordinator.shared
@@ -58,8 +58,8 @@ struct FringeSlidersView: View {
             slider("Red vertical", $model.correction.sliders.all.redY, FringeSliders.range)
             slider("Blue horizontal", $model.correction.sliders.all.blueX, FringeSliders.range)
             slider("Blue vertical", $model.correction.sliders.all.blueY, FringeSliders.range)
-            slider("Radial red", $model.correction.sliders.redRadial, FringeSliders.range)
-            slider("Radial blue", $model.correction.sliders.blueRadial, FringeSliders.range)
+            slider("Radial red", $model.correction.sliders.redRadial, FringeSliders.radialRange)
+            slider("Radial blue", $model.correction.sliders.blueRadial, FringeSliders.radialRange)
         } header: {
             Text("The whole screen, in pixels")
         } footer: {
